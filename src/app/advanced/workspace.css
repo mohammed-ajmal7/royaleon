@@ -248,3 +248,78 @@
 @media(forced-colors:active){
   .royal-app select:not([multiple]){-webkit-appearance:auto;appearance:auto;background-image:none;padding-right:12px}
 }
+
+
+/* Advanced workspace follows the same theme as the main dashboard. */
+html[data-theme="light"] .royal-app {
+  --bg:#f7f8fa; --panel:#ffffff; --panel2:#f2f5fa; --line:#e1e7ef;
+  --text:#172033; --muted:#66758b; --purple:#315ba8; --gold:#a97819;
+  --green:#16835f; --advanced-field:#ffffff; --advanced-blue:#2856a8;
+  --advanced-selected:#eaf0fa;
+  color-scheme:light; background:var(--bg); color:var(--text);
+}
+html[data-theme="light"] .royal-app .sidebar,
+html[data-theme="light"] .royal-app .topbar,
+html[data-theme="light"] .royal-app .mobile-bottom-nav { background:#fff; border-color:var(--line); }
+html[data-theme="light"] .royal-app .sidebar nav button,
+html[data-theme="light"] .royal-app .topbar,
+html[data-theme="light"] .royal-app .topbar strong,
+html[data-theme="light"] .royal-app .brand,
+html[data-theme="light"] .royal-app .mobile-brand { color:var(--text); }
+html[data-theme="light"] .royal-app .sidebar nav button:hover,
+html[data-theme="light"] .royal-app .sidebar nav button.active,
+html[data-theme="light"] .royal-app .mobile-tab.active { background:#eaf0fa; color:#244d97; }
+html[data-theme="light"] .royal-app .account-bar,
+html[data-theme="light"] .royal-app .panel,
+html[data-theme="light"] .royal-app .metric,
+html[data-theme="light"] .royal-app .hero,
+html[data-theme="light"] .royal-app .modal,
+html[data-theme="light"] .royal-app .deck-item-intro,
+html[data-theme="light"] .royal-app .deck-item-controls,
+html[data-theme="light"] .royal-app .deck-item-list,
+html[data-theme="light"] .royal-app .deck-item-row,
+html[data-theme="light"] .royal-app .deck-item-expanded,
+html[data-theme="light"] .royal-app .smart-overview,
+html[data-theme="light"] .royal-app .reasoned-recommendation-score,
+html[data-theme="light"] .royal-app .mechanics-headline,
+html[data-theme="light"] .royal-app .reasoned-hero,
+html[data-theme="light"] .royal-app .reasoned-threat,
+html[data-theme="light"] .royal-app .reasoned-detail,
+html[data-theme="light"] .royal-app .deck-play-header,
+html[data-theme="light"] .royal-app .deck-play-phase,
+html[data-theme="light"] .royal-app .deck-play-matchup,
+html[data-theme="light"] .royal-app .deck-play-details,
+html[data-theme="light"] .royal-app .self-lab-candidate,
+html[data-theme="light"] .royal-app .self-lab-role,
+html[data-theme="light"] .royal-app .live-meta,
+html[data-theme="light"] .royal-app .smart-resource-metric {
+  background:#fff; border-color:var(--line); color:var(--text); box-shadow:none;
+}
+html[data-theme="light"] .royal-app .smart-overview,
+html[data-theme="light"] .royal-app .reasoned-recommendation-score,
+html[data-theme="light"] .royal-app .mechanics-headline,
+html[data-theme="light"] .royal-app .smart-resource-metric,
+html[data-theme="light"] .royal-app .self-lab-blueprint-item,
+html[data-theme="light"] .royal-app .deck-play-card-jobs article { background:#f4f7fb; border-color:var(--line); }
+html[data-theme="light"] .royal-app :where(h1,h2,h3,h4,strong,b) { color:var(--text); }
+html[data-theme="light"] .royal-app :where(p,small,.muted,.micro,label) { color:var(--muted); }
+html[data-theme="light"] .royal-app .tag-input,
+html[data-theme="light"] .royal-app .search,
+html[data-theme="light"] .royal-app input,
+html[data-theme="light"] .royal-app select,
+html[data-theme="light"] .royal-app textarea { background:#fff; border-color:#d6deea; color:var(--text); }
+html[data-theme="light"] .royal-app .btn.secondary,
+html[data-theme="light"] .royal-app .topbar .mobile-toggle,
+html[data-theme="light"] .royal-app .drawer-close { background:#f3f6fb; border-color:var(--line); color:var(--text); }
+html[data-theme="light"] .royal-app .art { background:#eef2f7; border-color:#d8e0eb; }
+html[data-theme="light"] .royal-app .battle-detail,
+html[data-theme="light"] .royal-app .battle-side,
+html[data-theme="light"] .royal-app .detail-level-controls,
+html[data-theme="light"] .royal-app .mode-tabs button { background:#f5f7fb; border-color:var(--line); color:var(--text); }
+html[data-theme="light"] .royal-app :where(.fact,.battle-summary,.battle-side-heading,.battle-player + .battle-player) { border-color:var(--line); }
+html[data-theme="light"] .royal-app :where(.fact,.fact strong,.battle-summary,.battle-side-heading strong,.battle-player-heading h4) { color:var(--text); }
+html[data-theme="light"] .royal-app .warning { background:#fff8e8; border-color:#f0dfb8; color:#765719; }
+html[data-theme="light"] .royal-app .error { background:#fff1f1; border-color:#f0caca; color:#9d3838; }
+html[data-theme="light"] .royal-app .track { background:#e6ebf2; }
+html[data-theme="light"] .royal-app .deck-play-card-jobs article { color:var(--text); }
+html[data-theme="light"] .royal-app a { color:#2452a7; }
