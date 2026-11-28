@@ -1,6 +1,7 @@
 import "./globals.css";
 import "./player-profile.css";
 import "./battles.css";
+import { ThemeProvider } from "../components/ThemeProvider";
 import type { Metadata, Viewport } from "next";
 
 export const metadata: Metadata = {
@@ -49,8 +50,8 @@ export const viewport: Viewport = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" data-theme="light">
+      <body><ThemeProvider>{children}</ThemeProvider></body>
     </html>
   );
 }
