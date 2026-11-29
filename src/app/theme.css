@@ -1254,3 +1254,45 @@ html[data-theme="dark"] .ri-mobile-nav button.is-active { color:var(--ri-accent)
   .ri-theme-toggle { right:12px; bottom:calc(82px + env(safe-area-inset-bottom)); }
   .ri-main { padding-bottom:calc(118px + env(safe-area-inset-bottom)); }
 }
+
+
+/* Small but important Advanced controls and status labels. */
+html[data-theme="light"] .royal-app .mobile-live-status,
+html[data-theme="light"] .royal-app .global-top-picker label,
+html[data-theme="light"] .royal-app .global-top-picker p,
+html[data-theme="light"] .royal-app .reasoned-focus-picker label,
+html[data-theme="light"] .royal-app .reasoned-focus-picker p { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .mobile-live-status { color:var(--ri-success); }
+html[data-theme="light"] .royal-app .global-top-picker,
+html[data-theme="light"] .royal-app .reasoned-focus-picker { background:var(--ri-surface-2); border:1px solid var(--ri-border); }
+html[data-theme="light"] .royal-app .global-top-picker select,
+html[data-theme="light"] .royal-app .reasoned-focus-picker select {
+  background:var(--ri-paper);
+  border-color:var(--ri-border);
+  color:var(--ri-text);
+}
+html[data-theme="light"] .royal-app .battle-summary-main strong { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .battle-summary-2v2 { background:transparent; border-color:var(--ri-border); }
+html[data-theme="light"] .royal-app .battle-2v2-grid { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .battle-side-own,
+html[data-theme="light"] .royal-app .battle-side-opponents { background:var(--ri-surface-2); border-color:var(--ri-border); }
+html[data-theme="light"] .royal-app .battle-side-players { color:var(--ri-text); }
+html[data-theme="dark"] .royal-app .mobile-live-status { color:var(--ri-warning); }
+html[data-theme="dark"] .royal-app .global-top-picker,
+html[data-theme="dark"] .royal-app .reasoned-focus-picker { background:var(--panel2); border:1px solid var(--line); }
+html[data-theme="dark"] .royal-app .global-top-picker label,
+html[data-theme="dark"] .royal-app .global-top-picker p,
+html[data-theme="dark"] .royal-app .reasoned-focus-picker label,
+html[data-theme="dark"] .royal-app .reasoned-focus-picker p { color:var(--text); }
+html[data-theme="dark"] .royal-app .global-top-picker select,
+html[data-theme="dark"] .royal-app .reasoned-focus-picker select { background:var(--advanced-field); border-color:var(--line); color:var(--text); }
+html[data-theme="dark"] .royal-app .battle-summary-main strong { color:var(--text); }
+html[data-theme="dark"] .royal-app .battle-summary-2v2 { background:transparent; border-color:var(--line); }
+html[data-theme="dark"] .royal-app .battle-side-own,
+html[data-theme="dark"] .royal-app .battle-side-opponents { background:var(--panel2); border-color:var(--line); }
+
+/* Profile metadata icon contrast in dark mode. */
+html[data-theme="dark"] .ri-profile-meta-icon { color:var(--ri-sub); }
+html[data-theme="dark"] .ri-profile-meta-item>svg { color:var(--ri-sub); }
+html[data-theme="dark"] .ri-profile-meta-copy small { color:var(--ri-sub); }
+html[data-theme="dark"] .ri-profile-meta-copy strong { color:var(--ri-text); }
