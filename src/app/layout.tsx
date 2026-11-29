@@ -1,6 +1,7 @@
 import "./globals.css";
 import "./player-profile.css";
 import "./battles.css";
+import "./theme.css";
 import { ThemeProvider } from "../components/ThemeProvider";
 import type { Metadata, Viewport } from "next";
 
