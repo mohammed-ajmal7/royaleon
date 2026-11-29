@@ -1296,3 +1296,7 @@ html[data-theme="dark"] .ri-profile-meta-icon { color:var(--ri-sub); }
 html[data-theme="dark"] .ri-profile-meta-item>svg { color:var(--ri-sub); }
 html[data-theme="dark"] .ri-profile-meta-copy small { color:var(--ri-sub); }
 html[data-theme="dark"] .ri-profile-meta-copy strong { color:var(--ri-text); }
+
+/* Battle list container spacing is shared between the dashboard and theme modes. */
+.ri-battles{display:flex;flex-direction:column;gap:8px;min-width:0}
+html[data-theme="dark"] .ri-battles{color:var(--ri-text)}
