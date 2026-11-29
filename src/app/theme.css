@@ -662,3 +662,415 @@ html[data-theme="dark"] .ri-inspector-forms button[aria-pressed="true"] { color:
   .ri-theme-toggle span { display:none; }
   .ri-theme-toggle { width:38px; padding:0; }
 }
+
+
+/* --------------------------------------------------------------------------
+   Advanced component families: Deck Item, strategy, meta, playbook and groups.
+   -------------------------------------------------------------------------- */
+html[data-theme="light"] .royal-app .deck-item-intro,
+html[data-theme="light"] .royal-app .deck-item-controls,
+html[data-theme="light"] .royal-app .deck-item-list,
+html[data-theme="light"] .royal-app .deck-item-row,
+html[data-theme="light"] .royal-app .deck-item-expanded,
+html[data-theme="light"] .royal-app .deck-item-entry-wrap,
+html[data-theme="light"] .royal-app .deck-item-stat,
+html[data-theme="light"] .royal-app .deck-item-refresh,
+html[data-theme="light"] .royal-app .deck-item-raw,
+html[data-theme="light"] .royal-app .deck-item-level-disclosure,
+html[data-theme="light"] .royal-app .group-stat-section,
+html[data-theme="light"] .royal-app .group-member-card,
+html[data-theme="light"] .royal-app .group-member-levels,
+html[data-theme="light"] .royal-app .reasoned-focus-picker,
+html[data-theme="light"] .royal-app .reasoned-hero,
+html[data-theme="light"] .royal-app .reasoned-threat,
+html[data-theme="light"] .royal-app .reasoned-findings,
+html[data-theme="light"] .royal-app .reasoned-synergy,
+html[data-theme="light"] .royal-app .reasoned-swaps,
+html[data-theme="light"] .royal-app .reasoned-detail,
+html[data-theme="light"] .royal-app .reasoned-ai-result,
+html[data-theme="light"] .royal-app .live-meta,
+html[data-theme="light"] .royal-app .live-meta-replacement,
+html[data-theme="light"] .royal-app .live-meta-replacement-heading,
+html[data-theme="light"] .royal-app .deck-play-header,
+html[data-theme="light"] .royal-app .deck-play-phase,
+html[data-theme="light"] .royal-app .deck-play-matchup,
+html[data-theme="light"] .royal-app .deck-play-details,
+html[data-theme="light"] .royal-app .deck-play-alternative,
+html[data-theme="light"] .royal-app .self-lab-blueprint-item,
+html[data-theme="light"] .royal-app .self-lab-candidate,
+html[data-theme="light"] .royal-app .self-lab-role,
+html[data-theme="light"] .royal-app .self-lab-details,
+html[data-theme="light"] .royal-app .self-lab-alternatives,
+html[data-theme="light"] .royal-app .mechanics-card,
+html[data-theme="light"] .royal-app .mechanics-weight-grid > div {
+  background:var(--panel);
+  border-color:var(--line);
+  color:var(--text);
+  background-image:none;
+  box-shadow:none;
+}
+html[data-theme="light"] .royal-app .deck-item-controls,
+html[data-theme="light"] .royal-app .deck-item-expanded,
+html[data-theme="light"] .royal-app .deck-item-raw,
+html[data-theme="light"] .royal-app .deck-item-level-disclosure,
+html[data-theme="light"] .royal-app .group-member-levels,
+html[data-theme="light"] .royal-app .reasoned-findings,
+html[data-theme="light"] .royal-app .reasoned-synergy,
+html[data-theme="light"] .royal-app .reasoned-swaps,
+html[data-theme="light"] .royal-app .reasoned-detail,
+html[data-theme="light"] .royal-app .reasoned-ai-play,
+html[data-theme="light"] .royal-app .live-meta-replacement-facts,
+html[data-theme="light"] .royal-app .live-meta-replacement-combat,
+html[data-theme="light"] .royal-app .deck-play-quick span,
+html[data-theme="light"] .royal-app .deck-play-card-jobs article,
+html[data-theme="light"] .royal-app .self-lab-factors span,
+html[data-theme="light"] .royal-app .self-lab-stats span,
+html[data-theme="light"] .royal-app .self-lab-card-tile,
+html[data-theme="light"] .royal-app .mechanics-card-stats > div {
+  background:var(--panel2);
+  border-color:var(--line);
+  color:var(--text);
+}
+html[data-theme="light"] .royal-app .deck-item-intro h2,
+html[data-theme="light"] .royal-app .deck-item-results-head h3,
+html[data-theme="light"] .royal-app .deck-item-expanded-title strong,
+html[data-theme="light"] .royal-app .deck-item-stat strong,
+html[data-theme="light"] .royal-app .deck-item-level-head h4,
+html[data-theme="light"] .royal-app .deck-item-level-table td,
+html[data-theme="light"] .royal-app .group-stat-heading h4,
+html[data-theme="light"] .royal-app .group-member-card-title strong,
+html[data-theme="light"] .royal-app .group-member-metrics strong,
+html[data-theme="light"] .royal-app .group-sum-disclosure strong,
+html[data-theme="light"] .royal-app .reasoned-hero h3,
+html[data-theme="light"] .royal-app .reasoned-threat-head strong,
+html[data-theme="light"] .royal-app .reasoned-findings h4,
+html[data-theme="light"] .royal-app .reasoned-synergy h4,
+html[data-theme="light"] .royal-app .reasoned-swaps h4,
+html[data-theme="light"] .royal-app .reasoned-comparison strong,
+html[data-theme="light"] .royal-app .reasoned-card-grid strong,
+html[data-theme="light"] .royal-app .reasoned-ai-result-head strong,
+html[data-theme="light"] .royal-app .reasoned-ai-result h4,
+html[data-theme="light"] .royal-app .deck-play-header h3,
+html[data-theme="light"] .royal-app .deck-play-phase h4,
+html[data-theme="light"] .royal-app .deck-play-section-head h4,
+html[data-theme="light"] .royal-app .deck-play-matchup-title,
+html[data-theme="light"] .royal-app .deck-play-card-head strong,
+html[data-theme="light"] .royal-app .self-lab-candidate-head h4,
+html[data-theme="light"] .royal-app .self-lab-role-head h5,
+html[data-theme="light"] .royal-app .self-lab-card-tile strong,
+html[data-theme="light"] .royal-app .self-lab-picked,
+html[data-theme="light"] .royal-app .mechanics-card-top > strong {
+  color:var(--text);
+}
+html[data-theme="light"] .royal-app .deck-item-eyebrow,
+html[data-theme="light"] .royal-app .deck-item-source-label,
+html[data-theme="light"] .royal-app .deck-item-level-head small,
+html[data-theme="light"] .royal-app .deck-item-control > span:first-child,
+html[data-theme="light"] .royal-app .deck-item-detail,
+html[data-theme="light"] .royal-app .deck-item-name > small,
+html[data-theme="light"] .royal-app .deck-item-value small,
+html[data-theme="light"] .royal-app .deck-item-footer,
+html[data-theme="light"] .royal-app .group-stat-heading p,
+html[data-theme="light"] .royal-app .group-member-metrics small,
+html[data-theme="light"] .royal-app .group-member-footer,
+html[data-theme="light"] .royal-app .group-stat-source,
+html[data-theme="light"] .royal-app .reasoned-hero h3 small,
+html[data-theme="light"] .royal-app .reasoned-hero p,
+html[data-theme="light"] .royal-app .reasoned-threat p,
+html[data-theme="light"] .royal-app .reasoned-findings p,
+html[data-theme="light"] .royal-app .reasoned-findings li,
+html[data-theme="light"] .royal-app .reasoned-synergy li,
+html[data-theme="light"] .royal-app .reasoned-swaps p,
+html[data-theme="light"] .royal-app .reasoned-detail li,
+html[data-theme="light"] .royal-app .reasoned-micro,
+html[data-theme="light"] .royal-app .reasoned-comparison small,
+html[data-theme="light"] .royal-app .reasoned-ai-result-head small,
+html[data-theme="light"] .royal-app .live-meta small,
+html[data-theme="light"] .royal-app .live-meta-steps span,
+html[data-theme="light"] .royal-app .live-meta-replacement p,
+html[data-theme="light"] .royal-app .live-meta-replacement-facts,
+html[data-theme="light"] .royal-app .live-meta-replacement-pair span,
+html[data-theme="light"] .royal-app .live-meta-replacement-pair small,
+html[data-theme="light"] .royal-app .deck-play-header p,
+html[data-theme="light"] .royal-app .deck-play-phase header p,
+html[data-theme="light"] .royal-app .deck-play-section-head p,
+html[data-theme="light"] .royal-app .deck-play-phase li,
+html[data-theme="light"] .royal-app .deck-play-matchup li,
+html[data-theme="light"] .royal-app .deck-play-card-jobs article p,
+html[data-theme="light"] .royal-app .deck-play-footnote,
+html[data-theme="light"] .royal-app .self-lab-blueprint-item small,
+html[data-theme="light"] .royal-app .self-lab-candidate-head p,
+html[data-theme="light"] .royal-app .self-lab-score > span,
+html[data-theme="light"] .royal-app .self-lab-card-tile span,
+html[data-theme="light"] .royal-app .self-lab-note,
+html[data-theme="light"] .royal-app .self-lab-role-head small,
+html[data-theme="light"] .royal-app .self-lab-alternatives td,
+html[data-theme="light"] .royal-app .mechanics-card-top > span,
+html[data-theme="light"] .royal-app .mechanics-card-stats small,
+html[data-theme="light"] .royal-app .smart-resource-metric small {
+  color:var(--muted);
+}
+html[data-theme="light"] .royal-app .deck-item-control select,
+html[data-theme="light"] .royal-app .deck-item-damage-input,
+html[data-theme="light"] .royal-app .deck-item-search,
+html[data-theme="light"] .royal-app .deck-item-search input,
+html[data-theme="light"] .royal-app .reasoned-ai-controls input,
+html[data-theme="light"] .royal-app .reasoned-focus-picker select {
+  background:var(--ri-paper);
+  color:var(--ri-text);
+  border-color:var(--ri-border);
+  box-shadow:none;
+}
+html[data-theme="light"] .royal-app .deck-item-control select option { background:var(--ri-paper); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .deck-item-damage-input input,
+html[data-theme="light"] .royal-app .deck-item-search input { background:transparent; color:var(--ri-text); }
+html[data-theme="light"] .royal-app .deck-item-search { color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .deck-item-owned { background:var(--ri-accent-soft); border-color:var(--line); color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .deck-item-explainer { background:var(--ri-accent-soft); border-color:var(--line); border-left-color:var(--ri-accent); color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .deck-item-notice { background:var(--ri-warning-soft); border-color:color-mix(in srgb,var(--ri-warning) 30%,var(--line)); color:#805c19; }
+html[data-theme="light"] .royal-app .deck-item-source-warnings { background:var(--ri-surface-2); border-color:var(--line); color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .deck-item-loading,
+html[data-theme="light"] .royal-app .deck-item-empty { background:var(--ri-surface-2); border-color:var(--line); color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .deck-item-empty strong { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .deck-item-leader { background:var(--ri-warning-soft); border-color:#e6d29d; }
+html[data-theme="light"] .royal-app .deck-item-leader small,
+html[data-theme="light"] .royal-app .deck-item-leader strong,
+html[data-theme="light"] .royal-app .deck-item-leader > svg { color:#805c19; }
+html[data-theme="light"] .royal-app .deck-item-row { background:var(--ri-paper); border-color:var(--line); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .deck-item-row:hover { border-color:var(--ri-accent); background:var(--ri-accent-soft); }
+html[data-theme="light"] .royal-app .deck-item-row-first,
+html[data-theme="light"] .royal-app .deck-item-entry-wrap:has(.deck-item-row-first) { background:var(--ri-accent-soft); border-color:var(--ri-accent); box-shadow:none; }
+html[data-theme="light"] .royal-app .deck-item-rank,
+html[data-theme="light"] .royal-app .deck-item-value strong,
+html[data-theme="light"] .royal-app .deck-item-footer strong { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .deck-item-art { background:var(--ri-surface-2); border-color:var(--line); box-shadow:none; }
+html[data-theme="light"] .royal-app .deck-item-name > strong { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .deck-item-footer { background:var(--ri-surface-2); border-color:var(--line); }
+html[data-theme="light"] .royal-app .deck-item-expand { background:var(--ri-surface-2); border-color:var(--line); color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .deck-item-expanded { background:var(--ri-surface-2); border-color:var(--line); }
+html[data-theme="light"] .royal-app .deck-item-stat { background:var(--ri-paper); border-color:var(--line); }
+html[data-theme="light"] .royal-app .deck-item-stat small { color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .deck-item-level-scroll { border-color:var(--line); }
+html[data-theme="light"] .royal-app .deck-item-level-table th { background:var(--ri-surface-2); color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .deck-item-level-table td { background:var(--ri-paper); color:var(--ri-text); border-color:var(--line); }
+html[data-theme="light"] .royal-app .deck-item-level-table tr:nth-child(even) td { background:var(--ri-surface-2); }
+html[data-theme="light"] .royal-app .deck-item-level-table .deck-item-current-level td { background:var(--ri-accent-soft); color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .deck-item-raw pre { background:var(--ri-surface-2); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .deck-item-spawn-note { background:var(--ri-warning-soft); border-color:#e6d29d; color:#765719; }
+html[data-theme="light"] .royal-app .deck-item-spawn-note strong { color:#765719; }
+html[data-theme="light"] .royal-app .deck-item-source-note { background:var(--ri-accent-soft); border-color:var(--line); color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .deck-item-source-note a { color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .deck-item-refresh { background:var(--ri-accent-soft); border-color:var(--line); }
+html[data-theme="light"] .royal-app .deck-item-refresh strong,
+html[data-theme="light"] .royal-app .deck-item-refresh small { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .group-stat-section { background:var(--ri-paper); border-color:var(--line); }
+html[data-theme="light"] .royal-app .group-stat-kicker,
+html[data-theme="light"] .royal-app .group-stat-level-title,
+html[data-theme="light"] .royal-app .group-stat-source a { color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .group-sum-disclosure,
+html[data-theme="light"] .royal-app .group-member-metrics > div { background:var(--ri-surface-2); border-color:var(--line); }
+html[data-theme="light"] .royal-app .group-stat-alert { background:var(--ri-warning-soft); border-color:#e6d29d; color:#765719; }
+html[data-theme="light"] .royal-app .group-member-card-title { border-color:var(--line); }
+html[data-theme="light"] .royal-app .group-member-card-title span { background:var(--ri-warning-soft); border-color:#e6d29d; color:#765719; }
+html[data-theme="light"] .royal-app .reasoned-focus-picker { background:var(--ri-surface-2); border:1px solid var(--line); box-shadow:none; }
+html[data-theme="light"] .royal-app .reasoned-focus-picker label { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .reasoned-focus-picker p { color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .reasoned-recommendation-score { background:var(--ri-accent-soft); border-color:var(--line); }
+html[data-theme="light"] .royal-app .reasoned-recommendation-score > span,
+html[data-theme="light"] .royal-app .reasoned-recommendation-score > p,
+html[data-theme="light"] .royal-app .reasoned-recommendation-score > strong,
+html[data-theme="light"] .royal-app .reasoned-recommendation-score > strong small { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .reasoned-label { background:var(--ri-surface-2); border-color:var(--line); color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .reasoned-status.strong { color:var(--ri-success); }
+html[data-theme="light"] .royal-app .reasoned-status.watch { color:var(--ri-warning); }
+html[data-theme="light"] .royal-app .reasoned-status.weak { color:var(--ri-danger); }
+html[data-theme="light"] .royal-app .reasoned-track { background:var(--ri-surface-3); border-color:var(--line); }
+html[data-theme="light"] .royal-app .reasoned-track i { background:var(--ri-accent); }
+html[data-theme="light"] .royal-app .reasoned-caution { color:var(--ri-warning); }
+html[data-theme="light"] .royal-app .reasoned-comparison > div,
+html[data-theme="light"] .royal-app .reasoned-card-grid > div { background:var(--ri-surface-2); border-color:var(--line); }
+html[data-theme="light"] .royal-app .reasoned-ai-error { background:var(--ri-danger-soft); border-color:var(--ri-danger); color:var(--ri-danger); }
+html[data-theme="light"] .royal-app .reasoned-ai-result { background:var(--ri-paper); border-color:var(--line); }
+html[data-theme="light"] .royal-app .reasoned-ai-play { background:var(--ri-surface-2); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .live-meta-steps li { background:var(--ri-surface-2); border-color:var(--line); }
+html[data-theme="light"] .royal-app .live-meta-steps [data-active="true"] { background:var(--ri-accent-soft); border-color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .live-meta-steps [data-done="true"] span { color:var(--ri-success); }
+html[data-theme="light"] .royal-app .live-meta th { background:var(--ri-surface-2); color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .live-meta td { background:var(--ri-paper); color:var(--ri-text); border-color:var(--line); }
+html[data-theme="light"] .royal-app .live-meta-incomplete,
+html[data-theme="light"] .royal-app .live-meta-failed,
+html[data-theme="light"] .royal-app .live-meta-partial { background:var(--ri-warning-soft); border-color:#e6d29d; color:#765719; }
+html[data-theme="light"] .royal-app .live-meta-incomplete strong,
+html[data-theme="light"] .royal-app .live-meta-failed summary,
+html[data-theme="light"] .royal-app .live-meta-failed li,
+html[data-theme="light"] .royal-app .live-meta-failed li strong,
+html[data-theme="light"] .royal-app .live-meta-failed li span,
+html[data-theme="light"] .royal-app .live-meta-partial strong { color:#765719; }
+html[data-theme="light"] .royal-app .live-meta-failed li + li { border-color:#e6d29d; }
+html[data-theme="light"] .royal-app .live-meta-replacement-facts span,
+html[data-theme="light"] .royal-app .live-meta-replacement-combat { background:var(--ri-surface-2); border-color:var(--line); }
+html[data-theme="light"] .royal-app .live-meta-replacement-facts b,
+html[data-theme="light"] .royal-app .live-meta-replacement-combat b { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .live-meta-replacement-caution { background:var(--ri-warning-soft); border-color:var(--ri-warning); color:#765719; }
+html[data-theme="light"] .royal-app .deck-play-header { background:var(--ri-accent-soft); border-color:var(--line); }
+html[data-theme="light"] .royal-app .deck-play-eyebrow { color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .deck-play-quick span { background:var(--ri-paper); border-color:var(--line); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .deck-play-phase header { border-color:var(--line); }
+html[data-theme="light"] .royal-app .deck-play-phase header > span { background:var(--ri-accent-soft); border-color:var(--line); color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .deck-play-warning { background:var(--ri-warning-soft); border-color:#e6d29d; color:#765719; }
+html[data-theme="light"] .royal-app .deck-play-counters { color:var(--ri-success); }
+html[data-theme="light"] .royal-app .deck-play-card-jobs article { background:var(--ri-surface-2); border-color:var(--line); }
+html[data-theme="light"] .royal-app .deck-play-card-head span,
+html[data-theme="light"] .royal-app .deck-play-card-jobs article p b { color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .deck-play-card-job { color:var(--ri-success); }
+html[data-theme="light"] .royal-app .deck-play-alternative > summary { color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .self-lab-blueprint-item > span { background:var(--ri-accent-soft); color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .self-lab-kicker { color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .self-lab-score strong,
+html[data-theme="light"] .royal-app .self-lab-score strong small { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .self-lab-card-tile img { background:var(--ri-surface-2); }
+html[data-theme="light"] .royal-app .self-lab-card-tile small,
+html[data-theme="light"] .royal-app .self-lab-picked b,
+html[data-theme="light"] .royal-app .self-lab-factors b { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .self-lab-note strong { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .self-lab-error { background:var(--ri-danger-soft); border-color:var(--ri-danger); color:var(--ri-danger); }
+html[data-theme="light"] .royal-app .self-lab-alternatives th,
+html[data-theme="light"] .royal-app .self-lab-alternatives td { color:var(--ri-text); border-color:var(--line); }
+html[data-theme="light"] .royal-app .mechanics-headline { background:var(--ri-accent-soft); }
+html[data-theme="light"] .royal-app .mechanics-headline strong,
+html[data-theme="light"] .royal-app .mechanics-headline .mechanics-share { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .mechanics-weight-grid > div { background:var(--ri-surface-2); border-color:var(--line); }
+html[data-theme="light"] .royal-app .mechanics-weight-grid small { color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .mechanics-weight-grid strong { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .mechanics-card-top > strong,
+html[data-theme="light"] .royal-app .mechanics-card-stats strong { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .mechanics-card-stats > div { background:var(--ri-surface-2); border-color:var(--line); }
+
+/* Legacy card comparison modal and details — including its backdrop and input rows. */
+html[data-theme="light"] .royal-app .modal-backdrop { background:rgba(16,24,40,.48); }
+html[data-theme="light"] .royal-app .card-detail-modal,
+html[data-theme="light"] .royal-app .card-detail-modal .modal { background:var(--ri-paper); border-color:var(--line); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .modal-close,
+html[data-theme="light"] .royal-app .detail-heading .icon-btn,
+html[data-theme="light"] .royal-app .detail-swap { background:var(--ri-surface-2); border-color:var(--line); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .card-detail-modal input,
+html[data-theme="light"] .royal-app .card-detail-modal select { background:var(--ri-paper); border-color:var(--line); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .detail-portrait { background:var(--ri-surface-2); border-color:var(--line); }
+html[data-theme="light"] .royal-app .detail-portrait.right { background:var(--ri-warning-soft); border-color:#e6d29d; }
+html[data-theme="light"] .royal-app .detail-portrait small,
+html[data-theme="light"] .royal-app .detail-portrait span,
+html[data-theme="light"] .royal-app .detail-description,
+html[data-theme="light"] .royal-app .detail-context,
+html[data-theme="light"] .royal-app .detail-source p,
+html[data-theme="light"] .royal-app .detail-stat-heading small,
+html[data-theme="light"] .royal-app .detail-stat-label small,
+html[data-theme="light"] .royal-app .detail-value strong small,
+html[data-theme="light"] .royal-app .detail-hit-input p,
+html[data-theme="light"] .royal-app .detail-traits dt { color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .detail-stat-list { border-color:var(--line); }
+html[data-theme="light"] .royal-app .detail-stat-row { background:var(--ri-paper); border-color:var(--line); }
+html[data-theme="light"] .royal-app .detail-stat-label,
+html[data-theme="light"] .royal-app .detail-traits dd { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .detail-track { background:var(--ri-surface-3); }
+html[data-theme="light"] .royal-app .detail-track span { background:var(--ri-accent); }
+html[data-theme="light"] .royal-app .detail-value.right .detail-track span { background:var(--ri-warning); }
+html[data-theme="light"] .royal-app .detail-traits div,
+html[data-theme="light"] .royal-app .detail-source { border-color:var(--line); }
+html[data-theme="light"] .royal-app .detail-source pre { background:var(--ri-surface-2); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .detail-column-names { background:var(--ri-surface-2); color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .detail-column-names strong:last-child { color:var(--ri-warning); }
+
+/* Dark variants for the same detailed Advanced features. */
+html[data-theme="dark"] .royal-app .deck-item-control select,
+html[data-theme="dark"] .royal-app .deck-item-damage-input,
+html[data-theme="dark"] .royal-app .deck-item-search,
+html[data-theme="dark"] .royal-app .deck-item-search input,
+html[data-theme="dark"] .royal-app .reasoned-ai-controls input,
+html[data-theme="dark"] .royal-app .reasoned-focus-picker select,
+html[data-theme="dark"] .royal-app .card-detail-modal input,
+html[data-theme="dark"] .royal-app .card-detail-modal select {
+  background:var(--advanced-field);
+  border-color:var(--line);
+  color:var(--text);
+}
+html[data-theme="dark"] .royal-app .deck-item-control select option { background:var(--panel); color:var(--text); }
+html[data-theme="dark"] .royal-app .deck-item-explainer { background:#203653; border-color:#395a7b; color:#c8d7e8; }
+html[data-theme="dark"] .royal-app .deck-item-notice { background:#40351f; border-color:#81652e; color:#f0d58e; }
+html[data-theme="dark"] .royal-app .deck-item-source-warnings,
+html[data-theme="dark"] .royal-app .deck-item-raw { background:#111b2a; border-color:var(--line); }
+html[data-theme="dark"] .royal-app .deck-item-loading,
+html[data-theme="dark"] .royal-app .deck-item-empty { background:#17263a; border-color:var(--line); color:var(--ri-sub); }
+html[data-theme="dark"] .royal-app .deck-item-row { background:#19283c; border-color:var(--line); color:var(--text); }
+html[data-theme="dark"] .royal-app .deck-item-row-first,
+html[data-theme="dark"] .royal-app .deck-item-entry-wrap:has(.deck-item-row-first) { background:#223653; border-color:#9a7a3d; }
+html[data-theme="dark"] .royal-app .deck-item-expanded,
+html[data-theme="dark"] .royal-app .deck-item-stat,
+html[data-theme="dark"] .royal-app .deck-item-level-table td,
+html[data-theme="dark"] .royal-app .group-member-card,
+html[data-theme="dark"] .royal-app .group-member-levels,
+html[data-theme="dark"] .royal-app .reasoned-comparison > div,
+html[data-theme="dark"] .royal-app .reasoned-card-grid > div,
+html[data-theme="dark"] .royal-app .self-lab-card-tile,
+html[data-theme="dark"] .royal-app .mechanics-card-stats > div { background:var(--panel2); border-color:var(--line); }
+html[data-theme="dark"] .royal-app .deck-item-level-table th,
+html[data-theme="dark"] .royal-app .live-meta th { background:#202d40; color:var(--muted); }
+html[data-theme="dark"] .royal-app .deck-item-level-table td,
+html[data-theme="dark"] .royal-app .live-meta td { color:var(--text); border-color:var(--line); }
+html[data-theme="dark"] .royal-app .deck-item-level-table tr:nth-child(even) td { background:#1a2a40; }
+html[data-theme="dark"] .royal-app .deck-item-current-level td { background:#263b5c; color:#dbe8ff; }
+html[data-theme="dark"] .royal-app .deck-item-spawn-note,
+html[data-theme="dark"] .royal-app .group-stat-alert,
+html[data-theme="dark"] .royal-app .deck-play-warning { background:#40351f; border-color:#81652e; color:#f0d58e; }
+html[data-theme="dark"] .royal-app .deck-item-source-note,
+html[data-theme="dark"] .royal-app .deck-item-refresh,
+html[data-theme="dark"] .royal-app .group-sum-disclosure,
+html[data-theme="dark"] .royal-app .group-member-metrics > div,
+html[data-theme="dark"] .royal-app .reasoned-findings,
+html[data-theme="dark"] .royal-app .reasoned-synergy,
+html[data-theme="dark"] .royal-app .reasoned-swaps,
+html[data-theme="dark"] .royal-app .reasoned-detail,
+html[data-theme="dark"] .royal-app .live-meta-replacement-facts span,
+html[data-theme="dark"] .royal-app .live-meta-replacement-combat,
+html[data-theme="dark"] .royal-app .deck-play-quick span,
+html[data-theme="dark"] .royal-app .self-lab-factors span,
+html[data-theme="dark"] .royal-app .self-lab-stats span { background:var(--panel2); border-color:var(--line); color:var(--text); }
+html[data-theme="dark"] .royal-app .reasoned-track,
+html[data-theme="dark"] .royal-app .detail-track { background:#0e1929; border-color:var(--line); }
+html[data-theme="dark"] .royal-app .reasoned-status.strong { color:#78ddb4; }
+html[data-theme="dark"] .royal-app .reasoned-status.watch { color:#f0c56e; }
+html[data-theme="dark"] .royal-app .reasoned-status.weak { color:#f28c96; }
+html[data-theme="dark"] .royal-app .live-meta-steps li { background:var(--panel2); border-color:var(--line); }
+html[data-theme="dark"] .royal-app .live-meta-steps [data-active="true"] { background:#40351f; border-color:#81652e; }
+html[data-theme="dark"] .royal-app .live-meta-incomplete,
+html[data-theme="dark"] .royal-app .live-meta-failed,
+html[data-theme="dark"] .royal-app .live-meta-partial { background:#342a29; border-color:#81652e; color:#f0d58e; }
+html[data-theme="dark"] .royal-app .modal-backdrop { background:rgba(0,0,0,.72); }
+html[data-theme="dark"] .royal-app .card-detail-modal,
+html[data-theme="dark"] .royal-app .card-detail-modal .modal { background:var(--panel); border-color:var(--line); color:var(--text); }
+html[data-theme="dark"] .royal-app .detail-stat-row,
+html[data-theme="dark"] .royal-app .detail-portrait { background:var(--panel2); border-color:var(--line); }
+html[data-theme="dark"] .royal-app .detail-portrait.right { background:#40351f; border-color:#81652e; }
+html[data-theme="dark"] .royal-app .detail-description,
+html[data-theme="dark"] .royal-app .detail-stat-label,
+html[data-theme="dark"] .royal-app .detail-traits dd { color:var(--text); }
+html[data-theme="dark"] .royal-app .detail-track span { background:#70b8f1; }
+html[data-theme="dark"] .royal-app .detail-value.right .detail-track span { background:#f0c56e; }
+
+@media(max-width:760px) {
+  html[data-theme] .royal-app .deck-item-controls,
+  html[data-theme] .royal-app .reasoned-focus-picker { gap:9px; }
+  html[data-theme] .royal-app .deck-item-control { min-width:0; }
+  html[data-theme] .royal-app .deck-item-level-scroll,
+  html[data-theme] .royal-app .live-meta-scroll,
+  html[data-theme] .royal-app .self-lab-alternatives { max-width:100%; overflow-x:auto; overscroll-behavior-inline:contain; }
+  html[data-theme] .royal-app .deck-item-level-table,
+  html[data-theme] .royal-app .live-meta table,
+  html[data-theme] .royal-app .self-lab-alternatives table { min-width:620px; }
+}
+@media(max-width:560px) {
+  html[data-theme] .royal-app .deck-item-controls,
+  html[data-theme] .royal-app .reasoned-focus-picker { flex-wrap:wrap; }
+  html[data-theme] .royal-app .deck-item-control { flex:1 1 140px; }
+  html[data-theme] .royal-app .group-member-grid { grid-template-columns:1fr; }
+  html[data-theme] .royal-app .deck-item-stat { min-width:0; }
+}
