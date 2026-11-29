@@ -1074,3 +1074,183 @@ html[data-theme="dark"] .royal-app .detail-value.right .detail-track span { back
   html[data-theme] .royal-app .group-member-grid { grid-template-columns:1fr; }
   html[data-theme] .royal-app .deck-item-stat { min-width:0; }
 }
+
+
+/* Final legacy coverage: every Overview, Battle, Collection and Lab sub-surface. */
+html[data-theme="light"] .royal-app .eyebrow,
+html[data-theme="light"] .royal-app .page-heading .eyebrow { color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .brand,
+html[data-theme="light"] .royal-app .brand small,
+html[data-theme="light"] .royal-app .mobile-brand,
+html[data-theme="light"] .royal-app .mobile-brand-wordmark { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .brand-icon,
+html[data-theme="light"] .royal-app .mobile-crown,
+html[data-theme="light"] .royal-app .avatar { background:var(--ri-accent-soft); border-color:var(--ri-border); color:var(--ri-accent); box-shadow:none; }
+html[data-theme="light"] .royal-app .demo-banner { background:var(--ri-warning-soft); border-color:#e6d29d; color:#765719; }
+html[data-theme="light"] .royal-app .demo-banner span,
+html[data-theme="light"] .royal-app .demo-banner button { color:#765719; }
+html[data-theme="light"] .royal-app .crest { background:var(--ri-warning-soft); color:#765719; border-color:#e6d29d; box-shadow:none; }
+html[data-theme="light"] .royal-app .crest small,
+html[data-theme="light"] .royal-app .trophy,
+html[data-theme="light"] .royal-app .trophy>svg,
+html[data-theme="light"] .royal-app .trophy>span { color:#765719; border-color:#e6d29d; }
+html[data-theme="light"] .royal-app .hero-name,
+html[data-theme="light"] .royal-app .metrics,
+html[data-theme="light"] .royal-app .overview-grid,
+html[data-theme="light"] .royal-app .two-col,
+html[data-theme="light"] .royal-app .checklist,
+html[data-theme="light"] .royal-app .playbook,
+html[data-theme="light"] .royal-app .prompt-grid { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .empty-slot { background:var(--ri-surface-2); border:1px dashed var(--ri-border); color:var(--ri-muted); }
+html[data-theme="light"] .royal-app .selected .art { border-color:var(--ri-accent); box-shadow:0 0 0 2px var(--ri-accent-soft); }
+html[data-theme="light"] .royal-app .selected-check { background:var(--ri-accent); border-color:var(--ri-paper); color:#fff; }
+html[data-theme="light"] .royal-app .battle-summary,
+html[data-theme="light"] .royal-app .battle-summary-static { background:transparent; border-color:var(--ri-border); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .battle-summary:hover { background:var(--ri-surface-2); }
+html[data-theme="light"] .royal-app .battle-2v2-preview-player>small,
+html[data-theme="light"] .royal-app .battle-crowns,
+html[data-theme="light"] .royal-app .battle-player-heading small,
+html[data-theme="light"] .royal-app .battle-player-deck-status { color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .battle-detail-2v2,
+html[data-theme="light"] .royal-app .battle-side { background:var(--ri-surface-2); border-color:var(--ri-border); }
+html[data-theme="light"] .royal-app .battle-side-heading { border-color:var(--ri-border); }
+html[data-theme="light"] .royal-app .battle-side-heading strong,
+html[data-theme="light"] .royal-app .battle-player-heading h4 { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .battle-player+.battle-player { border-color:var(--ri-border); }
+html[data-theme="light"] .royal-app .battle-player-no-deck { background:var(--ri-paper); border-color:var(--ri-border); color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .filters { color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .search { background:var(--ri-paper); border-color:var(--ri-border); }
+html[data-theme="light"] .royal-app .search svg { color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .smart-modes button,
+html[data-theme="light"] .royal-app .role-grid button,
+html[data-theme="light"] .royal-app .smart-find,
+html[data-theme="light"] .royal-app .lab-advanced,
+html[data-theme="light"] .royal-app .smart-check {
+  background:var(--ri-surface-2);
+  border-color:var(--ri-border);
+  color:var(--ri-text);
+}
+html[data-theme="light"] .royal-app .smart-modes button.active,
+html[data-theme="light"] .royal-app .mode-tabs button.active { background:var(--ri-accent-soft); border-color:var(--ri-accent); color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .smart-check.ok { background:var(--ri-success-soft); border-color:var(--ri-success); color:var(--ri-success); }
+html[data-theme="light"] .royal-app .smart-check.miss { background:var(--ri-warning-soft); border-color:var(--ri-warning); color:var(--ri-warning); }
+html[data-theme="light"] .royal-app .smart-resource-metrics { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .smart-resource-metric { background:var(--ri-accent-soft); border-color:var(--line); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .smart-resource-metric small,
+html[data-theme="light"] .royal-app .smart-resource-metric strong,
+html[data-theme="light"] .royal-app .smart-resource-metric strong em { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .resource-gem { color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .smart-metric-explainer { color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .lab-advanced { background:var(--ri-surface-2); border-color:var(--line); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .score strong { color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .candidate-grid,
+html[data-theme="light"] .royal-app .mechanics-grid,
+html[data-theme="light"] .royal-app .arsenal,
+html[data-theme="light"] .royal-app .collection-grid { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .mechanics-card { background:var(--ri-paper); border-color:var(--line); }
+html[data-theme="light"] .royal-app .mechanics-card-top>strong,
+html[data-theme="light"] .royal-app .mechanics-card-stats strong { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .mechanics-card-top>span,
+html[data-theme="light"] .royal-app .mechanics-card-stats small { color:var(--ri-sub); }
+html[data-theme="light"] .royal-app .playbook { color:var(--ri-text); }
+html[data-theme="light"] .royal-app .playbook span { color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .table-card { background:transparent; color:var(--ri-text); }
+html[data-theme="light"] .royal-app .conversation p { background:var(--ri-surface-2); border-color:var(--line); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .conversation svg { color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .delete-confirm { background:var(--ri-paper); border-color:var(--line); color:var(--ri-text); }
+html[data-theme="light"] .royal-app .mobile-tab-icon { color:inherit; }
+
+/* Dark theme contrast for the shared dashboard, including page-level stylesheets. */
+html[data-theme="dark"] .ri-shell,
+html[data-theme="dark"] .ri-main { background:var(--ri-bg); color:var(--ri-text); }
+html[data-theme="dark"] .ri-header { background:rgba(15,23,36,.97); border-color:var(--ri-border); }
+html[data-theme="dark"] .ri-panel,
+html[data-theme="dark"] .ri-profile,
+html[data-theme="dark"] .ri-stat-grid,
+html[data-theme="dark"] .ri-stat,
+html[data-theme="dark"] .ri-card,
+html[data-theme="dark"] .ri-battle,
+html[data-theme="dark"] .ri-record,
+html[data-theme="dark"] .ri-empty,
+html[data-theme="dark"] .ri-empty-state { background:var(--ri-paper); border-color:var(--ri-border); color:var(--ri-text); }
+html[data-theme="dark"] .ri-search,
+html[data-theme="dark"] .ri-status,
+html[data-theme="dark"] .ri-refresh,
+html[data-theme="dark"] .ri-button-secondary { background:var(--ri-paper); border-color:var(--ri-border); color:var(--ri-text); }
+html[data-theme="dark"] .ri-search input,
+html[data-theme="dark"] .ri-filterbar input,
+html[data-theme="dark"] .ri-filterbar select,
+html[data-theme="dark"] .ri-field input,
+html[data-theme="dark"] .ri-field select,
+html[data-theme="dark"] .ri-panel>select { background:#101827; border-color:var(--ri-border); color:var(--ri-text); }
+html[data-theme="dark"] .ri-search input::placeholder,
+html[data-theme="dark"] .ri-filterbar input::placeholder,
+html[data-theme="dark"] .ri-field input::placeholder { color:var(--ri-muted); }
+html[data-theme="dark"] .ri-profile-stat,
+html[data-theme="dark"] .ri-profile-meta-item,
+html[data-theme="dark"] .ri-profile-saved,
+html[data-theme="dark"] .ri-mini-metrics>span,
+html[data-theme="dark"] .ri-deck-tile,
+html[data-theme="dark"] .ri-overview-deck .ri-deck-tile,
+html[data-theme="dark"] .ri-overview-deck-count,
+html[data-theme="dark"] .ri-overview-deck-chip,
+html[data-theme="dark"] .ri-overview-edit,
+html[data-theme="dark"] .ri-api-field,
+html[data-theme="dark"] .ri-api-record-card,
+html[data-theme="dark"] .ri-api-nested-field,
+html[data-theme="dark"] .ri-api-chip,
+html[data-theme="dark"] .ri-record-index { background:var(--ri-surface-2); border-color:var(--ri-border); color:var(--ri-text); }
+html[data-theme="dark"] .ri-overview-stats .ri-stat { background:var(--ri-paper); border-color:var(--ri-border); }
+html[data-theme="dark"] .ri-overview-stats .ri-stat strong,
+html[data-theme="dark"] .ri-stat strong,
+html[data-theme="dark"] .ri-profile-title-row h2,
+html[data-theme="dark"] .ri-profile-stat strong,
+html[data-theme="dark"] .ri-profile-meta-copy strong,
+html[data-theme="dark"] .ri-overview-deck-title-line h2 { color:var(--ri-text); }
+html[data-theme="dark"] .ri-overview-stats .ri-stat-icon { background:#263956; color:#b9d0ff; }
+html[data-theme="dark"] .ri-art { background:var(--ri-surface-3); }
+html[data-theme="dark"] .ri-battle-detail,
+html[data-theme="dark"] .ri-battle-team,
+html[data-theme="dark"] .ri-battle-deck-panel { background:var(--ri-surface-2); border-color:var(--ri-border); }
+html[data-theme="dark"] .ri-battle-team>header,
+html[data-theme="dark"] .ri-battle-player+.ri-battle-player { border-color:var(--ri-border); }
+html[data-theme="dark"] .ri-battle-team>header strong,
+html[data-theme="dark"] .ri-battle-player-heading strong { color:var(--ri-text); }
+html[data-theme="dark"] .ri-battle-player-heading small,
+html[data-theme="dark"] .ri-battle-no-deck { color:var(--ri-sub); }
+html[data-theme="dark"] .ri-battle-no-deck { background:var(--ri-paper); border-color:var(--ri-border); }
+html[data-theme="dark"] .ri-api-table-wrap { background:var(--ri-paper); border-color:var(--ri-border); }
+html[data-theme="dark"] .ri-api-table th { background:#202d40; color:var(--ri-sub); border-color:var(--ri-border); }
+html[data-theme="dark"] .ri-api-table td { color:var(--ri-text); border-color:var(--ri-border); }
+html[data-theme="dark"] .ri-api-table tbody tr:nth-child(even) { background:var(--ri-surface-2); }
+html[data-theme="dark"] .ri-cards-toolbar .ri-filterbar,
+html[data-theme="dark"] .ri-cards-toolbar .ri-ownership-toggle,
+html[data-theme="dark"] .ri-card-search,
+html[data-theme="dark"] .ri-level-popover,
+html[data-theme="dark"] .ri-card-sort-select,
+html[data-theme="dark"] .ri-card-sort-toggle,
+html[data-theme="dark"] .ri-card-sort-level,
+html[data-theme="dark"] .ri-card-sort-status { background:var(--ri-paper); border-color:var(--ri-border); color:var(--ri-text); }
+html[data-theme="dark"] .ri-ownership-toggle button,
+html[data-theme="dark"] .ri-card-sort-toggle { color:var(--ri-sub); }
+html[data-theme="dark"] .ri-ownership-toggle button.is-active,
+html[data-theme="dark"] .ri-card-sort-toggle.is-active { background:var(--ri-accent); color:#fff; }
+html[data-theme="dark"] .ri-generator-hint,
+html[data-theme="dark"] .ri-playstyle-analysis,
+html[data-theme="dark"] .ri-playstyle-factors,
+html[data-theme="dark"] .ri-playstyle-tradeoffs,
+html[data-theme="dark"] .ri-playstyle-personal,
+html[data-theme="dark"] .ri-role-ranking-scroll { background:var(--ri-surface-2); border-color:var(--ri-border); color:var(--ri-text); }
+html[data-theme="dark"] .ri-deck-summary-item { background:var(--ri-surface-2); border-color:var(--ri-border); color:var(--ri-sub); }
+html[data-theme="dark"] .ri-deck-summary-item strong { color:var(--ri-text); }
+html[data-theme="dark"] .ri-deck-summary-item>svg { color:var(--ri-accent); }
+html[data-theme="dark"] .ri-footer { border-color:var(--ri-border); color:var(--ri-sub); }
+html[data-theme="dark"] .ri-mobile-nav { background:var(--ri-paper); border-color:var(--ri-border); }
+html[data-theme="dark"] .ri-mobile-nav button { color:var(--ri-sub); }
+html[data-theme="dark"] .ri-mobile-nav button.is-active { color:var(--ri-accent); }
+
+/* Mobile controls must wrap rather than collide with the floating theme toggle. */
+@media(max-width:760px) {
+  .ri-theme-toggle { right:12px; bottom:calc(82px + env(safe-area-inset-bottom)); }
+  .ri-main { padding-bottom:calc(118px + env(safe-area-inset-bottom)); }
+}
