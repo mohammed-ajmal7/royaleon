@@ -49,9 +49,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: "#17459f",
 };
+const themeBootstrap = `(function(){try{var saved=localStorage.getItem("royaleon-theme");var theme=saved==="dark"?"dark":"light";document.documentElement.dataset.theme=theme;document.documentElement.style.colorScheme=theme;}catch(_){document.documentElement.dataset.theme="light";}})();`;
+
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light">
+    <html lang="en" data-theme="light" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{__html:themeBootstrap}}/></head>
       <body><ThemeProvider>{children}</ThemeProvider></body>
     </html>
   );
