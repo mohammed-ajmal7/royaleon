@@ -4,10 +4,11 @@ import { readFileSync } from "node:fs";
 
 test("Profile uses compact top-right stat pills with clear visual hierarchy",()=>{
   const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
+  const layout=readFileSync(new URL("../src/app/layout.tsx",import.meta.url),"utf8");
   const header=readFileSync(new URL("../src/components/PlayerProfileHeader.tsx",import.meta.url),"utf8");
   const css=readFileSync(new URL("../src/app/player-profile.css",import.meta.url),"utf8");
 
-  assert.match(page,/import "\.\/overview-dashboard\.css"/);
+  assert.ok(layout.includes('import "./overview-dashboard.css"'));
   assert.match(page,/type Tab = "Profile" \| "Cards" \| "Decks" \| "Battles" \| "Explore"/);
   assert.match(page,/\{name:"Profile",Icon:Trophy\}/);
   assert.match(page,/tab==="Profile"\?"Profile"/);
