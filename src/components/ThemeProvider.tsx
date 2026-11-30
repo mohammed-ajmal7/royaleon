@@ -5,48 +5,73 @@ import { Moon, Sun } from "lucide-react";
 
 type Theme = "light" | "dark";
 
+function applyTheme(theme: Theme) {
+  const root = document.documentElement;
+  root.dataset.theme = theme;
+  root.style.colorScheme = theme;
+}
+
+function readSavedTheme(): Theme {
+  try {
+    return window.localStorage.getItem("royaleon-theme") === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    try {
-      const saved = window.localStorage.getItem("royaleon-theme");
-      const next: Theme = saved === "dark" ? "dark" : "light";
-      setTheme(next);
-      document.documentElement.dataset.theme = next;
-      document.documentElement.style.colorScheme = next;
-    } catch {
-      document.documentElement.dataset.theme = "light";
-      document.documentElement.style.colorScheme = "light";
-    }
+    // The head bootstrap applies the saved theme before paint. Read that exact
+    // value so the button label and the rendered palette cannot disagree.
+    const bootstrapped = document.documentElement.dataset.theme;
+    const next: Theme = bootstrapped === "dark" ? "dark" : readSavedTheme();
+    applyTheme(next);
+    setTheme(next);
+    setReady(true);
   }, []);
 
   function toggleTheme() {
     const next: Theme = theme === "light" ? "dark" : "light";
+    // Update the document before React paints the new button state.
+    applyTheme(next);
     setTheme(next);
-    document.documentElement.dataset.theme = next;
-    document.documentElement.style.colorScheme = next;
     try {
       window.localStorage.setItem("royaleon-theme", next);
     } catch {
-      // Theme still works for this session when storage is unavailable.
+      // Keep the selected theme for this page session if storage is unavailable.
     }
   }
+
+  useEffect(() => {
+    function syncFromOtherTab(event: StorageEvent) {
+      if (event.key !== "royaleon-theme") return;
+      const next: Theme = event.newValue === "dark" ? "dark" : "light";
+      applyTheme(next);
+      setTheme(next);
+    }
+    window.addEventListener("storage", syncFromOtherTab);
+    return () => window.removeEventListener("storage", syncFromOtherTab);
+  }, []);
 
   return (
     <>
       {children}
-      <button
-        type="button"
-        className="ri-theme-toggle"
-        onClick={toggleTheme}
-        aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-        aria-pressed={theme === "dark"}
-        title={theme === "light" ? "Dark theme" : "White theme"}
-      >
-        {theme === "light" ? <Moon size={16} /> : <Sun size={16} />}
-        <span>{theme === "light" ? "Dark" : "White"}</span>
-      </button>
+      {ready && (
+        <button
+          type="button"
+          className="ri-theme-toggle"
+          onClick={toggleTheme}
+          aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+          aria-pressed={theme === "dark"}
+          title={theme === "light" ? "Dark theme" : "White theme"}
+        >
+          {theme === "light" ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
+          <span>{theme === "light" ? "Dark" : "White"}</span>
+        </button>
+      )}
     </>
   );
 }
