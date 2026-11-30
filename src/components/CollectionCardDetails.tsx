@@ -10,7 +10,6 @@ import { ElixirIcon } from "./ElixirIcon";
 import { CardFormIcon } from "./CardFormIcon";
 import { CardAbilityIcon } from "./CardAbilityIcon";
 import { buildUnifiedLevelTable, buildUnifiedStatEntries } from "../lib/cardFormStats";
-import "./collection-card-details.css";
 
 type Form = "base" | "evolution" | "hero";
 type Props = {
