@@ -9,6 +9,7 @@ function applyTheme(theme: Theme) {
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0c1220" : "#f7f8fa");
 }
 
 function readSavedTheme(): Theme {
