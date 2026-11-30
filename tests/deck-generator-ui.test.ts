@@ -4,10 +4,11 @@ import { readFileSync } from "node:fs";
 
 test("Deck generator places icon-led Playstyle and Max elixir controls at the lower right",()=>{
   const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
+  const layout=readFileSync(new URL("../src/app/layout.tsx",import.meta.url),"utf8");
   const analysis=readFileSync(new URL("../src/components/DeckCandidateAnalysis.tsx",import.meta.url),"utf8");
   const css=readFileSync(new URL("../src/app/deck-generator.css",import.meta.url),"utf8");
 
-  assert.ok(page.includes('import "./deck-generator.css"'));
+  assert.ok(layout.includes('import "./deck-generator.css"'));
   assert.ok(page.includes('<Swords size={15} aria-hidden="true"/> Playstyle'));
   assert.ok(page.includes('<Flame size={15} aria-hidden="true"/> Max elixir'));
   assert.ok(page.includes("Generate best deck"));
