@@ -1,12 +1,5 @@
 "use client";
 
-import "./overview-dashboard.css";
-import "./card-sorting.css";
-import "./card-form-badges.css";
-import "./battles.css";
-import "./api-explorer.css";
-import "./deck-generator.css";
-
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Check, ChevronRight, Crown, ExternalLink, FlaskConical, Flame, Frown, History, Layers3, Medal, Percent, Repeat2, Search, Smile, Swords, Trophy, X } from "lucide-react";
 import { type Card, type Snapshot } from "../lib/model";
