@@ -14,7 +14,7 @@ test("theme system defaults to white and persists the user's explicit choice",()
   assert.match(provider,/useState<Theme>\("light"\)/);
   assert.match(provider,/localStorage\.setItem\("royaleon-theme", next\)/);
   assert.match(provider,/root\.dataset\.theme = theme/);
-  assert.match(provider,/meta\\[name="theme-color"\\]/);
+  assert.match(provider,/meta\[name="theme-color"\]/);
   assert.match(theme,/:root,[\s\S]*html\[data-theme="light"\]/);
   assert.match(theme,/html\[data-theme="dark"\]/);
   assert.match(theme,/--ri-bg:/);
@@ -59,7 +59,7 @@ test("all global styles load centrally with the theme layer last",()=>{
 test("theme control waits for the bootstrapped palette and stays synchronized across tabs",()=>{
   const provider=readFileSync(new URL("../src/components/ThemeProvider.tsx",import.meta.url),"utf8");
   assert.match(provider,/root\.dataset\.theme = theme/);
-  assert.match(provider,/meta\\[name="theme-color"\\]/);
+  assert.match(provider,/meta\[name="theme-color"\]/);
   assert.match(provider,/setReady\(true\)/);
   assert.match(provider,/\{ready && \(/);
   assert.match(provider,/window\.addEventListener\("storage", syncFromOtherTab\)/);
