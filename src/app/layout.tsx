@@ -1,6 +1,15 @@
 import "./globals.css";
+import "./overview-dashboard.css";
 import "./player-profile.css";
 import "./battles.css";
+import "./card-sorting.css";
+import "./card-form-badges.css";
+import "./api-explorer.css";
+import "./deck-generator.css";
+import "./advanced/legacy.css";
+import "./advanced/workspace.css";
+import "../components/collection-card-details.css";
+import "../components/elixir-icon.css";
 import "./theme.css";
 import { ThemeProvider } from "../components/ThemeProvider";
 import type { Metadata, Viewport } from "next";
