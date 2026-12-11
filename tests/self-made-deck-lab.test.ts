@@ -10,6 +10,7 @@ import {
 } from "../src/lib/selfMadeDeckLab";
 import { assessStrategy, focusChoices } from "../src/lib/deckStrategy";
 import { buildDeckPlaybook } from "../src/lib/deckPlaybook";
+import { generateBrutalDecks } from "../src/lib/brutalDeckLab";
 
 function own(name: string, id: number, level: number, elixir: number,
   evo = false): Card {
@@ -262,4 +263,17 @@ test("Bridge Pressure and Heavy Push can use archetype-specific role candidates"
   assert.equal(qualifiesForSelfSlot("ground",royalGhost,null,"bridge-pressure"),true);
   assert.equal(qualifiesForSelfSlot("mini",nightWitch),false);
   assert.equal(qualifiesForSelfSlot("mini",nightWitch,null,"heavy-push"),true);
+});
+
+test("brutal optimizer searches owned cards without fixed role slots",()=>{
+  const result=generateBrutalDecks(collection,defaults,null,[]);
+  assert.equal(result.eligibleCardCount,collection.length);
+  assert.ok(result.candidates.length>0);
+  const candidate=result.candidates[0];
+  assert.equal(candidate.cards.length,8);
+  assert.equal(new Set(candidate.cards.map(card=>card.id)).size,8);
+  assert.ok(candidate.score>=0&&candidate.score<=100);
+  assert.ok(candidate.strongestByRole.length>0);
+  assert.ok(candidate.reasons.length===8);
+  assert.ok(candidate.weaknesses.length>=0);
 });

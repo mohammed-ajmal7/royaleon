@@ -93,8 +93,7 @@ function scoreDeckSynergy(cards: Card[], mechanics: MechanicsCatalog | null,
   const count = (predicate: (card: Card) => boolean) => cards.filter(predicate).length;
   const win = count(card => role(card, "Win condition"));
   const air = count(card => canSustainAir(card, mechanics));
-  const tank = count(card => role(card, "Tank killer"));
-  const building = count(card => role(card, "Building"));
+  const tankAnswers = new Set(cards.filter(card => role(card, "Tank killer") || role(card, "Building")).map(card => card.id)).size;
   const ground = count(card => role(card, "Ground defense"));
   const splash = count(card => role(card, "Swarm control") && !role(card, "Spell"));
   const small = count(card => role(card, "Small spell"));
@@ -108,7 +107,7 @@ function scoreDeckSynergy(cards: Card[], mechanics: MechanicsCatalog | null,
   const factors = [
     { score: win === 1 ? 100 : win === 2 ? 62 : 15, weight: 20 },
     { score: fit(air, 2), weight: 18 },
-    { score: fit(tank + building, 2), weight: 14 },
+    { score: fit(tankAnswers, 2), weight: 14 },
     { score: fit(ground, 2), weight: 10 },
     { score: fit(splash + small, 2), weight: 10 },
     { score: small > 0 && heavy > 0 ? 100 : small + heavy > 0 ? 55 : 10, weight: 12 },
