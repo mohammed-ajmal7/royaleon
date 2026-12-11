@@ -124,7 +124,7 @@ export const verifiedStats: VerifiedStat[] = [
     "Skeleton Barrel",
     "deathDamage",
     163,
-    "hitpoints",
+    "damage",
     "2026-10-19",
     "evolution",
   ),
