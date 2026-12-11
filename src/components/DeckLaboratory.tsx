@@ -76,8 +76,7 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles}:{player:
         }
       };
       while(true){const {done,value}=await reader.read();buffer+=decoder.decode(value,{stream:!done});
-        const lines=buffer.split("
-");buffer=lines.pop()??"";for(const line of lines)await consume(line);
+        const lines=buffer.split("\\n");buffer=lines.pop()??"";for(const line of lines)await consume(line);
         if(done){await consume(buffer);break;}}
       if(!received&&id===run.current)throw new Error("The scan ended without verified Ranked decks.");
     }catch(e){
