@@ -8,6 +8,7 @@ import {
   ownedLevelStatBreakdown,
 } from "../src/lib/cardFormStats";
 import type { CardReferenceSection } from "../src/lib/liveCardReference";
+import { verifiedStats } from "../src/lib/references";
 
 const baseSections: CardReferenceSection[] = [{
   name: "Card stats",
@@ -162,3 +163,14 @@ test("Archer level 12 shows owned-level arithmetic and highlights the verified f
   assert.equal(ownedLevelStatBreakdown("304","274",11,12)?.operator,"−");
 });
 
+
+
+test("official patch references use damage units for damage statistics", () => {
+  const damageStats = verifiedStats.filter(stat =>
+    /damage/i.test(stat.statistic) && !/hpPerUnit/i.test(stat.statistic)
+  );
+  assert.ok(damageStats.length > 0);
+  assert.ok(damageStats.every(stat => stat.unit === "damage"));
+  assert.ok(verifiedStats.filter(stat => /^(hp|hpPerUnit)$/i.test(stat.statistic))
+    .every(stat => stat.unit === "hitpoints"));
+});
