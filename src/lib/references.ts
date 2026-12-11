@@ -65,7 +65,7 @@ export interface VerifiedStat {
   level: number | null;
   statistic: string;
   value: number;
-  unit: "hitpoints" | "seconds" | "tiles" | "cycles";
+  unit: "hitpoints" | "damage" | "seconds" | "tiles" | "cycles";
   sourceUrl: string;
   patch: string;
   verifiedAt: string;
@@ -100,9 +100,9 @@ const stat = (
 });
 /** Partial, patch-specific reference data. Missing values remain unavailable. */
 export const verifiedStats: VerifiedStat[] = [
-  stat(26000054, "Cannon Cart", "damage", 202, "hitpoints", "2026-10-19"),
-  stat(26000040, "Dart Goblin", "damage", 143, "hitpoints", "2026-10-19"),
-  stat(26000057, "Flying Machine", "damage", 179, "hitpoints", "2026-10-19"),
+  stat(26000054, "Cannon Cart", "damage", 202, "damage", "2026-10-19"),
+  stat(26000040, "Dart Goblin", "damage", 143, "damage", "2026-10-19"),
+  stat(26000057, "Flying Machine", "damage", 179, "damage", "2026-10-19"),
   stat(
     26000063,
     "Electro Dragon",
@@ -116,7 +116,7 @@ export const verifiedStats: VerifiedStat[] = [
     "Skeleton Barrel",
     "deathDamage",
     163,
-    "hitpoints",
+    "damage",
     "2026-10-19",
   ),
   stat(
@@ -124,18 +124,18 @@ export const verifiedStats: VerifiedStat[] = [
     "Skeleton Barrel",
     "deathDamage",
     163,
-    "hitpoints",
+    "damage",
     "2026-10-19",
     "evolution",
   ),
   stat(26000010, "Skeletons", "spawnSpread", 0.5, "tiles", "2026-10-19"),
-  stat(28000015, "Barbarian Barrel", "damage", 215, "hitpoints", "2026-10-06"),
+  stat(28000015, "Barbarian Barrel", "damage", 215, "damage", "2026-10-06"),
   stat(
     27000000,
     "Cannon",
     "barrageDamage",
     261,
-    "hitpoints",
+    "damage",
     "2026-10-06",
     "evolution",
   ),
@@ -149,7 +149,7 @@ export const verifiedStats: VerifiedStat[] = [
     "2026-10-06",
   ),
   stat(26000050, "Royal Ghost", "hp", 1152, "hitpoints", "2026-10-06"),
-  stat(26000050, "Royal Ghost", "damage", 263, "hitpoints", "2026-10-06"),
+  stat(26000050, "Royal Ghost", "damage", 263, "damage", "2026-10-06"),
   stat(
     28000004,
     "Goblin Barrel",
@@ -158,11 +158,11 @@ export const verifiedStats: VerifiedStat[] = [
     "seconds",
     "2026-10-06",
   ),
-  stat(26000029, "Lava Hound", "damage", 71, "hitpoints", "2026-10-06"),
+  stat(26000029, "Lava Hound", "damage", 71, "damage", "2026-10-06"),
   stat(26000029, "Lava Hound", "hitSpeed", 1.5, "seconds", "2026-10-06"),
-  stat(26000051, "Ram Rider", "damage", 271, "hitpoints", "2026-10-06"),
-  stat(26000058, "Wall Breakers", "damage", 302, "hitpoints", "2026-10-06"),
-  stat(27000008, "X-Bow", "damage", 61, "hitpoints", "2026-10-06"),
+  stat(26000051, "Ram Rider", "damage", 271, "damage", "2026-10-06"),
+  stat(26000058, "Wall Breakers", "damage", 302, "damage", "2026-10-06"),
+  stat(27000008, "X-Bow", "damage", 61, "damage", "2026-10-06"),
   stat(
     26000028,
     "Three Musketeers",
