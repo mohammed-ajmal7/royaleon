@@ -41,7 +41,8 @@ function Candidate({item,index,selected,mechanics,onChoose}:{item:BrutalCandidat
       </section>)}</div>
     </details>
     <details className="self-lab-details">
-      <summary>Strongest cards by role</summary>
+      <summary>Strongest cards by role across your eligible collection</summary>
+      <p className="self-lab-note">These are the top owned cards in each role, not necessarily all included in this deck.</p>
       <div className="self-lab-role-grid">{item.strongestByRole.map(r=><section className="self-lab-role" key={r.role}>
         <div className="self-lab-picked"><strong>{r.role}</strong><b>{r.score.toFixed(1)}</b></div>
         <p className="self-lab-note">{r.card.name} — {r.why}</p>
