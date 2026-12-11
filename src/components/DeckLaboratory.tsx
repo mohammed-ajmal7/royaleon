@@ -37,7 +37,7 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles}:{player:
     run.current++;abort.current?.abort();abort.current=null;setBusy(false);setProgress(null);
   }
   function generateBrutal(){
-    const result=generateBrutalDecks(player.catalog,constraints,mechanics,battles);
+    const result=generateBrutalDecks(player.cards,constraints,mechanics,battles);
     setBrutal(result);
     if(result.candidates[0])onChoose(result.candidates[0].cards);
   }
@@ -76,7 +76,7 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles}:{player:
         }
       };
       while(true){const {done,value}=await reader.read();buffer+=decoder.decode(value,{stream:!done});
-        const lines=buffer.split("\n");buffer=lines.pop()??"";for(const line of lines)await consume(line);
+        const lines=buffer.split("\\n");buffer=lines.pop()??"";for(const line of lines)await consume(line);
         if(done){await consume(buffer);break;}}
       if(!received&&id===run.current)throw new Error("The scan ended without verified Ranked decks.");
     }catch(e){
@@ -88,13 +88,19 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles}:{player:
   }
   return <section className="ri-panel ri-deck-laboratory">
     <div className="ri-section-title"><div><h2><Trophy size={19}/> Deck Laboratory</h2><p>Brutal collection builds, live global Ranked research, strategy and practical playbooks.</p></div></div>
-    <div className="ri-generator-controls ri-lab-controls">
+    <section className="ri-lab-brutal" aria-labelledby="ri-brutal-title">
+      <div className="ri-section-title"><div><h3 id="ri-brutal-title"><Trophy size={18}/> 100% WIN — Brutal Mode</h3><p>Build the strongest eight-card deck from cards you actually own. This is the collection-power mode, not a guaranteed win rate.</p></div></div>
+      <div className="ri-generator-controls ri-lab-controls">
       <label className="ri-field"><span><Swords size={14}/> Playstyle</span><select value={focus} onChange={e=>{setFocus(e.target.value as StrategyFocus);setBrutal(null);setCandidates([]);}}>{focusChoices.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select></label>
       <label className="ri-field ri-field-small"><span><Flame size={14}/> Max average elixir</span><select value={maxElixir} onChange={e=>{setMaxElixir(Number(e.target.value));setBrutal(null);setCandidates([]);}}>{[3,3.5,4,4.5,5,5.5,6,7].map(x=><option key={x} value={x}>{x}</option>)}</select></label>
       <label className="ri-field ri-field-small"><span>Minimum card level</span><select value={minLevel} onChange={e=>{setMinLevel(Number(e.target.value));setBrutal(null);setCandidates([]);}}>{Array.from({length:16},(_,i)=>i+1).map(x=><option key={x} value={x}>{x}</option>)}</select></label>
-      <button type="button" className="ri-button" onClick={generateBrutal}><Trophy size={15}/> Generate Brutal decks</button>
+      <button type="button" className="ri-button ri-brutal-generate" onClick={generateBrutal}><Trophy size={15}/> Generate 100% WIN deck</button>
     </div>
-    <BrutalDeckPanel result={brutal} selected={deck} mechanics={mechanics} onChoose={onChoose}/>
+    </section>
+    <div className="ri-brutal-results" aria-live="polite">
+      {brutal&&<div className="ri-row ri-space"><strong>{brutal.candidates.length ? "Your 100% WIN deck recommendations" : "No eligible 100% WIN deck found"}</strong><span className="ri-muted ri-tiny">{brutal.eligibleCardCount} owned cards checked</span></div>}
+      <BrutalDeckPanel result={brutal} selected={deck} mechanics={mechanics} onChoose={onChoose}/>
+    </div>
     <div className="ri-lab-global">
       <div className="ri-section-title"><div><h3><Globe2 size={18}/> Live Ranked Deck Lab</h3><p>Fetch a fresh global top-player sample and adapt it to your actual collection.</p></div></div>
       <div className="ri-generator-controls">
