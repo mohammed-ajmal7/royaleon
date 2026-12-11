@@ -97,7 +97,7 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles}:{player:
       <label className="ri-field ri-field-small"><span>Minimum card level</span><select value={minLevel} onChange={e=>{setMinLevel(Number(e.target.value));setBrutal(null);setCandidates([]);}}>{Array.from({length:16},(_,i)=>i+1).map(x=><option key={x} value={x}>{x}</option>)}</select></label>
       <button type="button" className="ri-button ri-brutal-generate" onClick={generateBrutal}><Trophy size={15}/> Generate 100% WIN deck</button>
     </div>
-    </div>
+    </section>
     <div className="ri-brutal-results" aria-live="polite">
       {brutal&&<div className="ri-row ri-space"><strong>{brutal.candidates.length ? "Your 100% WIN deck recommendations" : "No eligible 100% WIN deck found"}</strong><span className="ri-muted ri-tiny">{brutal.eligibleCardCount} owned cards checked</span></div>}
       <BrutalDeckPanel result={brutal} selected={deck} mechanics={mechanics} onChoose={onChoose}/>
