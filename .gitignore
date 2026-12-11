@@ -8,3 +8,4 @@ dist
 !.env.example
 *.tsbuildinfo
 *.tgz
+next-env.d.ts
