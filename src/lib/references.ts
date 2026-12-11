@@ -116,7 +116,7 @@ export const verifiedStats: VerifiedStat[] = [
     "Skeleton Barrel",
     "deathDamage",
     163,
-    "hitpoints",
+    "damage",
     "2026-10-19",
   ),
   stat(
@@ -135,7 +135,7 @@ export const verifiedStats: VerifiedStat[] = [
     "Cannon",
     "barrageDamage",
     261,
-    "hitpoints",
+    "damage",
     "2026-10-06",
     "evolution",
   ),
@@ -148,7 +148,7 @@ export const verifiedStats: VerifiedStat[] = [
     "seconds",
     "2026-10-06",
   ),
-  stat(26000050, "Royal Ghost", "hp", 1152, "damage", "2026-10-06"),
+  stat(26000050, "Royal Ghost", "hp", 1152, "hitpoints", "2026-10-06"),
   stat(26000050, "Royal Ghost", "damage", 263, "damage", "2026-10-06"),
   stat(
     28000004,
@@ -168,7 +168,7 @@ export const verifiedStats: VerifiedStat[] = [
     "Three Musketeers",
     "hpPerUnit",
     906,
-    "damage",
+    "hitpoints",
     "2026-10-06",
   ),
   {
