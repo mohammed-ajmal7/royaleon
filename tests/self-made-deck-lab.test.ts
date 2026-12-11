@@ -76,6 +76,8 @@ test("self-made eight roles are distinct, owned, and do not borrow global usage"
     assert.ok(slot.chosen.grade >= 0 && slot.chosen.grade <= 100);
   }
   assert.ok(best.score >= 0 && best.score <= 100);
+  assert.ok(best.synergyScore >= 0 && best.synergyScore <= 100);
+  assert.ok(result.candidates.length <= 5);
   assert.equal(best.playstyle.focus,"balanced");
   assert.ok(best.playstyle.score >= 0 && best.playstyle.score <= 100);
   assert.ok(best.strategy.scenarios.some(s => s.id === "air"));
