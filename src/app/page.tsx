@@ -21,6 +21,7 @@ import { ElixirIcon } from "../components/ElixirIcon";
 import { formatBattleDate, formatBattleMode } from "../lib/battlePresentation";
 import { CardFormIcon } from "../components/CardFormIcon";
 import { getCardFormBadges } from "../lib/cardFormBadges";
+import { DeckLaboratory } from "../components/DeckLaboratory";
 
 type Tab = "Profile" | "Cards" | "Decks" | "Battles" | "Explore";
 const NAV: {name:Tab;Icon:typeof Trophy}[] = [
@@ -529,13 +530,7 @@ export default function Home() {
                 </div>;})}
               </div>}
             </section>
-            <section className="ri-panel ri-advanced-panel"><div><h3>Ranked Deck Lab</h3></div>
-              <div className="ri-row" style={{gap:8,flexWrap:"wrap",justifyContent:"flex-end"}}>
-                <a href={labPath} className="ri-button-secondary">Open <ChevronRight size={15}/></a>
-                <a href={labPath} className="ri-button" aria-label="Open 100% WIN Brutal Mode">
-                  <Trophy size={15}/> 100% WIN — Brutal Mode <ChevronRight size={15}/>
-                </a>
-              </div></section>
+            <DeckLaboratory player={player} deck={deck} onChoose={cards=>{setDeck(cards);setSelf(null);setSelectedCard(null);}} mechanics={mechanics} battles={localBattles}/>
           </div>}
           {tab==="Battles"&&<div className="ri-stack">
             <div className="ri-stat-grid ri-stat-grid-small"><Stat label="Wins" value={battleSummary?.wins??0}/><Stat label="Losses" value={battleSummary?.losses??0}/>
