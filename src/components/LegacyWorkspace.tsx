@@ -61,6 +61,8 @@ import { buildDeckPlaybook } from "../lib/deckPlaybook";
 import { DeckPlaybookPanel } from "../components/DeckPlaybookPanel";
 import { generateSelfMadeDecks, type SelfMadeResult } from "../lib/selfMadeDeckLab";
 import { SelfMadeDeckPanel } from "../components/SelfMadeDeckPanel";
+import { generateBrutalDecks, type BrutalResult } from "../lib/brutalDeckLab";
+import { BrutalDeckPanel } from "../components/BrutalDeckPanel";
 import { recommendFromTop100, type LiveCandidate } from "../lib/liveDeckLab";
 import type { GlobalRankedLimit, LabEvent, LabProgress, LiveMeta } from "../lib/liveMeta";
 import { LiveMetaPanel, LiveCandidateEvidence } from "../components/LiveMetaPanel";
@@ -268,6 +270,7 @@ export default function App() {
     [q, setQ] = useState<Constraints>(defaults),
     [candidates, setCandidates] = useState<LiveCandidate[]>([]),
     [selfMade, setSelfMade] = useState<SelfMadeResult | null>(null),
+    [brutalResult, setBrutalResult] = useState<BrutalResult | null>(null),
     [deckOrigin, setDeckOrigin] = useState<"global" | "self" | "manual">("manual"),
     [globalTopLimit, setGlobalTopLimit] = useState<GlobalRankedLimit>(100),
     [focus, setFocus] = useState<StrategyFocus>("balanced"),
@@ -322,7 +325,7 @@ export default function App() {
     cancelLab();
     return ()=>{labRun.current++;labAbort.current?.abort();};
   },[s.tag,q,focus,globalTopLimit]);
-  useEffect(() => { setSelfMade(null); setDeckOrigin("manual"); },[s.tag,q,focus,mechanics]);
+  useEffect(() => { setSelfMade(null); setBrutalResult(null); setDeckOrigin("manual"); },[s.tag,q,focus,mechanics]);
   useEffect(() => {
     const change = () => {
       try {
@@ -1816,7 +1819,25 @@ export default function App() {
                 {s.mode==="demo"&&<p className="micro">
                   Load your player tag to generate from your actual owned collection.
                 </p>}
-                <SelfMadeDeckPanel result={selfMade} selected={deck}
+                <div className="actions brutal-mode-action">
+                  <button className="btn smart-find" type="button"
+                    disabled={s.mode!=="live" || loading || busy || s.cards.length<8}
+                    onClick={()=>{
+                      const result=generateBrutalDecks(s.cards,q,mechanics,s.battles);
+                      setBrutalResult(result);
+                      if(result.candidates.length){
+                        setDeck(result.candidates[0].cards);
+                        setDeckOrigin("self");
+                      }
+                    }}>
+                    <Trophy size={17}/> 100% WIN — Brutal Mode
+                  </button>
+                </div>
+                <p className="micro">Maximum-power search across your owned collection. This mode does not force the normal eight-role blueprint; it ranks complete combinations by measured card power, synergy, offense and defense. “100% WIN” is a mode name, not a guaranteed win rate.</p>
+                <BrutalDeckPanel result={brutalResult} selected={deck}
+                  mechanics={mechanics}
+                  onChoose={cards=>{setDeck(cards);setDeckOrigin("self");}}/>
+                                <SelfMadeDeckPanel result={selfMade} selected={deck}
                   focus={focus} mechanics={mechanics}
                   onChoose={cards=>{setDeck(cards);setDeckOrigin("self");}}/>
               </Panel>
