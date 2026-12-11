@@ -524,7 +524,12 @@ export default function Home() {
               </div>}
             </section>
             <section className="ri-panel ri-advanced-panel"><div><h3>Ranked Deck Lab</h3></div>
-              <a href={labPath} className="ri-button-secondary">Open <ChevronRight size={15}/></a></section>
+              <div className="ri-row" style={{gap:8,flexWrap:"wrap",justifyContent:"flex-end"}}>
+                <a href={labPath} className="ri-button-secondary">Open <ChevronRight size={15}/></a>
+                <a href={labPath} className="ri-button" aria-label="Open 100% WIN Brutal Mode">
+                  <Trophy size={15}/> 100% WIN — Brutal Mode <ChevronRight size={15}/>
+                </a>
+              </div></section>
           </div>}
           {tab==="Battles"&&<div className="ri-stack">
             <div className="ri-stat-grid ri-stat-grid-small"><Stat label="Wins" value={battleSummary?.wins??0}/><Stat label="Losses" value={battleSummary?.losses??0}/>
