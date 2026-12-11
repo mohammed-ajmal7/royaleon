@@ -61,6 +61,7 @@ function Candidate({ item, index, selected, focus, mechanics, onChoose }: {
       </div>
       <div className="self-lab-factors">
         <span>Measured role strength <b>{item.averageRolePower.toFixed(1)}</b></span>
+        <span>Deck synergy <b>{item.synergyScore.toFixed(1)}</b></span>
         <span>Composition <b>{item.evaluation.score}</b></span>
         <span>Threat coverage <b>{item.strategy.score}</b></span>
         <span>Available Evolutions <b>{item.ownedEvolutionCount}</b></span>
@@ -184,7 +185,7 @@ export function SelfMadeDeckPanel({
       <p className="self-lab-note">
         {result.eligibleCardCount} distinct owned cards inspected ·
         {" "}{result.candidates.length} full eight-role team(s) shortlisted.
-        {" "}No global-player ranking was used.
+        {" "}No global-player ranking was used. Top five results are ranked using role power, whole-deck synergy, your selected playstyle and matchup coverage.
         {result.source ? " Combat fields: " + result.source + "." :
           " No external combat dataset was available; missing stats were not guessed."}
       </p>

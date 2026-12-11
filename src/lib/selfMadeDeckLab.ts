@@ -67,6 +67,7 @@ export type SelfMadeCandidate = {
   playstyle: DeckPlaystyleAnalysis;
   slots: SelfSlotComparison[];
   averageRolePower: number;
+  synergyScore: number;
   ownedEvolutionCount: number;
   suggestedEvolutions: string[];
   specialSlots: { slot:"Evolution"|"Hero"|"Wild"; card:string; form:"evolution"|"hero"|"champion" }[];
@@ -81,6 +82,46 @@ export type SelfMadeResult = {
 };
 
 const clamp = (n: number) => Math.min(100, Math.max(0, n));
+
+/**
+ * Whole-deck cohesion is scored separately from individual card power.
+ * This prevents eight individually strong cards from automatically winning
+ * when they duplicate jobs, lack answers, or have an incoherent elixir curve.
+ */
+function scoreDeckSynergy(cards: Card[], mechanics: MechanicsCatalog | null,
+  focus: StrategyFocus): number {
+  const count = (predicate: (card: Card) => boolean) => cards.filter(predicate).length;
+  const win = count(card => role(card, "Win condition"));
+  const air = count(card => canSustainAir(card, mechanics));
+  const tank = count(card => role(card, "Tank killer"));
+  const building = count(card => role(card, "Building"));
+  const ground = count(card => role(card, "Ground defense"));
+  const splash = count(card => role(card, "Swarm control") && !role(card, "Spell"));
+  const small = count(card => role(card, "Small spell"));
+  const heavy = count(card => role(card, "Heavy spell"));
+  const support = count(card => role(card, "Support"));
+  const pressure = count(card => role(card, "Pressure"));
+  const avg = cards.length === 8 && cards.every(card => card.elixir !== null)
+    ? cards.reduce((sum, card) => sum + (card.elixir ?? 0), 0) / 8 : null;
+  const fit = (value: number, target: number) =>
+    clamp(100 - Math.max(0, target - value) * 32 - Math.max(0, value - target - 1) * 18);
+  const factors = [
+    { score: win === 1 ? 100 : win === 2 ? 62 : 15, weight: 20 },
+    { score: fit(air, 2), weight: 18 },
+    { score: fit(tank + building, 2), weight: 14 },
+    { score: fit(ground, 2), weight: 10 },
+    { score: fit(splash + small, 2), weight: 10 },
+    { score: small > 0 && heavy > 0 ? 100 : small + heavy > 0 ? 55 : 10, weight: 12 },
+    { score: focus === "heavy-push" ? fit(support, 3) : focus === "bridge-pressure" ? fit(pressure, 2) : 75, weight: 8 },
+    { score: avg === null ? 35 : focus === "fast-attack"
+      ? clamp(100 - Math.max(0, avg - 3.4) * 35 - Math.max(0, 2.6 - avg) * 20)
+      : focus === "heavy-push"
+        ? clamp(100 - Math.max(0, 4 - avg) * 28 - Math.max(0, avg - 5.2) * 28)
+        : clamp(100 - Math.max(0, avg - 4.2) * 30), weight: 8 },
+  ];
+  return round(factors.reduce((sum, factor) => sum + factor.score * factor.weight, 0) /
+    factors.reduce((sum, factor) => sum + factor.weight, 0));
+}
 const round = (n: number) => Math.round(n * 10) / 10;
 const role = (c: Card, name: string) => c.roles.includes(name);
 const defensiveBuildings = new Set([
@@ -495,6 +536,7 @@ export function generateSelfMadeDecks(
     const strategy = assessStrategy(cards, mechanics, { focus, battles });
     const playstyle = analyseDeckPlaystyle(cards, focus, mechanics, battles);
     const averageRolePower = round(state.roleValue / 8);
+    const synergyScore = scoreDeckSynergy(cards, mechanics, focus);
     const evolutionReady = cards.filter(c => c.evo === true);
     const specialSlots = planSpecialSlots(cards, state.chosen);
     const suggestedEvolutions = specialSlots.filter(x => x.form === "evolution")
@@ -503,10 +545,12 @@ export function generateSelfMadeDecks(
     // eligibility benefit. They do not multiply base combat statistics.
     const evolutionBonus = Math.min(3.75, specialSlots.length * 1.25);
     const extraWins = Math.max(0, cards.filter(c => role(c,"Win condition")).length - 1);
+    // Blend individual role power with whole-deck cohesion and observed
+    // matchup coverage. No score is presented as a predicted win percentage.
     const score = round(clamp(
-      averageRolePower * .42 + playstyle.score * .35 +
-      evaluation.score * .10 + strategy.score * .13 +
-      evolutionBonus - extraWins * 2.5,
+      averageRolePower * .30 + synergyScore * .25 +
+      playstyle.score * .20 + strategy.score * .15 +
+      evaluation.score * .10 + evolutionBonus - extraWins * 2.5,
     ));
     const slots: SelfSlotComparison[] = SELF_SLOTS.map(slot => {
       const chosen = options.get(slot.id)!.find(x =>
@@ -535,7 +579,7 @@ export function generateSelfMadeDecks(
       warnings.push("This is the strongest legal deck found in your owned pool, but your collection cannot fully satisfy the selected playstyle.");
     full.push({
       cards, score, evaluation, strategy, playstyle, slots, averageRolePower,
-      ownedEvolutionCount:evolutionReady.length, suggestedEvolutions, specialSlots,
+      synergyScore, ownedEvolutionCount:evolutionReady.length, suggestedEvolutions, specialSlots,
       warnings,
     });
   }
@@ -548,7 +592,7 @@ export function generateSelfMadeDecks(
     if (selected.every(existing =>
       candidate.cards.filter(c => existing.cards.some(x => x.id === c.id)).length <= 6
     )) selected.push(candidate);
-    if (selected.length >= 4) break;
+    if (selected.length >= 5) break;
   }
   if (!selected.length) issues.push(
     "No eight distinct owned cards can fill all roles within the current lock, level and elixir limits. " +
