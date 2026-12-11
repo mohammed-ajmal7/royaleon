@@ -514,13 +514,19 @@ export default function Home() {
               {self&&<div className="ri-generated">
                 {self.issues.map((s,i)=><div className="ri-alert" key={i}>{s}</div>)}
                 <p className="ri-muted ri-tiny">{self.eligibleCardCount} eligible cards · {self.candidates.length} teams</p>
-                {self.candidates.map((result,i)=><div className="ri-candidate" key={i}>
-                  <div className="ri-row ri-space"><div className="ri-candidate-title"><strong>Team {i+1} · {result.score.toFixed(1)}/100 suitability</strong>
+                {self.candidates.map((result,i)=>{
+                  const isSelected=result.cards.length===deck.length&&result.cards.every(card=>deck.some(current=>current.id===card.id));
+                  return <div className={"ri-candidate"+(isSelected?" is-selected":"")} key={i}>
+                  <div className="ri-row ri-space ri-candidate-heading"><div className="ri-candidate-title"><strong>Team {i+1} · {result.score.toFixed(1)}/100 suitability</strong>
                     <small>{result.playstyle.archetype} · {result.playstyle.score.toFixed(1)}/100 playstyle fit</small></div>
-                    <button className="ri-text-button" onClick={()=>setDeck(result.cards)}>{result.cards.map(c=>c.id).join(",")===deck.map(c=>c.id).join(",")?"Selected":"Choose team"} <Check size={15}/></button></div>
+                    <button type="button" className={"ri-team-select"+(isSelected?" is-selected":"")}
+                      aria-pressed={isSelected} disabled={isSelected}
+                      onClick={()=>setDeck(result.cards)}>
+                      {isSelected?<><Check size={16} strokeWidth={2.8}/> Selected deck</>:<>Choose this deck <ChevronRight size={17}/></>}
+                    </button></div>
                   <MiniDeck cards={result.cards}/>
                   <DeckCandidateAnalysis candidate={result} focus={focus} mechanics={mechanics}/>
-                </div>)}
+                </div>;})}
               </div>}
             </section>
             <section className="ri-panel ri-advanced-panel"><div><h3>Ranked Deck Lab</h3></div>

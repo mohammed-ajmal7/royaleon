@@ -200,3 +200,60 @@
 .ri-deck-summary-item .ri-deck-summary-elixir{width:17px;height:17px}
 .ri-deck-summary-item strong{color:var(--ri-text);font-size:13px;font-weight:750}
 @media(max-width:480px){.ri-deck-summary{justify-content:flex-start;flex-wrap:wrap}.ri-deck-summary-item{min-height:32px;padding:6px 9px}}
+
+/* Deck team selection is the primary action, not a low-emphasis text link. */
+.ri-candidate-heading{
+  align-items:center;
+  gap:14px;
+}
+.ri-team-select{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  flex:0 0 auto;
+  min-height:42px;
+  padding:0 17px;
+  border:1px solid #2858a5;
+  border-radius:10px;
+  background:linear-gradient(135deg,#356fc5 0%,#244f9d 100%);
+  color:#fff;
+  box-shadow:0 3px 0 rgba(22,55,112,.16),0 5px 14px rgba(37,83,155,.18);
+  font:inherit;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:.01em;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:transform .16s ease,box-shadow .16s ease,background .16s ease,border-color .16s ease;
+}
+.ri-team-select:hover:not(:disabled){
+  transform:translateY(-1px);
+  background:linear-gradient(135deg,#407bd2 0%,#1f478f 100%);
+  box-shadow:0 4px 0 rgba(22,55,112,.14),0 8px 18px rgba(37,83,155,.23);
+}
+.ri-team-select:active:not(:disabled){
+  transform:translateY(1px);
+  box-shadow:0 1px 0 rgba(22,55,112,.16),0 2px 7px rgba(37,83,155,.14);
+}
+.ri-team-select:focus-visible{
+  outline:3px solid rgba(58,113,202,.3);
+  outline-offset:3px;
+}
+.ri-team-select.is-selected,
+.ri-team-select:disabled{
+  border-color:#16815e;
+  background:#eaf7f1;
+  color:#116b4d;
+  box-shadow:inset 0 0 0 1px rgba(22,129,94,.08);
+  cursor:default;
+  opacity:1;
+}
+.ri-team-select.is-selected svg{color:#16815e}
+@media(max-width:520px){
+  .ri-candidate-heading{align-items:flex-start}
+  .ri-team-select{min-height:40px;padding:0 12px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  .ri-team-select{transition:none}
+}
