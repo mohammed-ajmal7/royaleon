@@ -133,6 +133,26 @@ export function generateBrutalDecks(
   const ranked=pool.map(card=>({card,power:cardPower(card,peaks,mechanics)}))
     .sort((a,b)=>b.power-a.power||a.card.id-b.card.id);
   const shortlist=ranked.slice(0,Math.min(64,ranked.length));
+  // Preserve strategically important cards that may not rank in the top 64
+  // on raw stats alone (for example, spells and specialist win conditions).
+  const roleMatchers=[
+    (card:Card)=>role(card,"Win condition")||winNames.has(card.name),
+    (card:Card)=>role(card,"Tank killer"),
+    (card:Card)=>role(card,"Air defense"),
+    (card:Card)=>role(card,"Swarm control"),
+    (card:Card)=>role(card,"Support"),
+    (card:Card)=>role(card,"Pressure"),
+    (card:Card)=>role(card,"Ground defense"),
+    (card:Card)=>role(card,"Building"),
+    (card:Card)=>role(card,"Small spell"),
+    (card:Card)=>role(card,"Heavy spell"),
+    (card:Card)=>role(card,"Cycle"),
+  ];
+  for(const matches of roleMatchers) {
+    for(const item of ranked.filter(x=>matches(x.card)).slice(0,4)) {
+      if(!shortlist.some(existing=>existing.card.id===item.card.id))shortlist.push(item);
+    }
+  }
   for(const id of constraints.include) {
     const forced=pool.find(c=>c.id===id);
     if(!forced)issues.push("Locked card "+id+" is not eligible.");
