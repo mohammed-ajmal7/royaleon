@@ -91,16 +91,18 @@ function roleOf(card:Card) {
   return card.roles.find(r=>roleNames.includes(r)&&r!=="Cycle") ??
     (winNames.has(card.name)?"Win condition":"Flexible support");
 }
-function explanation(card:Card,score:number) {
+function explanation(card:Card,score:number,mechanics:MechanicsCatalog|null) {
+  const m=mechanicsOf(card,mechanics);
   const roles=card.roles.filter(r=>roleNames.includes(r));
   const tags=[];
   if(roles.length)tags.push(roles.join(", "));
   if(card.level!==null)tags.push("level "+card.level);
+  if(m.hp!==null)tags.push("HP "+Math.round(m.hp));
+  if(m.dps!==null)tags.push("DPS "+Math.round(m.dps));
+  if(m.damage!==null)tags.push("damage "+Math.round(m.damage));
   if(card.evo)tags.push("Evolution unlocked");
   if(card.hero)tags.push("Hero unlocked");
-  return score>=80?"High measured collection power; "+tags.join(" · "):
-    score>=60?"Strong owned option with useful role coverage; "+tags.join(" · "):
-    "Included for a needed deck function and role coverage; "+tags.join(" · ");
+  return (score>=80?"High measured collection power. ":score>=60?"Strong owned option. ":"Selected for its contribution to deck coverage. ")+tags.join(" · ");
 }
 
 /** Maximum-power collection search. It does not force one card into each fixed role. */
@@ -172,22 +174,29 @@ export function generateBrutalDecks(
     const power=state.items.reduce((n,x)=>n+x.power,0)/8;
     const score=clamp(power*.35+scores.score*.65);
     const signals=deckSignals(cards);
-    const roles=[
-      {label:"Tower pressure",cards:signals.wins},
-      {label:"Air control",cards:signals.air},
-      {label:"Tank answers",cards:signals.tanks},
-      {label:"Splash / swarm control",cards:signals.splash},
-      {label:"Spell control",cards:signals.spells},
-      {label:"Push support",cards:signals.support},
-      {label:"Pressure tools",cards:signals.pressure},
+    // Show the strongest eligible owned card in each category, even when
+    // that card is not part of this particular eight-card combination.
+    const roleDefinitions=[
+      {label:"Win condition",matches:(card:Card)=>role(card,"Win condition")||winNames.has(card.name)},
+      {label:"Tank killer",matches:(card:Card)=>role(card,"Tank killer")},
+      {label:"Air defender",matches:(card:Card)=>role(card,"Air defense")&&!role(card,"Cycle")},
+      {label:"Splash / swarm control",matches:(card:Card)=>role(card,"Swarm control")},
+      {label:"Support",matches:(card:Card)=>role(card,"Support")},
+      {label:"Pressure",matches:(card:Card)=>role(card,"Pressure")},
+      {label:"Ground defense",matches:(card:Card)=>role(card,"Ground defense")},
+      {label:"Building",matches:(card:Card)=>role(card,"Building")},
+      {label:"Small spell",matches:(card:Card)=>role(card,"Small spell")},
+      {label:"Heavy spell",matches:(card:Card)=>role(card,"Heavy spell")},
+      {label:"Cycle",matches:(card:Card)=>role(card,"Cycle")},
     ];
-    const strongestByRole=roles.map(r=>r.cards.map(card=>({card,role:r.label,
-      score:state.items.find(x=>x.card.id===card.id)?.power??0,
-      why:explanation(card,state.items.find(x=>x.card.id===card.id)?.power??0)}))
-      .sort((a,b)=>b.score-a.score)[0]).filter(Boolean) as BrutalReason[];
+    const strongestByRole=roleDefinitions.map(r=>{
+      const best=ranked.find(x=>r.matches(x.card));
+      return best?{card:best.card,role:r.label,score:best.power,
+        why:explanation(best.card,best.power,mechanics)}:null;
+    }).filter(Boolean) as BrutalReason[];
     const reasons=cards.map(card=>({card,role:roleOf(card),
       score:state.items.find(x=>x.card.id===card.id)?.power??0,
-      why:explanation(card,state.items.find(x=>x.card.id===card.id)?.power??0)}));
+      why:explanation(card,state.items.find(x=>x.card.id===card.id)?.power??0,mechanics)}));
     const combinations:string[]=[];
     const win=signals.wins[0],support=signals.support[0],pressure=signals.pressure[0];
     if(win&&support)combinations.push(win.name+" + "+support.name+": win-condition pressure backed by support.");
