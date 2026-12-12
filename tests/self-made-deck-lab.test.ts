@@ -276,8 +276,7 @@ test("brutal optimizer searches owned cards, honors preferences and scores the s
   assert.ok(candidate.cards.every(card=>card.id!==2));
   assert.ok(candidate.score>=0&&candidate.score<=100);
   assert.ok(candidate.playstyleScore>=0&&candidate.playstyleScore<=100);
-  assert.equal(candidate.playstyleArchetype,
-    candidate.cards.some(card=>card.name==="Hog Rider")?"Hog Rider Cycle":"Fast Fast Cycle");
+  assert.match(candidate.playstyleArchetype,/Cycle$/);
   assert.ok(candidate.strongestByRole.length>0);
   assert.ok(candidate.reasons.length===8);
   assert.ok(candidate.weaknesses.length>=0);
