@@ -3,7 +3,8 @@ import type { Constraints } from "./engine";
 import { evaluate, key, legal } from "./engine";
 import type { MechanicsCatalog } from "./mechanics";
 import { mechanicsOf } from "./mechanicsScoring";
-import { assessStrategy } from "./deckStrategy";
+import { assessStrategy, type StrategyFocus } from "./deckStrategy";
+import { analyseDeckPlaystyle, playstyleCardAffinity } from "./deckArchetypeScoring";
 
 export type BrutalReason = { card: Card; role: string; score: number; why: string };
 export type BrutalCandidate = {
@@ -14,6 +15,8 @@ export type BrutalCandidate = {
   offense: number;
   defense: number;
   averageElixir: number | null;
+  playstyleScore: number;
+  playstyleArchetype: string;
   strongestByRole: BrutalReason[];
   combinations: string[];
   weaknesses: string[];
@@ -109,6 +112,7 @@ function explanation(card:Card,score:number,mechanics:MechanicsCatalog|null) {
 export function generateBrutalDecks(
   collection:Card[], constraints:Constraints, mechanics:MechanicsCatalog|null=null,
   battles:Battle[]=[],
+  focus:StrategyFocus="balanced",
 ):BrutalResult {
   const issues:string[]=[];
   const pool=[...new Map(collection.filter(c=>c.owned&&!c.tower&&
@@ -174,7 +178,7 @@ export function generateBrutalDecks(
         Math.min(2,sig.air.length)*3+Math.min(2,sig.tanks.length)*3+
         Math.min(2,sig.splash.length)*2+Math.min(2,sig.spells.length)*2;
       next.push({items:[...state.items,item],ids,spent:state.spent+(item.card.elixir??0),
-        value:state.value+item.power+roleBonus});
+        value:state.value+item.power+roleBonus+playstyleCardAffinity("win",item.card,focus)*1.1});
     }
     next.sort((a,b)=>b.value-a.value||a.spent-b.spent);
     const seen=new Set<string>();
@@ -236,11 +240,13 @@ export function generateBrutalDecks(
       ...(signals.splash.length===0?["Swarm-heavy or bait decks"]:[]),
       ...(signals.spells.length<2?["Spell-bait decks"]:[]),
     ];
-    const play=assessStrategy(cards,mechanics,{focus:"balanced",battles});
-    const scoreFinal=clamp(score+play.score*.05);
+    const play=assessStrategy(cards,mechanics,{focus,battles});
+    const playstyle=analyseDeckPlaystyle(cards,focus,mechanics,battles);
+    const scoreFinal=clamp(score*.68+playstyle.score*.32);
     candidates.push({cards,score:scoreFinal,averagePower:Math.round(power*10)/10,
       synergy:Math.round(scores.synergy*10)/10,offense:Math.round(scores.offense*10)/10,
       defense:Math.round(scores.defense*10)/10,averageElixir:e.avg,
+      playstyleScore:playstyle.score,playstyleArchetype:playstyle.archetype,
       strongestByRole,combinations,weaknesses,difficultMatchups,reasons});
   }
   candidates.sort((a,b)=>b.score-a.score||b.averagePower-a.averagePower);
