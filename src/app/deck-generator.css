@@ -325,37 +325,37 @@
 .ri-deck-laboratory .self-lab-candidate-head h4,.ri-deck-laboratory .self-lab-score strong{color:var(--ri-text);}
 .ri-deck-laboratory .self-lab-kicker,.ri-deck-laboratory .self-lab-score>span{color:var(--ri-sub);}
 .ri-deck-laboratory .self-lab-candidate-head p,.ri-deck-laboratory .self-lab-note{color:var(--ri-sub);}
-.ri-deck-laboratory .self-lab-card-tile,.ri-deck-laboratory .self-lab-role,.ri-deck-laboratory .self-lab-details,.ri-deck-laboratory .deck-play-alternative{background:var(--ri-surface-2);border-color:var(--ri-border);color:var(--ri-text);}
-.ri-deck-laboratory .self-lab-card-tile strong,.ri-deck-laboratory .self-lab-card-tile span,.ri-deck-laboratory .self-lab-card-tile small,.ri-deck-laboratory .self-lab-picked,.ri-deck-laboratory .self-lab-picked b,.ri-deck-laboratory .self-lab-role h5,.ri-deck-laboratory .self-lab-details>summary,.ri-deck-laboratory .deck-play-alternative>summary{color:var(--ri-text);}
+.ri-deck-laboratory .self-lab-card-tile,.ri-deck-laboratory .self-lab-role,.ri-deck-laboratory .self-lab-details,.ri-main .deck-play-alternative{background:var(--ri-surface-2);border-color:var(--ri-border);color:var(--ri-text);}
+.ri-deck-laboratory .self-lab-card-tile strong,.ri-deck-laboratory .self-lab-card-tile span,.ri-deck-laboratory .self-lab-card-tile small,.ri-deck-laboratory .self-lab-picked,.ri-deck-laboratory .self-lab-picked b,.ri-deck-laboratory .self-lab-role h5,.ri-deck-laboratory .self-lab-details>summary,.ri-main .deck-play-alternative>summary{color:var(--ri-text);}
 .ri-deck-laboratory .self-lab-factors span,.ri-deck-laboratory .self-lab-stats span{background:var(--ri-surface-2);border-color:var(--ri-border);color:var(--ri-sub);}
 .ri-deck-laboratory .self-lab-factors b{color:var(--ri-accent);}
 .ri-deck-laboratory .self-lab-error{background:var(--ri-danger-soft);border-color:var(--ri-border);color:var(--ri-danger);}
-.ri-deck-laboratory .reasoned-hero{background:linear-gradient(135deg,var(--ri-accent-soft),var(--ri-surface-2));border:1px solid var(--ri-border);box-shadow:none;}
-.ri-deck-laboratory .reasoned-eyebrow,.ri-deck-laboratory .reasoned-hero h3,.ri-deck-laboratory .reasoned-hero h3 small,.ri-deck-laboratory .reasoned-hero p,.ri-deck-laboratory .reasoned-label{color:var(--ri-text);}
-.ri-deck-laboratory .reasoned-label{background:var(--ri-paper);border-color:var(--ri-border);}
-.ri-deck-laboratory .reasoned-threat,.ri-deck-laboratory .reasoned-findings,.ri-deck-laboratory .reasoned-synergy,.ri-deck-laboratory .reasoned-swaps,.ri-deck-laboratory .reasoned-detail,.ri-deck-laboratory .reasoned-card-grid>div,.ri-deck-laboratory .reasoned-comparison>div{background:var(--ri-surface-2);border-color:var(--ri-border);color:var(--ri-text);box-shadow:none;}
-.ri-deck-laboratory .reasoned-threat-head strong,.ri-deck-laboratory .reasoned-findings h4,.ri-deck-laboratory .reasoned-synergy h4,.ri-deck-laboratory .reasoned-swaps h4,.ri-deck-laboratory .reasoned-detail summary,.ri-deck-laboratory .reasoned-card-grid strong,.ri-deck-laboratory .reasoned-comparison strong{color:var(--ri-text);}
-.ri-deck-laboratory .reasoned-threat p,.ri-deck-laboratory .reasoned-findings p,.ri-deck-laboratory .reasoned-findings li,.ri-deck-laboratory .reasoned-synergy li,.ri-deck-laboratory .reasoned-swaps p,.ri-deck-laboratory .reasoned-card-grid p,.ri-deck-laboratory .reasoned-card-grid small,.ri-deck-laboratory .reasoned-micro{color:var(--ri-sub);}
-.ri-deck-laboratory .reasoned-track{background:var(--ri-surface-3);border-color:var(--ri-border);}
-.ri-deck-laboratory .reasoned-comparison>div{background:var(--ri-paper);}
+.ri-main .reasoned-hero{background:linear-gradient(135deg,var(--ri-accent-soft),var(--ri-surface-2));border:1px solid var(--ri-border);box-shadow:none;}
+.ri-main .reasoned-eyebrow,.ri-main .reasoned-hero h3,.ri-main .reasoned-hero h3 small,.ri-main .reasoned-hero p,.ri-main .reasoned-label{color:var(--ri-text);}
+.ri-main .reasoned-label{background:var(--ri-paper);border-color:var(--ri-border);}
+.ri-main .reasoned-threat,.ri-main .reasoned-findings,.ri-main .reasoned-synergy,.ri-main .reasoned-swaps,.ri-main .reasoned-detail,.ri-main .reasoned-card-grid>div,.ri-main .reasoned-comparison>div{background:var(--ri-surface-2);border-color:var(--ri-border);color:var(--ri-text);box-shadow:none;}
+.ri-main .reasoned-threat-head strong,.ri-main .reasoned-findings h4,.ri-main .reasoned-synergy h4,.ri-main .reasoned-swaps h4,.ri-main .reasoned-detail summary,.ri-main .reasoned-card-grid strong,.ri-main .reasoned-comparison strong{color:var(--ri-text);}
+.ri-main .reasoned-threat p,.ri-main .reasoned-findings p,.ri-main .reasoned-findings li,.ri-main .reasoned-synergy li,.ri-main .reasoned-swaps p,.ri-main .reasoned-card-grid p,.ri-main .reasoned-card-grid small,.ri-main .reasoned-micro{color:var(--ri-sub);}
+.ri-main .reasoned-track{background:var(--ri-surface-3);border-color:var(--ri-border);}
+.ri-main .reasoned-comparison>div{background:var(--ri-paper);}
 .ri-deck-laboratory .ri-lab-analysis{border-color:var(--ri-border);}
 .ri-deck-laboratory .live-meta,.ri-deck-laboratory .live-meta-steps li,.ri-deck-laboratory .live-meta-evidence{background:var(--ri-surface-2);border-color:var(--ri-border);color:var(--ri-text);}
 .ri-deck-laboratory .live-meta th{background:var(--ri-surface-3);color:var(--ri-text);}
 .ri-deck-laboratory .live-meta td,.ri-deck-laboratory .live-meta small{color:var(--ri-sub);border-color:var(--ri-border);}
-.ri-deck-laboratory .deck-play-header,.ri-deck-laboratory .deck-play-phase,.ri-deck-laboratory .deck-play-matchup,.ri-deck-laboratory .deck-play-details,.ri-deck-laboratory .deck-play-card-jobs article{background:var(--ri-surface-2);border-color:var(--ri-border);color:var(--ri-text);}
-.ri-deck-laboratory .deck-play-header h3,.ri-deck-laboratory .deck-play-phase h4,.ri-deck-laboratory .deck-play-matchup h4,.ri-deck-laboratory .deck-play-details summary{color:var(--ri-text);}
-.ri-deck-laboratory .deck-play-header p,.ri-deck-laboratory .deck-play-phase p,.ri-deck-laboratory .deck-play-matchup p,.ri-deck-laboratory .deck-play-card-jobs p{color:var(--ri-sub);}
+.ri-main .deck-play-header,.ri-main .deck-play-phase,.ri-main .deck-play-matchup,.ri-main .deck-play-details,.ri-main .deck-play-card-jobs article{background:var(--ri-surface-2);border-color:var(--ri-border);color:var(--ri-text);}
+.ri-main .deck-play-header h3,.ri-main .deck-play-phase h4,.ri-main .deck-play-matchup h4,.ri-main .deck-play-details summary{color:var(--ri-text);}
+.ri-main .deck-play-header p,.ri-main .deck-play-phase p,.ri-main .deck-play-matchup p,.ri-main .deck-play-card-jobs p{color:var(--ri-sub);}
 html[data-theme="dark"] .ri-deck-laboratory .self-lab-candidate,
 html[data-theme="dark"] .ri-deck-laboratory .self-lab-role,
 html[data-theme="dark"] .ri-deck-laboratory .self-lab-details,
-html[data-theme="dark"] .ri-deck-laboratory .deck-play-alternative,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-threat,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-findings,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-synergy,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-swaps,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-detail,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-card-grid>div,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-comparison>div{background:var(--ri-surface-2);border-color:var(--ri-border);color:var(--ri-text);}
+html[data-theme="dark"] .ri-main .deck-play-alternative,
+html[data-theme="dark"] .ri-main .reasoned-threat,
+html[data-theme="dark"] .ri-main .reasoned-findings,
+html[data-theme="dark"] .ri-main .reasoned-synergy,
+html[data-theme="dark"] .ri-main .reasoned-swaps,
+html[data-theme="dark"] .ri-main .reasoned-detail,
+html[data-theme="dark"] .ri-main .reasoned-card-grid>div,
+html[data-theme="dark"] .ri-main .reasoned-comparison>div{background:var(--ri-surface-2);border-color:var(--ri-border);color:var(--ri-text);}
 html[data-theme="dark"] .ri-deck-laboratory .self-lab-card-tile{background:var(--ri-surface-3);border-color:var(--ri-border);}
 html[data-theme="dark"] .ri-deck-laboratory .self-lab-card-tile strong,
 html[data-theme="dark"] .ri-deck-laboratory .self-lab-card-tile span,
@@ -366,24 +366,24 @@ html[data-theme="dark"] .ri-deck-laboratory .self-lab-score strong,
 html[data-theme="dark"] .ri-deck-laboratory .self-lab-picked,
 html[data-theme="dark"] .ri-deck-laboratory .self-lab-picked b,
 html[data-theme="dark"] .ri-deck-laboratory .self-lab-details>summary,
-html[data-theme="dark"] .ri-deck-laboratory .deck-play-alternative>summary,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-threat-head strong,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-findings h4,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-synergy h4,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-swaps h4,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-detail summary,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-card-grid strong,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-comparison strong{color:var(--ri-text);}
+html[data-theme="dark"] .ri-main .deck-play-alternative>summary,
+html[data-theme="dark"] .ri-main .reasoned-threat-head strong,
+html[data-theme="dark"] .ri-main .reasoned-findings h4,
+html[data-theme="dark"] .ri-main .reasoned-synergy h4,
+html[data-theme="dark"] .ri-main .reasoned-swaps h4,
+html[data-theme="dark"] .ri-main .reasoned-detail summary,
+html[data-theme="dark"] .ri-main .reasoned-card-grid strong,
+html[data-theme="dark"] .ri-main .reasoned-comparison strong{color:var(--ri-text);}
 html[data-theme="dark"] .ri-deck-laboratory .self-lab-candidate-head p,
 html[data-theme="dark"] .ri-deck-laboratory .self-lab-note,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-threat p,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-findings p,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-findings li,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-synergy li,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-swaps p,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-card-grid p,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-card-grid small,
-html[data-theme="dark"] .ri-deck-laboratory .reasoned-micro{color:var(--ri-sub);}
+html[data-theme="dark"] .ri-main .reasoned-threat p,
+html[data-theme="dark"] .ri-main .reasoned-findings p,
+html[data-theme="dark"] .ri-main .reasoned-findings li,
+html[data-theme="dark"] .ri-main .reasoned-synergy li,
+html[data-theme="dark"] .ri-main .reasoned-swaps p,
+html[data-theme="dark"] .ri-main .reasoned-card-grid p,
+html[data-theme="dark"] .ri-main .reasoned-card-grid small,
+html[data-theme="dark"] .ri-main .reasoned-micro{color:var(--ri-sub);}
 @media(max-width:760px){
  .ri-deck-laboratory{padding:14px;}
  .ri-lab-tabs{grid-template-columns:repeat(2,minmax(0,1fr));}
