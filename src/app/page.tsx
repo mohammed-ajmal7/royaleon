@@ -234,6 +234,9 @@ export default function Home() {
   const [self,setSelf]=useState<SelfMadeResult|null>(null);
   const [focus,setFocus]=useState<StrategyFocus>("balanced");
   const [maxElixir,setMaxElixir]=useState(5);
+  const [minDeckLevel,setMinDeckLevel]=useState(1);
+  const [includeCardIds,setIncludeCardIds]=useState<number[]>([]);
+  const [excludeCardIds,setExcludeCardIds]=useState<number[]>([]);
   const [cardsQuery,setCardsQuery]=useState("");
   const [cardsOwnership,setCardsOwnership]=useState<CardOwnership>("Owned");
   const [cardsFilter,setCardsFilter]=useState<CardTypeFilter>("");
@@ -255,7 +258,7 @@ export default function Home() {
       if(!r.ok)throw new Error(payload.error??"Unable to load the player.");
       const snap=payload as Snapshot;
       if(snap.mode!=="live")throw new Error("The official player profile is unavailable.");
-      setPlayer(snap);setDeck(snap.deck);setSelf(null);setSelectedCard(null);setReplaceId(null);
+      setPlayer(snap);setDeck(snap.deck);setSelf(null);setSelectedCard(null);setReplaceId(null);setIncludeCardIds([]);setExcludeCardIds([]);setMinDeckLevel(1);
       setTagInput(snap.tag.replace(/^#/,""));
       setBattleLimit(20);
       try{
@@ -506,11 +509,31 @@ export default function Home() {
                     <select value={maxElixir} onChange={e=>{setMaxElixir(Number(e.target.value));setSelf(null);}}>
                       {[3,3.5,4,4.5,5,5.5,6,7].map(n=><option key={n} value={n}>{n}</option>)}</select>
                   </label>
+                  <label className="ri-field ri-field-small ri-generator-control"><span>Minimum card level</span>
+                    <select value={minDeckLevel} onChange={e=>{setMinDeckLevel(Number(e.target.value));setSelf(null);}}>
+                      {Array.from({length:16},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}</option>)}</select>
+                  </label>
                   <button type="button" className="ri-button ri-generator-submit" disabled={mechanicsStatus==="loading"||mechanicsStatus==="idle"} onClick={()=>{
-                    const res=generateSelfMadeDecks(player.cards,{...defaults,maxElixir,cap:player.cap},mechanics,focus,localBattles);
+                    const res=generateSelfMadeDecks(player.cards,{...defaults,maxElixir,minLevel:minDeckLevel,include:includeCardIds,exclude:excludeCardIds,cap:player.cap},mechanics,focus,localBattles);
                     setSelf(res);if(res.candidates[0])setDeck(res.candidates[0].cards);
                   }}>{mechanicsStatus==="loading"||mechanicsStatus==="idle"?"Loading card stats…":"Generate best deck"}</button>
                 </div>
+              </div>
+              <div className="ri-generator-preferences">
+                <label className="ri-field"><span>Must include — cards you like</span>
+                  <select value="" onChange={e=>{const id=Number(e.target.value);if(id&&!includeCardIds.includes(id)&&includeCardIds.length<8){setIncludeCardIds(v=>[...v,id]);setExcludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}}>
+                    <option value="">Choose an owned card…</option>{player.cards.filter(card=>card.owned&&!card.tower&&!includeCardIds.includes(card.id)&&!excludeCardIds.includes(card.id)).map(card=><option key={card.id} value={card.id}>{card.name}</option>)}
+                  </select>
+                </label>
+                <label className="ri-field"><span>Avoid — cards you do not want</span>
+                  <select value="" onChange={e=>{const id=Number(e.target.value);if(id&&!excludeCardIds.includes(id)){setExcludeCardIds(v=>[...v,id]);setIncludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}}>
+                    <option value="">Choose a card to avoid…</option>{player.cards.filter(card=>card.owned&&!card.tower&&!includeCardIds.includes(card.id)&&!excludeCardIds.includes(card.id)).map(card=><option key={card.id} value={card.id}>{card.name}</option>)}
+                  </select>
+                </label>
+                {(includeCardIds.length>0||excludeCardIds.length>0)&&<div className="ri-preference-chips">
+                  {includeCardIds.map(id=>{const card=player.cards.find(x=>x.id===id);return card?<button type="button" className="is-include" key={id} onClick={()=>{setIncludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}>+ {card.name} <span>×</span></button>:null;})}
+                  {excludeCardIds.map(id=>{const card=player.cards.find(x=>x.id===id);return card?<button type="button" className="is-exclude" key={id} onClick={()=>{setExcludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}>− {card.name} <span>×</span></button>:null;})}
+                </div>}
               </div>
               {mechanicsStatus==="unavailable"&&<p className="ri-alert">The external combat reference is unavailable. Only your owned level, costs and classified roles can be compared.</p>}
               <details className="ri-disclosure"><summary>How recommendations work</summary>
