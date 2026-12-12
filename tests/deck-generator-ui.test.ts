@@ -22,6 +22,12 @@ test("Deck generator places icon-led Playstyle and Max elixir controls at the lo
   assert.ok(css.includes(".ri-generator-controls"));
   assert.ok(css.includes(".ri-role-ranking-scroll"));
   assert.ok(css.includes("@media(max-width:650px)"));
+  assert.ok(page.includes("Must include — cards you like"));
+  assert.ok(page.includes("Avoid — cards you do not want"));
+  assert.ok(page.includes("minLevel:minDeckLevel"));
+  assert.ok(page.includes("include:includeCardIds,exclude:excludeCardIds"));
+  assert.ok(css.includes(".ri-generator-preferences"));
+  assert.ok(css.includes("html[data-theme=\"dark\"] .ri-deck-laboratory"));
 });
 
 
