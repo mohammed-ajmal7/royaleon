@@ -95,7 +95,7 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles}:{player:
       <button type="button" role="tab" aria-selected={view==="strategy"} className={view==="strategy"?"is-active":""} onClick={()=>setView("strategy")}><Swords size={15}/> Strategy</button>
       <button type="button" role="tab" aria-selected={view==="playbook"} className={view==="playbook"?"is-active":""} onClick={()=>setView("playbook")}><BookOpen size={15}/> Playbook</button>
     </div>
-    {view==="brutal"&&<section className="ri-lab-brutal" aria-labelledby="ri-brutal-title">
+    {view==="brutal"&&<><section className="ri-lab-brutal" aria-labelledby="ri-brutal-title">
       <div className="ri-section-title"><div><h3 id="ri-brutal-title"><Trophy size={18}/> 100% WIN — Brutal Mode</h3><p>Build the strongest eight-card deck from cards you actually own. This is the collection-power mode, not a guaranteed win rate.</p></div></div>
       <div className="ri-generator-controls ri-lab-controls">
       <label className="ri-field"><span><Swords size={14}/> Playstyle</span><select value={focus} onChange={e=>{setFocus(e.target.value as StrategyFocus);setBrutal(null);setCandidates([]);}}>{focusChoices.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select></label>
@@ -107,7 +107,7 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles}:{player:
     <div className="ri-brutal-results" aria-live="polite">
       {brutal&&<div className="ri-row ri-space"><strong>{brutal.candidates.length ? "Your 100% WIN deck recommendations" : "No eligible 100% WIN deck found"}</strong><span className="ri-muted ri-tiny">{brutal.eligibleCardCount} owned cards checked</span></div>}
       <BrutalDeckPanel result={brutal} selected={deck} mechanics={mechanics} onChoose={onChoose}/>
-    </div>}
+    </div></>}
     {view==="global"&&<div className="ri-lab-global">
       <div className="ri-section-title"><div><h3><Globe2 size={18}/> Live Ranked Deck Lab</h3><p>Fetch a fresh global top-player sample and adapt it to your actual collection.</p></div></div>
       <div className="ri-generator-controls">
