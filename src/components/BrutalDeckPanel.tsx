@@ -22,13 +22,14 @@ function Candidate({item,index,selected,mechanics,onChoose}:{item:BrutalCandidat
     <header className="self-lab-candidate-head">
       <div><span className="self-lab-kicker">BRUTAL MODE · TEAM {index+1}</span>
         <h4>Maximum-power collection deck</h4>
-        <p>{item.averageElixir?.toFixed(2)??"—"} average elixir · {item.cards.length} owned cards</p>
+        <p>{item.playstyleArchetype} · {item.playstyleScore.toFixed(1)}/100 playstyle fit · {item.averageElixir?.toFixed(2)??"—"} average elixir · {item.cards.length} owned cards</p>
       </div>
       <div className="self-lab-score"><strong>{item.score.toFixed(1)}<small>/100</small></strong><span>Estimated suitability</span></div>
     </header>
     <div className="self-lab-card-row">{item.cards.map(card=><BrutalCard key={card.id} card={card} reason={item.reasons.find(r=>r.card.id===card.id)?.role}/>)}</div>
     <div className="self-lab-factors">
       <span>Collection power <b>{item.averagePower.toFixed(1)}</b></span>
+      <span>Playstyle fit <b>{item.playstyleScore.toFixed(1)}</b></span>
       <span>Synergy <b>{item.synergy.toFixed(1)}</b></span>
       <span>Offense <b>{item.offense.toFixed(1)}</b></span>
       <span>Defense <b>{item.defense.toFixed(1)}</b></span>
