@@ -380,3 +380,21 @@ html:has(.ri-card-dialog[open]) { overflow: hidden; }
  .ri-battle-player .ri-deck-tile strong{font-size:9px}
  .ri-battle-player-heading{align-items:flex-start;flex-direction:column;gap:2px}
 }
+
+
+/* Deck Laboratory workspace navigation */
+.ri-lab-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:5px;border:1px solid var(--ri-border);border-radius:10px;background:#f7f9fc;margin:0 0 18px}
+.ri-lab-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:8px 13px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--ri-sub);font-size:12px;font-weight:650}
+.ri-lab-tabs button:hover{background:#fff;color:var(--ri-text)}
+.ri-lab-tabs button.is-active{background:#fff;border-color:#dbe3ec;color:var(--ri-accent);box-shadow:0 1px 2px #1018280a}
+.ri-deck-laboratory>.ri-section-title{margin-bottom:12px}
+.ri-lab-brutal,.ri-lab-global,.ri-lab-analysis{min-width:0}
+.ri-lab-brutal>.ri-section-title,.ri-lab-global>.ri-section-title{margin-bottom:14px}
+.ri-lab-controls{align-items:flex-end}
+.ri-brutal-results{margin-top:14px}
+.ri-lab-analysis{border-top:1px solid var(--ri-border);padding-top:17px}
+.ri-lab-analysis>h3{margin-bottom:13px}
+@media(max-width:560px){
+ .ri-lab-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ri-lab-tabs button{width:100%;padding-inline:8px}
+}
