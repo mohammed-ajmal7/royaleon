@@ -489,7 +489,7 @@ export default function Home() {
                 </div>
               </div>
             </section>
-            <section className="ri-panel"><div className="ri-section-title"><h2>Deck generator</h2></div>
+            <section className="ri-panel"><div className="ri-section-title"><div><h2>Collection deck builder</h2><p>Build a role-balanced deck from your owned cards and current levels.</p></div></div>
               <div className="ri-generator-form">
                 <p className="ri-generator-hint">Scores every eligible card you own, then ranks complete decks for the selected archetype.</p>
                 <div className="ri-generator-controls">
