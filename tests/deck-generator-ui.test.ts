@@ -45,3 +45,17 @@ test("selected deck shows average elixir and four-card cycle at the panel bottom
   assert.match(css,/\.ri-deck-summary\{display:flex;justify-content:flex-end/);
   assert.match(css,/@media\(max-width:480px\)/);
 });
+
+
+test("Deck Laboratory preferences and playstyle reach the Brutal optimizer",()=>{
+  const lab=readFileSync(new URL("../src/components/DeckLaboratory.tsx",import.meta.url),"utf8");
+  const optimizer=readFileSync(new URL("../src/lib/brutalDeckLab.ts",import.meta.url),"utf8");
+  const panel=readFileSync(new URL("../src/components/BrutalDeckPanel.tsx",import.meta.url),"utf8");
+  assert.match(lab,/generateBrutalDecks\(player\.cards,constraints,mechanics,battles,focus\)/);
+  assert.match(lab,/include:includeIds,exclude:excludeIds/);
+  assert.match(lab,/Must include a card/);
+  assert.match(lab,/Never use/);
+  assert.match(optimizer,/analyseDeckPlaystyle\(cards,focus,mechanics,battles\)/);
+  assert.match(optimizer,/playstyleCardAffinity\("win",item\.card,focus\)/);
+  assert.match(panel,/item\.playstyleScore/);
+});
