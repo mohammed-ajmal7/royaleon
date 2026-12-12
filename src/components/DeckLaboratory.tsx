@@ -17,6 +17,7 @@ import { LiveMetaPanel, LiveCandidateEvidence } from "./LiveMetaPanel";
 
 export function DeckLaboratory({player,deck,onChoose,mechanics,battles}:{player:Snapshot;deck:Card[];onChoose:(cards:Card[])=>void;mechanics:MechanicsCatalog|null;battles:Snapshot["battles"]}) {
   const [focus,setFocus]=useState<StrategyFocus>("balanced");
+  const [view,setView]=useState<"brutal"|"global"|"strategy"|"playbook">("brutal");
   const [maxElixir,setMaxElixir]=useState(5);
   const [minLevel,setMinLevel]=useState(1);
   const [top,setTop]=useState<GlobalRankedLimit>(100);
@@ -88,7 +89,13 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles}:{player:
   }
   return <section className="ri-panel ri-deck-laboratory">
     <div className="ri-section-title"><div><h2><Trophy size={19}/> Deck Laboratory</h2><p>Brutal collection builds, live global Ranked research, strategy and practical playbooks.</p></div></div>
-    <section className="ri-lab-brutal" aria-labelledby="ri-brutal-title">
+    <div className="ri-lab-tabs" role="tablist" aria-label="Deck laboratory tools">
+      <button type="button" role="tab" aria-selected={view==="brutal"} className={view==="brutal"?"is-active":""} onClick={()=>setView("brutal")}><Trophy size={15}/> Brutal Mode</button>
+      <button type="button" role="tab" aria-selected={view==="global"} className={view==="global"?"is-active":""} onClick={()=>setView("global")}><Globe2 size={15}/> Global Ranked</button>
+      <button type="button" role="tab" aria-selected={view==="strategy"} className={view==="strategy"?"is-active":""} onClick={()=>setView("strategy")}><Swords size={15}/> Strategy</button>
+      <button type="button" role="tab" aria-selected={view==="playbook"} className={view==="playbook"?"is-active":""} onClick={()=>setView("playbook")}><BookOpen size={15}/> Playbook</button>
+    </div>
+    {view==="brutal"&&<section className="ri-lab-brutal" aria-labelledby="ri-brutal-title">
       <div className="ri-section-title"><div><h3 id="ri-brutal-title"><Trophy size={18}/> 100% WIN — Brutal Mode</h3><p>Build the strongest eight-card deck from cards you actually own. This is the collection-power mode, not a guaranteed win rate.</p></div></div>
       <div className="ri-generator-controls ri-lab-controls">
       <label className="ri-field"><span><Swords size={14}/> Playstyle</span><select value={focus} onChange={e=>{setFocus(e.target.value as StrategyFocus);setBrutal(null);setCandidates([]);}}>{focusChoices.map(x=><option key={x.value} value={x.value}>{x.label}</option>)}</select></label>
@@ -100,8 +107,8 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles}:{player:
     <div className="ri-brutal-results" aria-live="polite">
       {brutal&&<div className="ri-row ri-space"><strong>{brutal.candidates.length ? "Your 100% WIN deck recommendations" : "No eligible 100% WIN deck found"}</strong><span className="ri-muted ri-tiny">{brutal.eligibleCardCount} owned cards checked</span></div>}
       <BrutalDeckPanel result={brutal} selected={deck} mechanics={mechanics} onChoose={onChoose}/>
-    </div>
-    <div className="ri-lab-global">
+    </div>}
+    {view==="global"&&<div className="ri-lab-global">
       <div className="ri-section-title"><div><h3><Globe2 size={18}/> Live Ranked Deck Lab</h3><p>Fetch a fresh global top-player sample and adapt it to your actual collection.</p></div></div>
       <div className="ri-generator-controls">
         <label className="ri-field ri-field-small"><span>Global leaderboard sample</span><select value={top} onChange={e=>setTop(Number(e.target.value) as GlobalRankedLimit)} disabled={busy}><option value={100}>Top 100</option><option value={200}>Top 200</option><option value={300}>Top 300</option></select></label>
@@ -116,9 +123,9 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles}:{player:
         <div className="ri-deck-grid">{candidate.cards.map(card=><div className="ri-deck-tile" key={card.id}><div className="ri-art">{card.image&&<img src={card.image} alt="" loading="lazy"/>}</div><strong>{card.name}</strong><small>Lv {card.level??"?"}</small></div>)}</div>
         <LiveCandidateEvidence candidate={candidate}/>
       </article>)}
-    </div>
-    {strategy&&<div className="ri-lab-analysis"><h3>Selected deck strategy</h3><DeckStrategyPanel report={strategy} showCards/></div>}
-    <div className="ri-lab-analysis"><h3>How to play the selected deck</h3><DeckPlaybookPanel guide={playbook}/></div>
+    </div>}
+    {view==="strategy"&&<div className="ri-lab-analysis"><h3>Selected deck strategy</h3>{strategy?<DeckStrategyPanel report={strategy} showCards/>:<p className="ri-muted">Choose eight cards to see a strategy assessment.</p>}</div>}
+    {view==="playbook"&&<div className="ri-lab-analysis"><h3>How to play the selected deck</h3><DeckPlaybookPanel guide={playbook}/></div>}
     <p className="ri-muted ri-tiny"><ShieldAlert size={14}/> Suitability scores are heuristic estimates, not win probabilities. Missing player data is excluded from live evidence rather than invented.</p>
   </section>;
 }
