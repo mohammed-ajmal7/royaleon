@@ -257,3 +257,30 @@
 @media(prefers-reduced-motion:reduce){
   .ri-team-select{transition:none}
 }
+
+/* Deck Laboratory workspace navigation */
+.ri-lab-tabs{display:flex;gap:6px;flex-wrap:wrap;padding:5px;border:1px solid var(--ri-border);border-radius:10px;background:#f7f9fc;margin:0 0 18px}
+.ri-lab-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:8px 13px;border:1px solid transparent;border-radius:7px;background:transparent;color:var(--ri-sub);font-size:12px;font-weight:650}
+.ri-lab-tabs button:hover{background:#fff;color:var(--ri-text)}
+.ri-lab-tabs button.is-active{background:#fff;border-color:#dbe3ec;color:var(--ri-accent);box-shadow:0 1px 2px #1018280a}
+.ri-deck-laboratory>.ri-section-title{margin-bottom:12px}
+.ri-lab-brutal,.ri-lab-global,.ri-lab-analysis{min-width:0}
+.ri-lab-brutal>.ri-section-title,.ri-lab-global>.ri-section-title{margin-bottom:14px}
+.ri-lab-controls{align-items:flex-end}
+.ri-brutal-results{margin-top:14px}
+.ri-lab-analysis{border-top:1px solid var(--ri-border);padding-top:17px}
+.ri-lab-analysis>h3{margin-bottom:13px}
+@media(max-width:560px){
+ .ri-lab-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ri-lab-tabs button{width:100%;padding-inline:8px}
+}
+
+/* Unified deck workspace switcher */
+.ri-deck-workspace-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.ri-deck-workspace-tabs button{display:flex;align-items:center;justify-content:flex-start;gap:9px;min-width:0;min-height:58px;padding:10px 14px;border:1px solid var(--ri-border);border-radius:9px;background:#fff;color:var(--ri-text);font-size:13px;font-weight:700;text-align:left}
+.ri-deck-workspace-tabs button>span{margin-left:auto;color:var(--ri-sub);font-size:10px;font-weight:550;text-align:right}
+.ri-deck-workspace-tabs button.is-active{border-color:#9bb5dc;background:#f3f7fd;color:var(--ri-accent);box-shadow:inset 0 0 0 1px #dbe7f8}
+@media(max-width:560px){
+ .ri-deck-workspace-tabs{grid-template-columns:1fr}
+ .ri-deck-workspace-tabs button{min-height:52px}
+}
