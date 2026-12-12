@@ -398,3 +398,14 @@ html:has(.ri-card-dialog[open]) { overflow: hidden; }
  .ri-lab-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  .ri-lab-tabs button{width:100%;padding-inline:8px}
 }
+
+
+/* Unified deck workspace switcher */
+.ri-deck-workspace-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.ri-deck-workspace-tabs button{display:flex;align-items:center;justify-content:flex-start;gap:9px;min-width:0;min-height:58px;padding:10px 14px;border:1px solid var(--ri-border);border-radius:9px;background:#fff;color:var(--ri-text);font-size:13px;font-weight:700;text-align:left}
+.ri-deck-workspace-tabs button>span{margin-left:auto;color:var(--ri-sub);font-size:10px;font-weight:550;text-align:right}
+.ri-deck-workspace-tabs button.is-active{border-color:#9bb5dc;background:#f3f7fd;color:var(--ri-accent);box-shadow:inset 0 0 0 1px #dbe7f8}
+@media(max-width:560px){
+ .ri-deck-workspace-tabs{grid-template-columns:1fr}
+ .ri-deck-workspace-tabs button{min-height:52px}
+}
