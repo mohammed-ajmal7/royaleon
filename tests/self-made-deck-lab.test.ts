@@ -265,14 +265,19 @@ test("Bridge Pressure and Heavy Push can use archetype-specific role candidates"
   assert.equal(qualifiesForSelfSlot("mini",nightWitch,null,"heavy-push"),true);
 });
 
-test("brutal optimizer searches owned cards without fixed role slots",()=>{
-  const result=generateBrutalDecks(collection,defaults,null,[]);
-  assert.equal(result.eligibleCardCount,collection.length);
+test("brutal optimizer searches owned cards, honors preferences and scores the selected playstyle",()=>{
+  const result=generateBrutalDecks(collection,{...defaults,include:[1],exclude:[2]},null,[],"fast-attack");
+  assert.equal(result.eligibleCardCount,collection.length-1);
   assert.ok(result.candidates.length>0);
   const candidate=result.candidates[0];
   assert.equal(candidate.cards.length,8);
   assert.equal(new Set(candidate.cards.map(card=>card.id)).size,8);
+  assert.ok(candidate.cards.some(card=>card.id===1));
+  assert.ok(candidate.cards.every(card=>card.id!==2));
   assert.ok(candidate.score>=0&&candidate.score<=100);
+  assert.ok(candidate.playstyleScore>=0&&candidate.playstyleScore<=100);
+  assert.equal(candidate.playstyleArchetype,
+    candidate.cards.some(card=>card.name==="Hog Rider")?"Hog Rider Cycle":"Fast Fast Cycle");
   assert.ok(candidate.strongestByRole.length>0);
   assert.ok(candidate.reasons.length===8);
   assert.ok(candidate.weaknesses.length>=0);
