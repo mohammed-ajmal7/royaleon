@@ -117,6 +117,54 @@ test("applied deck cards expose both Evolution and Wild assignments for two Evol
   assert.equal(forms.length,2);
   assert.deepEqual(new Set(forms.map(x=>x.specialSlot)),new Set(["Evolution","Wild"]));
   assert.ok(forms.every(x=>x.active==="evolution"));
+  assert.equal(equipped[0].id,71);
+  assert.equal(equipped[0].specialSlot,"Evolution");
+  assert.equal(equipped[2].id,72);
+  assert.equal(equipped[2].specialSlot,"Wild");
+  assert.deepEqual(equipped.slice(3).map(x=>x.id),[73,74,75,76,77,78]);
+});
+
+test("eight-card decks place Evolution, Hero and Wild forms in positions one, two and three",()=>{
+  const cards=[
+    card(81,"Base A"),
+    card(82,"Hero form",{hero:true}),
+    card(83,"Base B"),
+    card(84,"Base C"),
+    card(85,"Archers",{evo:true}),
+    card(86,"Base D"),
+    card(87,"Zap",{evo:true}),
+    card(88,"Base E"),
+  ];
+  const result=applySpecialSlotAssignments(cards);
+  assert.equal(result.length,8);
+  assert.equal(result[0].id,85);
+  assert.equal(result[0].specialSlot,"Evolution");
+  assert.equal(result[0].active,"evolution");
+  assert.equal(result[1].id,82);
+  assert.equal(result[1].specialSlot,"Hero");
+  assert.equal(result[1].active,"hero");
+  assert.equal(result[2].id,87);
+  assert.equal(result[2].specialSlot,"Wild");
+  assert.equal(result[2].active,"evolution");
+  assert.deepEqual(result.slice(3).map(card=>card.id),[81,83,84,86,88]);
+  assert.ok(result.slice(3).every(card=>!card.specialSlot));
+});
+
+test("dual-form cards may use Evolution, Hero or Wild but only one form per card",()=>{
+  const cards=[
+    card(91,"Dual form",{evo:true,hero:true}),
+    card(92,"Hero only",{hero:true}),
+    card(93,"Evolution only",{evo:true}),
+    ...Array.from({length:5},(_,i)=>card(94+i,"Base "+i)),
+  ];
+  const result=applySpecialSlotAssignments(cards);
+  assert.equal(result[0].active,"evolution");
+  assert.equal(result[0].specialSlot,"Evolution");
+  assert.equal(result[1].active,"hero");
+  assert.equal(result[1].specialSlot,"Hero");
+  assert.equal(result[2].active,"evolution");
+  assert.equal(result[2].specialSlot,"Wild");
+  assert.equal(new Set(result.filter(card=>card.specialSlot).map(card=>card.id)).size,3);
 });
 
 test("Evolution cannot be assigned to Hero and Hero cannot be assigned to Evolution",()=>{
