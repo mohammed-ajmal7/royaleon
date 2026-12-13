@@ -45,19 +45,27 @@ function Candidate({ item, index, selected, focus, mechanics, onChoose }: {
         </div>
       </header>
       <div className="self-lab-card-row">
-        {item.slots.map(slot => (
-          <div className="self-lab-card-tile" key={slot.id}>
+        {item.slots.map(slot => {
+          const equipped=item.cards.find(card=>card.id===slot.chosen.card.id);
+          const formLabel=equipped?.active==="evolution"?"Evolution":
+            equipped?.active==="hero"?"Hero":
+            equipped?.active==="champion"?"Champion":null;
+          return <div className="self-lab-card-tile" key={slot.id}>
             <small>{slot.label}</small>
             {slot.chosen.card.image && <img src={slot.chosen.card.image}
               alt="" loading="lazy"/>}
             <strong>{slot.chosen.card.name}</strong>
             <span className="self-lab-card-cost">Lv {slot.chosen.card.level ?? "?"} · <ElixirIcon cost={slot.chosen.card.elixir} size={17} decorative/> elixir</span>
-            {slot.chosen.card.evo === true &&
-              <em>Evolution unlocked</em>}
+            {equipped?.specialSlot && formLabel &&
+              <em>{equipped.specialSlot} slot · {formLabel}</em>}
+            {!equipped?.specialSlot && slot.chosen.card.evo === true &&
+              <em>Evolution unlocked · base form</em>}
+            {!equipped?.specialSlot && slot.chosen.card.hero === true &&
+              <em>Hero unlocked · base form</em>}
             {slot.chosen.card.rarity.toLowerCase() === "champion" &&
               <em>Champion owned</em>}
-          </div>
-        ))}
+          </div>;
+        })}
       </div>
       <div className="self-lab-factors">
         <span>Measured role strength <b>{item.averageRolePower.toFixed(1)}</b></span>
