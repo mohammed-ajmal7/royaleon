@@ -57,10 +57,16 @@ test("assignment is deterministic and fills every legally available slot",()=>{
   ];
   assert.deepEqual(assignSpecialSlots(cards),assignSpecialSlots(cards));
   const result=assignSpecialSlots(cards);
-  assert.equal(result.length,4);
-  assert.equal(result.filter(x=>x.slot==="Evolution").length,2);
+  assert.equal(result.length,3);
+  assert.equal(result.filter(x=>x.slot==="Evolution").length,1);
   assert.equal(result.filter(x=>x.slot==="Hero").length,1);
   assert.equal(result.filter(x=>x.slot==="Wild").length,1);
+  assert.equal(result.find(x=>x.slot==="Evolution")?.form,"evolution");
+  assert.ok(result.find(x=>x.slot==="Hero")?.form==="hero" ||
+    result.find(x=>x.slot==="Hero")?.form==="champion");
+  assert.ok(result.find(x=>x.slot==="Wild")?.form==="evolution" ||
+    result.find(x=>x.slot==="Wild")?.form==="hero" ||
+    result.find(x=>x.slot==="Wild")?.form==="champion");
 });
 
 
@@ -84,4 +90,29 @@ test("deck legality rejects more than two Champions",()=>{
   assert.equal(legal(deck),true);
   deck[2]={...deck[2],rarity:"champion"};
   assert.equal(legal(deck),false);
+});
+
+
+test("two Evolution cards use the one Evolution slot and the Wild slot",()=>{
+  const cards=[
+    card(51,"Archers",{evo:true}),
+    card(52,"Zap",{evo:true}),
+    ...Array.from({length:6},(_,i)=>card(53+i,"Base "+i)),
+  ];
+  const result=assignSpecialSlots(cards);
+  assert.equal(result.length,2);
+  assert.deepEqual(result.map(x=>x.slot),["Evolution","Wild"]);
+  assert.ok(result.every(x=>x.form==="evolution"));
+  assert.deepEqual(new Set(result.map(x=>x.cardId)),new Set([51,52]));
+});
+
+test("Evolution cannot be assigned to Hero and Hero cannot be assigned to Evolution",()=>{
+  const cards=[
+    card(61,"Evo",{evo:true}),
+    card(62,"Hero",{hero:true}),
+    ...Array.from({length:6},(_,i)=>card(63+i,"Base "+i)),
+  ];
+  const result=assignSpecialSlots(cards);
+  assert.equal(result.find(x=>x.cardId===61)?.slot,"Evolution");
+  assert.equal(result.find(x=>x.cardId===62)?.slot,"Hero");
 });
