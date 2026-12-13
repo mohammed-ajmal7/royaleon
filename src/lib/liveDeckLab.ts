@@ -4,6 +4,7 @@ import { assessStrategy, type ReasoningContext } from "./deckStrategy";
 import type { MechanicsCatalog } from "./mechanics";
 import type { LiveMeta, RankedDeck } from "./liveMeta";
 import { createReplacementAnalyzer, type AssignedReplacement } from "./slotReplacements";
+import { applySpecialSlotAssignments } from "./specialDeckSlots";
 
 export type LiveCandidate = {
   cards: Card[]; evaluation: ReturnType<typeof evaluate>;
@@ -49,11 +50,11 @@ export async function recommendFromTop100(collection:Card[], q:Constraints, meta
   if(q.include.length>8 || new Set(q.include).size!==q.include.length ||
     q.include.some(id=>q.exclude.includes(id)) || !Number.isFinite(q.maxElixir)||q.maxElixir<=0)
     throw new Error("Your include/exclude or elixir constraints conflict.");
-  const pool=collection.filter(c=>c.owned&&!c.tower&&c.rarity.toLowerCase()!=="champion"&&
+  const pool=collection.filter(c=>c.owned&&!c.tower&&
     c.level!==null&&c.level>=q.minLevel&&c.elixir!==null&&Number.isFinite(c.elixir)&&!q.exclude.includes(c.id))
     .map(c=>({...c,active:"base",roles:rolesFor(c.name)}));
   const forced=q.include.map(id=>pool.find(c=>c.id===id));
-  if(forced.some(c=>!c))throw new Error("A locked card is unavailable at your chosen minimum level or is an unsupported Champion.");
+  if(forced.some(c=>!c))throw new Error("A locked card is unavailable at your chosen minimum level or is an unavailable at your chosen minimum level.");
   if(reasoning.focus==="royal-giant"&&!forced.some(c=>c?.name==="Royal Giant")) {
     const rg=pool.find(c=>c.name==="Royal Giant");
     if(!rg)throw new Error("Royal Giant focus requires an eligible owned Royal Giant.");
@@ -249,7 +250,8 @@ export async function recommendFromTop100(collection:Card[], q:Constraints, meta
       [];
     const formDifferences=source.cards.filter(c=>c.active!=="base"&&cards.some(x=>x.id===c.id))
       .map(c=>`${c.name}: source ${c.active}; recommendation uses base form. Special-form effects are not assumed.`);
-    rows.push({cards,evaluation:evaluate(cards,q,mechanics),strategy,
+    const equippedCards=applySpecialSlotAssignments(cards);
+    rows.push({cards:equippedCards,evaluation:evaluate(equippedCards,q,mechanics),strategy,
       recommendationScore:Math.round(components.reduce((sum,c)=>sum+c.score*c.weight/100,0)*10)/10,
       evidence:{scanId:meta.id,observedCount:meta.sampleSize,requestedCount:meta.requestedCount,
         adaptationMethod:method,sourceRank:source.rank,sourceName:source.name,sourceTag:source.tag,
