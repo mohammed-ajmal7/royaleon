@@ -113,4 +113,10 @@ test("Advanced Workspace and every optimizer use shared special-slot assignments
   assert.ok(brutal.includes("cards:applySpecialSlotAssignments(cards)"));
   assert.ok(live.includes("cards:equippedCards"));
   assert.ok(selfMade.includes("cards:applySpecialSlotAssignments(cards)"));
+  const selfPanel=readFileSync(new URL("../src/components/SelfMadeDeckPanel.tsx",import.meta.url),"utf8");
+  const brutalPanel=readFileSync(new URL("../src/components/BrutalDeckPanel.tsx",import.meta.url),"utf8");
+  const lab=readFileSync(new URL("../src/components/DeckLaboratory.tsx",import.meta.url),"utf8");
+  assert.ok(selfPanel.includes("equipped.specialSlot"));
+  assert.ok(brutalPanel.includes("card.specialSlot"));
+  assert.ok(lab.includes('card.specialSlot?" · "+card.specialSlot+" slot · "+'));
 });
