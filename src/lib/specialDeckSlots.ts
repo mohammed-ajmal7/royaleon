@@ -42,7 +42,8 @@ export function assignSpecialSlots(cards: Card[]): SpecialSlotAssignment[] {
   })));
   let best: SpecialSlotAssignment[] = [];
   let bestValue = -Infinity;
-  const slots: SpecialSlotName[] = ["Evolution", "Hero", "Wild"];
+  // Two dedicated Evolution slots, plus one Hero slot and one flexible Wild slot.
+  const slots: SpecialSlotName[] = ["Evolution", "Evolution", "Hero", "Wild"];
   const choices = slots.map(slot => [
     null,
     ...candidates.filter(candidate =>
@@ -50,25 +51,27 @@ export function assignSpecialSlots(cards: Card[]): SpecialSlotAssignment[] {
       slot === "Hero" ? candidate.form === "hero" || candidate.form === "champion" :
       true),
   ]);
-  for (const evo of choices[0]) for (const hero of choices[1]) for (const wild of choices[2]) {
-    const picked: {slot: SpecialSlotName; item: (typeof candidates)[number]}[] = [];
-    if (evo) picked.push({slot:"Evolution",item:evo});
-    if (hero) picked.push({slot:"Hero",item:hero});
-    if (wild) picked.push({slot:"Wild",item:wild});
-    if (new Set(picked.map(entry => entry.item.card.id)).size !== picked.length) continue;
-    const slotPriority: Record<SpecialSlotName, number> = {Evolution:100,Hero:50,Wild:0};
-    const value = picked.length * 100000 +
-      picked.reduce((sum, entry) => sum + entry.item.score + slotPriority[entry.slot], 0);
-    if (value <= bestValue) continue;
-    bestValue = value;
-    best = picked.map(({slot,item}) => ({
-      slot,
-      cardId: item.card.id,
-      card: item.card.name,
-      form: item.form,
-      score: Math.round(item.score * 10) / 10,
-    }));
+  const slotPriority: Record<SpecialSlotName, number> = {Evolution:100,Hero:50,Wild:0};
+  function search(index:number,picked:{slot:SpecialSlotName;item:(typeof candidates)[number]}[]) {
+    if(index===slots.length) {
+      if(new Set(picked.map(entry=>entry.item.card.id)).size!==picked.length)return;
+      const value=picked.length*100000+
+        picked.reduce((sum,entry)=>sum+entry.item.score+slotPriority[entry.slot],0);
+      if(value<=bestValue)return;
+      bestValue=value;
+      best=picked.map(({slot,item})=>({
+        slot,cardId:item.card.id,card:item.card.name,form:item.form,
+        score:Math.round(item.score*10)/10,
+      }));
+      return;
+    }
+    for(const item of choices[index]) {
+      if(item&&picked.some(entry=>entry.item.card.id===item.card.id))continue;
+      search(index+1,item?[...picked,{slot:slots[index],item}]:picked);
+    }
   }
+  search(0,[]);
+
   return best;
 }
 
