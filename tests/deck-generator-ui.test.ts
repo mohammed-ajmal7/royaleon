@@ -99,7 +99,7 @@ test("all selected-deck pathways use the shared special-slot engine",()=>{
   assert.ok(live.includes("applySpecialSlotAssignments(cards)"));
   assert.ok(slots.includes('slot === "Evolution" ? candidate.form === "evolution"'));
   assert.ok(slots.includes('slot === "Hero" ? candidate.form === "hero" || candidate.form === "champion"'));
-  assert.ok(slots.includes('  const slots: SpecialSlotName[] = ["Evolution", "Hero", "Wild"]'));
+  assert.ok(slots.includes('  const slots: Exclude<SpecialSlotName, "Evolved Champion">[] = ["Evolution", "Hero", "Wild"]'));
 });
 
 
@@ -118,9 +118,8 @@ test("Advanced Workspace and every optimizer use shared special-slot assignments
   const brutalPanel=readFileSync(new URL("../src/components/BrutalDeckPanel.tsx",import.meta.url),"utf8");
   const lab=readFileSync(new URL("../src/components/DeckLaboratory.tsx",import.meta.url),"utf8");
   assert.ok(selfPanel.includes("item.cards.map((card, position)"));
-  assert.ok(slots.includes("Evolution: 0"));
-  assert.ok(slots.includes("Hero: 1"));
-  assert.ok(slots.includes("Wild: 2"));
+  assert.ok(slots.includes('position:slot==="Evolution"?1:slot==="Hero"?2:3'));
+  assert.ok(slots.includes('position: 3'));
   assert.ok(brutalPanel.includes("card.specialSlot"));
   assert.ok(lab.includes('card.specialSlot?" · "+card.specialSlot+" slot · "+'));
 });
