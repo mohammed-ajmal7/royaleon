@@ -262,7 +262,7 @@ export default function Home() {
       if(!r.ok)throw new Error(payload.error??"Unable to load the player.");
       const snap=payload as Snapshot;
       if(snap.mode!=="live")throw new Error("The official player profile is unavailable.");
-      setPlayer(snap);setDeck(snap.deck);setSelf(null);setSelectedCard(null);setReplaceId(null);setIncludeCardIds([]);setExcludeCardIds([]);setMinDeckLevel(1);
+      const equippedSnapshot={...snap,deck:applySpecialSlotAssignments(snap.deck)};setPlayer(equippedSnapshot);setDeck(equippedSnapshot.deck);setSelf(null);setSelectedCard(null);setReplaceId(null);setIncludeCardIds([]);setExcludeCardIds([]);setMinDeckLevel(1);
       setTagInput(snap.tag.replace(/^#/,""));
       setBattleLimit(20);
       try{
