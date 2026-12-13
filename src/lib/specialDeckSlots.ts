@@ -86,8 +86,8 @@ export function assignSpecialSlots(cards: Card[]): SpecialSlotAssignment[] {
       slot === "Hero" ? candidate.form === "hero" || candidate.form === "champion" :
       true),
   ]);
-  const slotPriority: Record<SpecialSlotName, number> = {Evolution:100,Hero:50,Wild:0};
-  function search(index:number,picked:{slot:SpecialSlotName;item:(typeof candidates)[number]}[]) {
+  const slotPriority: Record<Exclude<SpecialSlotName, "Evolved Champion">, number> = {Evolution:100,Hero:50,Wild:0};
+  function search(index:number,picked:{slot:Exclude<SpecialSlotName, "Evolved Champion">;item:(typeof candidates)[number]}[]) {
     if(index===slots.length) {
       if(new Set(picked.map(entry=>entry.item.card.id)).size!==picked.length)return;
       const value=picked.length*100000+
