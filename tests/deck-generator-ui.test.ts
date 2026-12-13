@@ -114,6 +114,7 @@ test("Advanced Workspace and every optimizer use shared special-slot assignments
   assert.ok(live.includes("cards:equippedCards"));
   assert.ok(selfMade.includes("cards:applySpecialSlotAssignments(cards)"));
   const selfPanel=readFileSync(new URL("../src/components/SelfMadeDeckPanel.tsx",import.meta.url),"utf8");
+  const slots=readFileSync(new URL("../src/lib/specialDeckSlots.ts",import.meta.url),"utf8");
   const brutalPanel=readFileSync(new URL("../src/components/BrutalDeckPanel.tsx",import.meta.url),"utf8");
   const lab=readFileSync(new URL("../src/components/DeckLaboratory.tsx",import.meta.url),"utf8");
   assert.ok(selfPanel.includes("item.cards.map((card, position)"));
