@@ -52,7 +52,7 @@ function Candidate({ item, index, selected, focus, mechanics, onChoose }: {
             card.active==="hero"?"Hero":
             card.active==="champion"?"Champion":null;
           return <div className="self-lab-card-tile" key={card.id}>
-            <small>{position<3?["Evolution slot","Hero slot","Wild slot"][position]:role}</small>
+            <small>{card.specialSlot?card.specialSlot+" slot":position<3?["Evolution slot","Hero slot","Wild slot"][position]:role}</small>
             {card.image && <img src={card.image} alt="" loading="lazy"/>}
             <strong>{card.name}</strong>
             <span className="self-lab-card-cost">Lv {card.level ?? "?"} · <ElixirIcon cost={card.elixir} size={17} decorative/> elixir</span>
