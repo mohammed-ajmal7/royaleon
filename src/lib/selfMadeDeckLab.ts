@@ -363,7 +363,7 @@ function profile(card: Card, mechanics: MechanicsCatalog | null):
  * every other deck pathway.
  */
 function planSpecialSlots(cards:Card[]):{
-  slot:"Evolution"|"Hero"|"Wild";card:string;form:"evolution"|"hero"|"champion";
+  slot:"Evolution"|"Hero"|"Wild"|"Evolved Champion";card:string;form:"evolution"|"hero"|"champion";
 }[] {
   return assignSpecialSlots(cards).map(({slot,card,form})=>({slot,card,form}));
 }
