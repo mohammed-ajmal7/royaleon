@@ -22,6 +22,7 @@ import { formatBattleDate, formatBattleMode } from "../lib/battlePresentation";
 import { CardFormIcon } from "../components/CardFormIcon";
 import { getCardFormBadges } from "../lib/cardFormBadges";
 import { DeckLaboratory } from "../components/DeckLaboratory";
+import { DeckGeneratorPreferences } from "../components/DeckGeneratorPreferences";
 
 type Tab = "Profile" | "Cards" | "Decks" | "Battles" | "Explore";
 const NAV: {name:Tab;Icon:typeof Trophy}[] = [
@@ -519,22 +520,15 @@ export default function Home() {
                   }}>{mechanicsStatus==="loading"||mechanicsStatus==="idle"?"Loading card stats…":"Generate best deck"}</button>
                 </div>
               </div>
-              <div className="ri-generator-preferences">
-                <label className="ri-field"><span>Must include — cards you like</span>
-                  <select value="" onChange={e=>{const id=Number(e.target.value);if(id&&!includeCardIds.includes(id)&&includeCardIds.length<8){setIncludeCardIds(v=>[...v,id]);setExcludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}}>
-                    <option value="">Choose an owned card…</option>{player.cards.filter(card=>card.owned&&!card.tower&&!includeCardIds.includes(card.id)&&!excludeCardIds.includes(card.id)).map(card=><option key={card.id} value={card.id}>{card.name}</option>)}
-                  </select>
-                </label>
-                <label className="ri-field"><span>Avoid — cards you do not want</span>
-                  <select value="" onChange={e=>{const id=Number(e.target.value);if(id&&!excludeCardIds.includes(id)){setExcludeCardIds(v=>[...v,id]);setIncludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}}>
-                    <option value="">Choose a card to avoid…</option>{player.cards.filter(card=>card.owned&&!card.tower&&!includeCardIds.includes(card.id)&&!excludeCardIds.includes(card.id)).map(card=><option key={card.id} value={card.id}>{card.name}</option>)}
-                  </select>
-                </label>
-                {(includeCardIds.length>0||excludeCardIds.length>0)&&<div className="ri-preference-chips">
-                  {includeCardIds.map(id=>{const card=player.cards.find(x=>x.id===id);return card?<button type="button" className="is-include" key={id} onClick={()=>{setIncludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}>+ {card.name} <span>×</span></button>:null;})}
-                  {excludeCardIds.map(id=>{const card=player.cards.find(x=>x.id===id);return card?<button type="button" className="is-exclude" key={id} onClick={()=>{setExcludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}>− {card.name} <span>×</span></button>:null;})}
-                </div>}
-              </div>
+              <DeckGeneratorPreferences
+                cards={player.cards}
+                includeIds={includeCardIds}
+                excludeIds={excludeCardIds}
+                onInclude={id=>{if(!includeCardIds.includes(id)&&includeCardIds.length<8){setIncludeCardIds(v=>[...v,id]);setExcludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}}
+                onExclude={id=>{if(!excludeCardIds.includes(id)){setExcludeCardIds(v=>[...v,id]);setIncludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}}
+                onRemoveInclude={id=>{setIncludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}
+                onRemoveExclude={id=>{setExcludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}
+              />
               {mechanicsStatus==="unavailable"&&<p className="ri-alert">The external combat reference is unavailable. Only your owned level, costs and classified roles can be compared.</p>}
               <details className="ri-disclosure"><summary>How recommendations work</summary>
                 <p>Every eligible card you own is compared at its current owned level. Role rankings use available HP, damage, DPS, attack interval, range, splash, targeting and elixir efficiency. The selected playstyle changes candidate roles, search ranking and full-deck scoring. Recent battle logs influence personal threat checks only when at least five relevant 1v1 results exist. Scores are evidence-based suitability estimates, not win probabilities or a battle simulator.</p>
