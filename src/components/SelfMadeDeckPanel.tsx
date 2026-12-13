@@ -45,24 +45,24 @@ function Candidate({ item, index, selected, focus, mechanics, onChoose }: {
         </div>
       </header>
       <div className="self-lab-card-row">
-        {item.slots.map(slot => {
-          const equipped=item.cards.find(card=>card.id===slot.chosen.card.id);
-          const formLabel=equipped?.active==="evolution"?"Evolution":
-            equipped?.active==="hero"?"Hero":
-            equipped?.active==="champion"?"Champion":null;
-          return <div className="self-lab-card-tile" key={slot.id}>
-            <small>{slot.label}</small>
-            {slot.chosen.card.image && <img src={slot.chosen.card.image}
-              alt="" loading="lazy"/>}
-            <strong>{slot.chosen.card.name}</strong>
-            <span className="self-lab-card-cost">Lv {slot.chosen.card.level ?? "?"} · <ElixirIcon cost={slot.chosen.card.elixir} size={17} decorative/> elixir</span>
-            {equipped?.specialSlot && formLabel &&
-              <em>{equipped.specialSlot} slot · {formLabel}</em>}
-            {!equipped?.specialSlot && slot.chosen.card.evo === true &&
+        {item.cards.map((card, position) => {
+          const role=item.slots.find(slot=>slot.chosen.card.id===card.id)?.label
+            ??card.roles[0]??"Flexible role";
+          const formLabel=card.active==="evolution"?"Evolution":
+            card.active==="hero"?"Hero":
+            card.active==="champion"?"Champion":null;
+          return <div className="self-lab-card-tile" key={card.id}>
+            <small>{position<3?["Evolution slot","Hero slot","Wild slot"][position]:role}</small>
+            {card.image && <img src={card.image} alt="" loading="lazy"/>}
+            <strong>{card.name}</strong>
+            <span className="self-lab-card-cost">Lv {card.level ?? "?"} · <ElixirIcon cost={card.elixir} size={17} decorative/> elixir</span>
+            {card.specialSlot && formLabel &&
+              <em>{card.specialSlot} slot · {formLabel}</em>}
+            {!card.specialSlot && card.evo === true &&
               <em>Evolution unlocked · base form</em>}
-            {!equipped?.specialSlot && slot.chosen.card.hero === true &&
+            {!card.specialSlot && card.hero === true &&
               <em>Hero unlocked · base form</em>}
-            {slot.chosen.card.rarity.toLowerCase() === "champion" &&
+            {card.rarity.toLowerCase() === "champion" &&
               <em>Champion owned</em>}
           </div>;
         })}
