@@ -73,7 +73,7 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles}:{player:
         }
       };
       while(true){const {done,value}=await reader.read();buffer+=decoder.decode(value,{stream:!done});
-        const lines=buffer.split("\\n");buffer=lines.pop()??"";for(const line of lines)await consume(line);
+        const lines=buffer.split("\n");buffer=lines.pop()??"";for(const line of lines)await consume(line);
         if(done){await consume(buffer);break;}}
       if(!received&&id===run.current)throw new Error("The scan ended without verified Ranked decks.");
     }catch(e){
@@ -101,6 +101,10 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles}:{player:
         <button type="button" className="ri-button" disabled={busy||player.mode!=="live"} onClick={()=>void scanGlobal()}>{busy?"Scanning global players…":"Find global decks"}</button>
         {busy&&<button type="button" className="ri-button-secondary" onClick={cancel}>Cancel</button>}
       </div>
+      {(includeIds.length>0||excludeIds.length>0)&&<div className="ri-preference-chips" aria-label="Global deck preferences">
+        {includeIds.map(id=>{const card=preferenceCards.find(x=>x.id===id);return card?<button type="button" className="is-include" key={id} onClick={()=>{setIncludeIds(v=>v.filter(x=>x!==id));setCandidates([]);}}>+ {card.name} <span>×</span></button>:null;})}
+        {excludeIds.map(id=>{const card=preferenceCards.find(x=>x.id===id);return card?<button type="button" className="is-exclude" key={id} onClick={()=>{setExcludeIds(v=>v.filter(x=>x!==id));setCandidates([]);}}>− {card.name} <span>×</span></button>:null;})}
+      </div>}
       {player.mode!=="live"&&<p className="ri-alert">Load a live player profile to use global Ranked research.</p>}
       <LiveMetaPanel meta={meta} progress={progress} busy={busy} error={error} failed={failed} cancel={cancel} retry={()=>void scanGlobal()} target={top}/>
       {candidates.map((candidate,index)=><article className="ri-candidate" key={candidate.evidence.scanId+":"+candidate.evidence.sourceRank+":"+index}>
