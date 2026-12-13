@@ -141,7 +141,8 @@ export function legal(cs: Card[]) {
   return (
     cs.length === 8 &&
     new Set(cs.map((c) => c.id)).size === 8 &&
-    cs.every((c) => c.owned && !c.tower)
+    cs.every((c) => c.owned && !c.tower) &&
+    cs.filter(c => c.rarity.toLowerCase() === "champion").length <= 2
   );
 }
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
