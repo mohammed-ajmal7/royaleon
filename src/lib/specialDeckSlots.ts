@@ -56,8 +56,9 @@ export function assignSpecialSlots(cards: Card[]): SpecialSlotAssignment[] {
     if (hero) picked.push({slot:"Hero",item:hero});
     if (wild) picked.push({slot:"Wild",item:wild});
     if (new Set(picked.map(entry => entry.item.card.id)).size !== picked.length) continue;
+    const slotPriority: Record<SpecialSlotName, number> = {Evolution:100,Hero:50,Wild:0};
     const value = picked.length * 100000 +
-      picked.reduce((sum, entry) => sum + entry.item.score, 0);
+      picked.reduce((sum, entry) => sum + entry.item.score + slotPriority[entry.slot], 0);
     if (value <= bestValue) continue;
     bestValue = value;
     best = picked.map(({slot,item}) => ({
