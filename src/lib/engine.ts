@@ -2,6 +2,7 @@ import { Card, Battle, roleGroups } from "./model";
 import type { MechanicsCatalog } from "./mechanics";
 import { scoreDeckMechanics } from "./mechanicsScoring";
 import { assessStrategy, type ReasoningContext } from "./deckStrategy";
+import { applySpecialSlotAssignments } from "./specialDeckSlots";
 export const modes = [
   "Best overall",
   "Maximum defense",
@@ -569,7 +570,7 @@ export function generate(
   const ranked = [...optimized.values()]
     .filter(permitted)
     .map(cs => ({
-      cards: cs.map(c => ({ ...c, active: "base" })),
+      cards: applySpecialSlotAssignments(cs),
       evaluation: evaluate(cs, q, mechanics),
       recommendationScore: fitness(cs),
       strategy: reasoning ? assessStrategy(cs,mechanics,reasoning) : null,
