@@ -228,9 +228,7 @@ export default function Home() {
   const [tagInput,setTagInput]=useState("");
   const [player,setPlayer]=useState<Snapshot|null>(null);
   const [deck,setDeckState]=useState<Card[]>([]);
-  // Every deck entry point funnels through this setter so assignments are
-  // recalculated after profile loads, generation, import, edits and removals.
-  function setDeck(cards:Card[]) { setDeckState(applySpecialSlotAssignments(cards)); }
+  const setDeck=(cards:Card[])=>setDeckState(applySpecialSlotAssignments(cards));
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(false);
   const [mechanics,setMechanics]=useState<MechanicsCatalog|null>(null);
