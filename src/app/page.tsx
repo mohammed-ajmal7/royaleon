@@ -224,7 +224,6 @@ function ApiExplorer({playerTag,clanTag}:{playerTag:string;clanTag:string}){
 
 export default function Home() {
   const [tab,setTab]=useState<Tab>("Profile");
-  const [deckWorkspace,setDeckWorkspace]=useState<"lab"|"collection">("lab");
   const [tagInput,setTagInput]=useState("");
   const [player,setPlayer]=useState<Snapshot|null>(null);
   const [deck,setDeck]=useState<Card[]>([]);
@@ -494,11 +493,7 @@ export default function Home() {
                 </div>
               </div>
             </section>
-            <div className="ri-deck-workspace-tabs" role="tablist" aria-label="Deck workspace">
-              <button type="button" role="tab" aria-selected={deckWorkspace==="lab"} className={deckWorkspace==="lab"?"is-active":""} onClick={()=>setDeckWorkspace("lab")}><Trophy size={15}/> Deck Laboratory <span>Global Ranked decks</span></button>
-              <button type="button" role="tab" aria-selected={deckWorkspace==="collection"} className={deckWorkspace==="collection"?"is-active":""} onClick={()=>setDeckWorkspace("collection")}><Swords size={15}/> Collection builder <span>Role-balanced decks</span></button>
-            </div>
-            <section hidden={deckWorkspace!=="collection"} className="ri-panel"><div className="ri-section-title"><div><h2>Collection deck builder</h2><p>Build a role-balanced deck from your owned cards and current levels.</p></div></div>
+            <div hidden={false}><DeckLaboratory player={player} deck={deck} onChoose={cards=>{setDeck(cards);setSelf(null);setSelectedCard(null);}} mechanics={mechanics} battles={localBattles} collectionBuilder={<><section className="ri-panel"><div className="ri-section-title"><div><h2>Collection deck builder</h2><p>Build a role-balanced deck from your owned cards and current levels.</p></div></div>
               <div className="ri-generator-form">
                 <p className="ri-generator-hint">Scores every eligible card you own, then ranks complete decks for the selected archetype.</p>
                 <div className="ri-generator-controls">
@@ -551,8 +546,7 @@ export default function Home() {
                   <DeckCandidateAnalysis candidate={result} focus={focus} mechanics={mechanics}/>
                 </div>;})}
               </div>}
-            </section>
-            <div hidden={deckWorkspace!=="lab"}><DeckLaboratory player={player} deck={deck} onChoose={cards=>{setDeck(cards);setSelf(null);setSelectedCard(null);}} mechanics={mechanics} battles={localBattles}/></div>
+            </section></>}/></div>
           </div>}
           {tab==="Battles"&&<div className="ri-stack">
             <div className="ri-stat-grid ri-stat-grid-small"><Stat label="Wins" value={battleSummary?.wins??0}/><Stat label="Losses" value={battleSummary?.losses??0}/>
