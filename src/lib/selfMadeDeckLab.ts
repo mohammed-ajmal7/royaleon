@@ -534,7 +534,7 @@ export function generateSelfMadeDecks(
     });
     const warnings = [
       "The 2026 deck system has an Evolution, Hero and Wild slot; active forms depend on unlocked slots and the game mode.",
-      "Evolution/Hero unlocked does not mean equipped or activated; configure the suggested slots in game.",
+      "Royaleon automatically assigns eligible cards from this deck to the Evolution, Hero and Wild slots. This is an app-side deck setup and does not change your in-game account.",
       "Comparison numbers use base forms at your owned level, never invented Evolution damage multipliers.",
       "Some published combat values may lag the current balance patch.",
     ];
