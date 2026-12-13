@@ -283,4 +283,11 @@ test("brutal optimizer searches owned cards, honors preferences and scores the s
   assert.ok(candidate.strongestByRole.length>0);
   assert.ok(candidate.reasons.length===8);
   assert.ok(candidate.weaknesses.length>=0);
+  const equipped=candidate.cards.filter(card=>card.specialSlot);
+  assert.ok(equipped.length<=3);
+  assert.equal(new Set(equipped.map(card=>card.specialSlot)).size,equipped.length);
+  assert.ok(equipped.every(card=>
+    card.specialSlot==="Evolution" ? card.active==="evolution" :
+    card.specialSlot==="Hero" ? card.active==="hero"||card.active==="champion" :
+    card.active==="evolution"||card.active==="hero"||card.active==="champion"));
 });
