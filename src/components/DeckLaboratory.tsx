@@ -12,6 +12,7 @@ import { DeckPlaybookPanel } from "./DeckPlaybookPanel";
 import { recommendFromTop100, type LiveCandidate } from "../lib/liveDeckLab";
 import type { GlobalRankedLimit, LabEvent, LabProgress, LiveMeta } from "../lib/liveMeta";
 import { LiveMetaPanel, LiveCandidateEvidence } from "./LiveMetaPanel";
+import { SpecialSlotPlacements } from "./SpecialSlotPlacements";
 
 export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectionBuilder}:{player:Snapshot;deck:Card[];onChoose:(cards:Card[])=>void;mechanics:MechanicsCatalog|null;battles:Snapshot["battles"];collectionBuilder?:ReactNode}) {
   const [focus,setFocus]=useState<StrategyFocus>("balanced");
