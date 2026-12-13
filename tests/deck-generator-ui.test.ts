@@ -101,3 +101,16 @@ test("all selected-deck pathways use the shared special-slot engine",()=>{
   assert.ok(slots.includes('slot === "Hero" ? candidate.form === "hero" || candidate.form === "champion"'));
   assert.ok(slots.includes('  const slots: SpecialSlotName[] = ["Evolution", "Hero", "Wild"]'));
 });
+
+
+test("Advanced Workspace and every optimizer use shared special-slot assignments",()=>{
+  const legacy=readFileSync(new URL("../src/components/LegacyWorkspace.tsx",import.meta.url),"utf8");
+  const brutal=readFileSync(new URL("../src/lib/brutalDeckLab.ts",import.meta.url),"utf8");
+  const live=readFileSync(new URL("../src/lib/liveDeckLab.ts",import.meta.url),"utf8");
+  const selfMade=readFileSync(new URL("../src/lib/selfMadeDeckLab.ts",import.meta.url),"utf8");
+  assert.ok(legacy.includes("setDeckState(applySpecialSlotAssignments(cards))"));
+  assert.ok(legacy.includes("setSnapshotState({...snapshot,deck:applySpecialSlotAssignments(snapshot.deck)})"));
+  assert.ok(brutal.includes("cards:applySpecialSlotAssignments(cards)"));
+  assert.ok(live.includes("cards:equippedCards"));
+  assert.ok(selfMade.includes("cards:applySpecialSlotAssignments(cards)"));
+});
