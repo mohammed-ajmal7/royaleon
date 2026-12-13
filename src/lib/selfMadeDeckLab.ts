@@ -11,6 +11,7 @@ import {
 import { mechanicsOf } from "./mechanicsScoring";
 import { ownedLevelBenchmark } from "./slotReplacements";
 import { analyseDeckPlaystyle, playstyleCardAffinity, type DeckPlaystyleAnalysis } from "./deckArchetypeScoring";
+import { assignSpecialSlots } from "./specialDeckSlots";
 
 /**
  * Independent OWNED-COLLECTION generator. No top-player sample, external
@@ -357,49 +358,15 @@ function profile(card: Card, mechanics: MechanicsCatalog | null):
   };
 }
 
-type SpecialForm = {
-  id:number; card:string; form:"evolution"|"hero"|"champion"; grade:number;
-};
-
 /**
- * Since March 2026 the deck has one Evo slot, one Hero slot and one Wild.
- * Assign each chosen card to at most one active form, without pretending
- * an unlock is already equipped or that an ability has a known DPS multiplier.
+ * Use the same canonical slot rules as every other deck pathway. Role grades
+ * from the collection optimizer make this assignment deck-specific.
  */
 function planSpecialSlots(cards:Card[], assignments:Assignment[]):{
   slot:"Evolution"|"Hero"|"Wild";card:string;form:"evolution"|"hero"|"champion";
 }[] {
-  const forms:SpecialForm[]=[];
-  for(const c of cards){
-    const grade=assignments.find(x=>x.card.id===c.id)?.grade??0;
-    if(c.evo===true)forms.push({id:c.id,card:c.name,form:"evolution",grade});
-    if(c.hero===true)forms.push({id:c.id,card:c.name,form:"hero",grade});
-    if(c.rarity.toLowerCase()==="champion")
-      forms.push({id:c.id,card:c.name,form:"champion",grade});
-  }
-  const best:{slot:"Evolution"|"Hero"|"Wild";card:string;form:SpecialForm["form"]}[]=[];
-  let bestValue=-1;
-  const evos=forms.filter(x=>x.form==="evolution");
-  const heroes=forms.filter(x=>x.form==="hero"||x.form==="champion");
-  for(const evo of [null,...evos]){
-    for(const hero of [null,...heroes]){
-      if(evo&&hero&&evo.id===hero.id)continue;
-      for(const wild of [null,...forms]){
-        const picked=[evo,hero,wild].filter((x):x is SpecialForm=>x!==null);
-        if(new Set(picked.map(x=>x.id)).size!==picked.length)continue;
-        // Fill available slots, then favor the most capable owned forms.
-        const value=picked.length*1000+
-          picked.reduce((sum,x)=>sum+x.grade,0);
-        if(value<=bestValue)continue;
-        bestValue=value;
-        best.length=0;
-        if(evo)best.push({slot:"Evolution",card:evo.card,form:evo.form});
-        if(hero)best.push({slot:"Hero",card:hero.card,form:hero.form});
-        if(wild)best.push({slot:"Wild",card:wild.card,form:wild.form});
-      }
-    }
-  }
-  return best;
+  const grades = new Map(assignments.map(item => [item.card.id, item.grade]));
+  return assignSpecialSlots(cards, grades).map(({slot,card,form})=>({slot,card,form}));
 }
 
 type Assignment = { id: SelfSlotId; card: Card; grade: number };
