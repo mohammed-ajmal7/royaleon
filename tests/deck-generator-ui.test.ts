@@ -77,3 +77,13 @@ test("Collection builder is a first-class Deck Laboratory workspace",()=>{
   assert.doesNotMatch(page,/ri-deck-workspace-tabs|deckWorkspace/);
   assert.match(css,/\.ri-deck-laboratory \.ri-lab-tabs\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 });
+
+test("deck summary pills label average elixir and four-card cycle quality",()=>{
+  const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../src/app/deck-generator.css",import.meta.url),"utf8");
+  assert.match(page,/current\.avg<=3\.3\?"Excellent":current\.avg<=4\?"Good":"Slow"/);
+  assert.match(page,/current\.cycle<=10\?"Excellent":current\.cycle<=12\?"Good":"Slow"/);
+  assert.match(css,/\.ri-deck-summary-rating\.is-excellent/);
+  assert.match(css,/\.ri-deck-summary-rating\.is-good/);
+  assert.match(css,/\.ri-deck-summary-rating\.is-slow/);
+});
