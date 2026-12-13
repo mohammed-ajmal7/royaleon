@@ -248,9 +248,12 @@ export async function recommendFromTop100(collection:Card[], q:Constraints, meta
       // An observed-usage fallback is NOT a direct one-to-one replacement,
       // so the UI must not claim precise source-slot substitutions.
       [];
-    const formDifferences=source.cards.filter(c=>c.active!=="base"&&cards.some(x=>x.id===c.id))
-      .map(c=>`${c.name}: source ${c.active}; recommendation uses base form. Special-form effects are not assumed.`);
     const equippedCards=applySpecialSlotAssignments(cards);
+    const formDifferences=source.cards.filter(c=>c.active!=="base"&&cards.some(x=>x.id===c.id))
+      .map(c=>{
+        const target=equippedCards.find(x=>x.id===c.id);
+        return `${c.name}: source ${c.active}; recommendation assigns ${target?.active??"base"} form${target?.specialSlot?" in the "+target.specialSlot+" slot":""}. Special-form combat effects are not assumed.`;
+      });
     rows.push({cards:equippedCards,evaluation:evaluate(equippedCards,q,mechanics),strategy,
       recommendationScore:Math.round(components.reduce((sum,c)=>sum+c.score*c.weight/100,0)*10)/10,
       evidence:{scanId:meta.id,observedCount:meta.sampleSize,requestedCount:meta.requestedCount,
