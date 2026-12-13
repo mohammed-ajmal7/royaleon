@@ -33,13 +33,10 @@ const roleWeight = (card: Card) => {
  * cards with stronger deck utility, level and role coverage. This is a
  * transparent heuristic, not a claim that an unlocked form guarantees wins.
  */
-export function assignSpecialSlots(
-  cards: Card[],
-  gradeByCard: ReadonlyMap<number, number> = new Map(),
-): SpecialSlotAssignment[] {
+export function assignSpecialSlots(cards: Card[]): SpecialSlotAssignment[] {
   const candidates = cards.flatMap(card => formOptions(card).map(form => ({
     card, form,
-    score: (gradeByCard.get(card.id) ?? roleWeight(card)) +
+    score: roleWeight(card) +
       Math.max(0, card.level ?? 0) * 0.15 +
       (card.elixir == null ? 0 : Math.max(0, 5 - card.elixir) * 0.1),
   })));
@@ -54,12 +51,10 @@ export function assignSpecialSlots(
       true),
   ]);
   for (const evo of choices[0]) for (const hero of choices[1]) for (const wild of choices[2]) {
-    const picked = [
-      { slot: "Evolution" as const, item: evo },
-      { slot: "Hero" as const, item: hero },
-      { slot: "Wild" as const, item: wild },
-    ].filter((entry): entry is {slot: SpecialSlotName; item: (typeof candidates)[number]} =>
-      entry.item !== null);
+    const picked: {slot: SpecialSlotName; item: (typeof candidates)[number]}[] = [];
+    if (evo) picked.push({slot:"Evolution",item:evo});
+    if (hero) picked.push({slot:"Hero",item:hero});
+    if (wild) picked.push({slot:"Wild",item:wild});
     if (new Set(picked.map(entry => entry.item.card.id)).size !== picked.length) continue;
     const value = picked.length * 100000 +
       picked.reduce((sum, entry) => sum + entry.item.score, 0);
