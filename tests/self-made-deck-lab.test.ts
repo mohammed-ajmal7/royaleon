@@ -162,6 +162,9 @@ test("special slots use eligible unique cards across Evolution, Hero and Wild", 
       candidate.specialSlots.length);
     assert.ok(new Set(candidate.specialSlots.map(s => s.slot)).size ===
       candidate.specialSlots.length);
+    assert.ok(candidate.specialSlots.filter(s=>s.slot==="Evolution").length<=1);
+    assert.ok(candidate.specialSlots.filter(s=>s.slot==="Hero").length<=1);
+    assert.ok(candidate.specialSlots.filter(s=>s.slot==="Wild").length<=1);
     assert.ok(candidate.specialSlots.every(s =>
       candidate.cards.some(c => c.name === s.card)));
     assert.ok(candidate.specialSlots.every(s =>
