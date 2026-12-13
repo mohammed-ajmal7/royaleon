@@ -64,3 +64,15 @@ test("Deck Laboratory removes Brutal Mode and parses live global deck events",()
   assert.match(css,/\.ri-deck-workspace-tabs button\{background:var\(--ri-surface-2\)/);
   assert.match(css,/\.ri-deck-workspace-tabs button\.is-active\{[^}]*var\(--ri-accent-soft\)/);
 });
+
+test("Collection builder is a first-class Deck Laboratory workspace",()=>{
+  const lab=readFileSync(new URL("../src/components/DeckLaboratory.tsx",import.meta.url),"utf8");
+  const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../src/app/deck-generator.css",import.meta.url),"utf8");
+  assert.match(lab,/view==="collection"&&<div className="ri-lab-collection">\{collectionBuilder/);
+  assert.match(lab,/Collection Builder/);
+  assert.match(lab,/collectionBuilder\?:ReactNode/);
+  assert.match(page,/<DeckLaboratory[\s\S]*collectionBuilder=\{<section/);
+  assert.doesNotMatch(page,/ri-deck-workspace-tabs|deckWorkspace/);
+  assert.match(css,/\.ri-deck-laboratory \.ri-lab-tabs\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+});
