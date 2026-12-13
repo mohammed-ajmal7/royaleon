@@ -53,16 +53,17 @@ test("Deck Laboratory removes Brutal Mode and parses live global deck events",()
   const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
   const css=readFileSync(new URL("../src/app/deck-generator.css",import.meta.url),"utf8");
   assert.doesNotMatch(lab,/Brutal Mode|generateBrutalDecks|BrutalDeckPanel|100% WIN/);
-  assert.match(lab,/useState<"global"\|"strategy"\|"playbook">\("global"\)/);
+  assert.match(lab,/useState<"global"\|"strategy"\|"playbook"\|"collection">\("global"\)/);
   assert.match(lab,/Global Deck Finder/);
   assert.match(lab,/<span>Playstyle<\/span><select value=\{focus\}/);
   assert.match(lab,/buffer\.split\("\\n"\)/);
   assert.match(lab,/Maximum average elixir/);
   assert.match(lab,/Minimum card level/);
   assert.match(lab,/include:includeIds,exclude:excludeIds/);
-  assert.match(page,/Global Ranked decks/);
-  assert.match(css,/\.ri-deck-workspace-tabs button\{background:var\(--ri-surface-2\)/);
-  assert.match(css,/\.ri-deck-workspace-tabs button\.is-active\{[^}]*var\(--ri-accent-soft\)/);
+  assert.match(lab,/Collection Builder/);
+  assert.match(page,/<DeckLaboratory[\s\S]*collectionBuilder=\{<section/);
+  assert.doesNotMatch(page,/ri-deck-workspace-tabs|deckWorkspace/);
+  assert.match(css,/\.ri-deck-laboratory \.ri-lab-tabs\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 });
 
 test("Collection builder is a first-class Deck Laboratory workspace",()=>{
