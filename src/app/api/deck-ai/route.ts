@@ -113,7 +113,7 @@ export async function POST(request:NextRequest){
     "Heuristic scores are guidance, not win probabilities. Do not invent current patch numbers or promise outcomes.",
     "Point out risky trades and the argument AGAINST your own favorite choice.",
     "Presence of a card in a lost battle does not establish it caused the loss. Do not infer player mistakes from battle logs.",
-    "Mention when evidence is outdated/unknown, and note active Evolution/hero forms cannot be inferred from ownership.",
+    "The supplied active field reflects Royaleon’s selected special-slot assignment, not merely an unlock. Do not invent special-form combat multipliers or infer effects not supplied.",
     "No invented cards, battle outcomes, damage values, or external statistics.",
     "Return concise JSON matching the required fields, no markdown or extra prose."
   ].join(" ");
