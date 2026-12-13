@@ -77,6 +77,9 @@ three positions, using only the form compatible with that position. Champions
 can occupy positions 2 or 3. A card is never assigned to more than one slot.
 Unassigned cards retain their relative order and fill the remaining positions.
 Partial decks are annotated but are not rearranged before all eight cards exist.
+The December 2026 Archer Queen Evolution is a Champion exception: it occupies
+position 3, makes position 2 the remaining Wild slot, and leaves position 1
+normal. The assignment engine handles this configuration separately.
 
 Published evolved-form stats appear at the exact owned level when the
 source labels and provides them. Unrecorded Evolution ability multipliers
