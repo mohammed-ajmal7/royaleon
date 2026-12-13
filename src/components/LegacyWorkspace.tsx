@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { ElixirIcon } from "./ElixirIcon";
 import { Card, Snapshot, Battle, roleGroups } from "../lib/model";
+import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
 import { demo } from "../lib/demo";
 import {
   emptyHistory,
@@ -195,8 +196,9 @@ function Tile({
       <strong>{c.name}</strong>
       <small>
         {c.owned ? "LEVEL " + (c.level ?? "?") : "NOT OWNED"}
-        {c.evo ? " ◆" : ""}
-        {c.hero ? " ✦" : ""}
+        {c.specialSlot ? " · "+c.specialSlot.toUpperCase()+" SLOT" : ""}
+        {!c.specialSlot&&c.evo ? " · EVO UNLOCKED" : ""}
+        {!c.specialSlot&&c.hero ? " · HERO UNLOCKED" : ""}
       </small>
     </button>
   );
@@ -260,8 +262,8 @@ function name(cs: Card[]) {
 export default function App() {
   const [page, setPage] = useState("Overview"),
     [mobile, setMobile] = useState(false),
-    [s, setS] = useState<Snapshot>(demo),
-    [deck, setDeck] = useState<Card[]>(() => demo().deck),
+    [s, setSnapshotState] = useState<Snapshot>(() => { const initial=demo(); return {...initial,deck:applySpecialSlotAssignments(initial.deck)}; }),
+    [deck, setDeckState] = useState<Card[]>(() => applySpecialSlotAssignments(demo().deck)),
     [tagInput, setTag] = useState(""),
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("All cards"),
@@ -308,6 +310,9 @@ export default function App() {
     [question, setQuestion] = useState(""),
     [answers, setAnswers] = useState<{ q: string; a: string }[]>([]),
     [confirmDelete, setConfirmDelete] = useState(false);
+  // Shared slot engine is the single entry point for every Legacy workspace deck action.
+  function setS(snapshot:Snapshot) { setSnapshotState({...snapshot,deck:applySpecialSlotAssignments(snapshot.deck)}); }
+  function setDeck(cards:Card[]) { setDeckState(applySpecialSlotAssignments(cards)); }
   const [liveMeta,setLiveMeta]=useState<LiveMeta|null>(null);
   const [labProgress,setLabProgress]=useState<LabProgress|null>(null);
   const [labError,setLabError]=useState("");
