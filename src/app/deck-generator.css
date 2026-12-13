@@ -423,3 +423,14 @@ html[data-theme="dark"] .ri-main .reasoned-micro{color:var(--ri-sub);}
 @media(max-width:760px){.ri-deck-laboratory .ri-lab-tabs{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:480px){.ri-deck-laboratory .ri-lab-tabs{grid-template-columns:1fr;}}
 .ri-deck-laboratory .ri-lab-collection>.ri-panel{margin-top:0;}
+
+/* Compact quality labels inside the deck metric pills. */
+.ri-deck-summary-item{gap:8px;}
+.ri-deck-summary-rating{display:inline-flex;align-items:center;min-height:18px;padding:2px 6px;border-radius:5px;font-size:9px;font-weight:800;line-height:1;letter-spacing:.015em;white-space:nowrap;}
+.ri-deck-summary-rating.is-excellent{background:rgba(22,163,74,.12);color:#15803d;}
+.ri-deck-summary-rating.is-good{background:rgba(217,119,6,.13);color:#b45309;}
+.ri-deck-summary-rating.is-slow{background:rgba(220,38,38,.11);color:#b91c1c;}
+[data-theme="dark"] .ri-deck-summary-rating.is-excellent{color:#4ade80;}
+[data-theme="dark"] .ri-deck-summary-rating.is-good{color:#fbbf24;}
+[data-theme="dark"] .ri-deck-summary-rating.is-slow{color:#f87171;}
+@media(max-width:480px){.ri-deck-summary-rating{font-size:8px;padding:2px 5px;}}
