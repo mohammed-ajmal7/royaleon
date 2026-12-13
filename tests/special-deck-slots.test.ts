@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import type { Card } from "../src/lib/model";
 import { applySpecialSlotAssignments, assignSpecialSlots } from "../src/lib/specialDeckSlots";
+import { legal } from "../src/lib/engine";
 
 function card(id:number, name:string, opts:Partial<Card>={}):Card {
   return {
@@ -73,4 +74,14 @@ test("two Champions can fill Hero and Wild but a third cannot be assigned",()=>{
   assert.equal(result.length,2);
   assert.deepEqual(result.map(x=>x.slot),["Hero","Wild"]);
   assert.ok(result.every(x=>x.form==="champion"));
+});
+
+
+test("deck legality rejects more than two Champions",()=>{
+  const deck=Array.from({length:8},(_,i)=>card(60+i,"Card "+i));
+  deck[0]={...deck[0],rarity:"champion"};
+  deck[1]={...deck[1],rarity:"champion"};
+  assert.equal(legal(deck),true);
+  deck[2]={...deck[2],rarity:"champion"};
+  assert.equal(legal(deck),false);
 });
