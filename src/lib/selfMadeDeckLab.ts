@@ -11,7 +11,7 @@ import {
 import { mechanicsOf } from "./mechanicsScoring";
 import { ownedLevelBenchmark } from "./slotReplacements";
 import { analyseDeckPlaystyle, playstyleCardAffinity, type DeckPlaystyleAnalysis } from "./deckArchetypeScoring";
-import { assignSpecialSlots } from "./specialDeckSlots";
+import { applySpecialSlotAssignments, assignSpecialSlots } from "./specialDeckSlots";
 
 /**
  * Independent OWNED-COLLECTION generator. No top-player sample, external
@@ -365,8 +365,7 @@ function profile(card: Card, mechanics: MechanicsCatalog | null):
 function planSpecialSlots(cards:Card[], assignments:Assignment[]):{
   slot:"Evolution"|"Hero"|"Wild";card:string;form:"evolution"|"hero"|"champion";
 }[] {
-  const grades = new Map(assignments.map(item => [item.card.id, item.grade]));
-  return assignSpecialSlots(cards, grades).map(({slot,card,form})=>({slot,card,form}));
+  return assignSpecialSlots(cards).map(({slot,card,form})=>({slot,card,form}));
 }
 
 type Assignment = { id: SelfSlotId; card: Card; grade: number };
@@ -544,7 +543,7 @@ export function generateSelfMadeDecks(
     if (playstyle.score < 55)
       warnings.push("This is the strongest legal deck found in your owned pool, but your collection cannot fully satisfy the selected playstyle.");
     full.push({
-      cards, score, evaluation, strategy, playstyle, slots, averageRolePower,
+      cards:applySpecialSlotAssignments(cards), score, evaluation, strategy, playstyle, slots, averageRolePower,
       synergyScore, ownedEvolutionCount:evolutionReady.length, suggestedEvolutions, specialSlots,
       warnings,
     });
