@@ -285,8 +285,6 @@ export default function Home() {
     }catch{}
     return ()=>window.removeEventListener("hashchange",syncTab);
   },[]);
-  // Optional community mechanics are only loaded if the user opens cards
-  // or deck analysis; the profile view never downloads the large catalog.
   useEffect(()=>{
     if((tab!=="Cards"&&tab!=="Decks")||mechanicsStatus!=="idle")return;
     setMechanicsStatus("loading");
