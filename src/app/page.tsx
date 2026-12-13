@@ -493,7 +493,7 @@ export default function Home() {
                 </div>
               </div>
             </section>
-            <div hidden={false}><DeckLaboratory player={player} deck={deck} onChoose={cards=>{setDeck(cards);setSelf(null);setSelectedCard(null);}} mechanics={mechanics} battles={localBattles} collectionBuilder={<><section className="ri-panel"><div className="ri-section-title"><div><h2>Collection deck builder</h2><p>Build a role-balanced deck from your owned cards and current levels.</p></div></div>
+            <DeckLaboratory player={player} deck={deck} onChoose={cards=>{setDeck(cards);setSelf(null);setSelectedCard(null);}} mechanics={mechanics} battles={localBattles} collectionBuilder={<section className="ri-panel"><div className="ri-section-title"><div><h2>Collection deck builder</h2><p>Build a role-balanced deck from your owned cards and current levels.</p></div></div>
               <div className="ri-generator-form">
                 <p className="ri-generator-hint">Scores every eligible card you own, then ranks complete decks for the selected archetype.</p>
                 <div className="ri-generator-controls">
@@ -546,7 +546,7 @@ export default function Home() {
                   <DeckCandidateAnalysis candidate={result} focus={focus} mechanics={mechanics}/>
                 </div>;})}
               </div>}
-            </section></>}/></div>
+            </section>}/>
           </div>}
           {tab==="Battles"&&<div className="ri-stack">
             <div className="ri-stat-grid ri-stat-grid-small"><Stat label="Wins" value={battleSummary?.wins??0}/><Stat label="Losses" value={battleSummary?.losses??0}/>
