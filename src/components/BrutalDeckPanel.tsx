@@ -12,8 +12,12 @@ function BrutalCard({card,reason}:{card:Card;reason?:string}) {
     {card.image&&<img src={card.image} alt="" loading="lazy"/>}
     <strong>{card.name}</strong>
     <span className="self-lab-card-cost">Lv {card.level??"?"} · <ElixirIcon cost={card.elixir} size={17} decorative/> elixir</span>
-    {card.evo===true&&<em>Evolution unlocked</em>}
-    {card.hero===true&&<em>Hero unlocked</em>}
+    {card.specialSlot
+      ? <em>{card.specialSlot} slot · {card.active==="evolution"?"Evolution":card.active==="hero"?"Hero":card.active==="champion"?"Champion":"Base"}</em>
+      : <>
+          {card.evo===true&&<em>Evolution unlocked · base form</em>}
+          {card.hero===true&&<em>Hero unlocked · base form</em>}
+        </>}
   </div>;
 }
 function Candidate({item,index,selected,mechanics,onChoose}:{item:BrutalCandidate;index:number;selected:Card[];mechanics:MechanicsCatalog|null;onChoose:(cards:Card[])=>void}) {
