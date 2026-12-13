@@ -495,7 +495,7 @@ export default function Home() {
               </div>
             </section>
             <div className="ri-deck-workspace-tabs" role="tablist" aria-label="Deck workspace">
-              <button type="button" role="tab" aria-selected={deckWorkspace==="lab"} className={deckWorkspace==="lab"?"is-active":""} onClick={()=>setDeckWorkspace("lab")}><Trophy size={15}/> Deck Laboratory <span>100% WIN + Ranked</span></button>
+              <button type="button" role="tab" aria-selected={deckWorkspace==="lab"} className={deckWorkspace==="lab"?"is-active":""} onClick={()=>setDeckWorkspace("lab")}><Trophy size={15}/> Deck Laboratory <span>Global Ranked decks</span></button>
               <button type="button" role="tab" aria-selected={deckWorkspace==="collection"} className={deckWorkspace==="collection"?"is-active":""} onClick={()=>setDeckWorkspace("collection")}><Swords size={15}/> Collection builder <span>Role-balanced decks</span></button>
             </div>
             <section hidden={deckWorkspace!=="collection"} className="ri-panel"><div className="ri-section-title"><div><h2>Collection deck builder</h2><p>Build a role-balanced deck from your owned cards and current levels.</p></div></div>
