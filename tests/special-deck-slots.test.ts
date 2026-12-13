@@ -106,6 +106,19 @@ test("two Evolution cards use the one Evolution slot and the Wild slot",()=>{
   assert.deepEqual(new Set(result.map(x=>x.cardId)),new Set([51,52]));
 });
 
+test("applied deck cards expose both Evolution and Wild assignments for two Evolutions",()=>{
+  const cards=[
+    card(71,"Archers",{evo:true}),
+    card(72,"Zap",{evo:true}),
+    ...Array.from({length:6},(_,i)=>card(73+i,"Base "+i)),
+  ];
+  const equipped=applySpecialSlotAssignments(cards);
+  const forms=equipped.filter(x=>x.evo===true);
+  assert.equal(forms.length,2);
+  assert.deepEqual(new Set(forms.map(x=>x.specialSlot)),new Set(["Evolution","Wild"]));
+  assert.ok(forms.every(x=>x.active==="evolution"));
+});
+
 test("Evolution cannot be assigned to Hero and Hero cannot be assigned to Evolution",()=>{
   const cards=[
     card(61,"Evo",{evo:true}),
