@@ -336,6 +336,11 @@ export default function Home() {
     if(deck.length===8&&replaceId===null)return;
     const next=deck.length<8?[...deck,card]:
       deck.map(c=>c.id===replaceId?card:c);
+    if(next.filter(c=>c.rarity.toLowerCase()==="champion").length>2){
+      setError("A deck can contain at most two Champions because only the Hero and Wild slots can equip them.");
+      return;
+    }
+    setError("");
     setDeck(next);setSelf(null);setReplaceId(null);
   }
   const currentDeck=tab==="Profile"&&player?evaluate(player.deck,{...defaults,cap:player.cap}):null;
