@@ -167,6 +167,29 @@ test("dual-form cards may use Evolution, Hero or Wild but only one form per card
   assert.equal(new Set(result.filter(card=>card.specialSlot).map(card=>card.id)).size,3);
 });
 
+test("Archer Queen Evolution uses position three and converts position two to Wild",()=>{
+  const cards=[
+    card(101,"Base A"),
+    card(102,"Archer Queen",{rarity:"champion",evo:true}),
+    card(103,"Zap",{evo:true}),
+    ...Array.from({length:5},(_,i)=>card(104+i,"Base "+i)),
+  ];
+  const assignments=assignSpecialSlots(cards);
+  assert.deepEqual(assignments.map(x=>[x.slot,x.position,x.form]),[
+    ["Wild",2,"evolution"],
+    ["Evolved Champion",3,"evolution"],
+  ]);
+  const result=applySpecialSlotAssignments(cards);
+  assert.equal(result[0].specialSlot,undefined);
+  assert.equal(result[1].id,103);
+  assert.equal(result[1].specialSlot,"Wild");
+  assert.equal(result[1].specialSlotPosition,2);
+  assert.equal(result[2].id,102);
+  assert.equal(result[2].specialSlot,"Evolved Champion");
+  assert.equal(result[2].specialSlotPosition,3);
+  assert.equal(result[2].active,"evolution");
+});
+
 test("Evolution cannot be assigned to Hero and Hero cannot be assigned to Evolution",()=>{
   const cards=[
     card(61,"Evo",{evo:true}),
