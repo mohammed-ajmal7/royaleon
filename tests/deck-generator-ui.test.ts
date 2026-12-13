@@ -48,15 +48,18 @@ test("selected deck shows average elixir and four-card cycle at the panel bottom
 });
 
 
-test("Deck Laboratory preferences and playstyle reach the Brutal optimizer",()=>{
+test("Deck Laboratory removes Brutal Mode and parses live global deck events",()=>{
   const lab=readFileSync(new URL("../src/components/DeckLaboratory.tsx",import.meta.url),"utf8");
-  const optimizer=readFileSync(new URL("../src/lib/brutalDeckLab.ts",import.meta.url),"utf8");
-  const panel=readFileSync(new URL("../src/components/BrutalDeckPanel.tsx",import.meta.url),"utf8");
-  assert.match(lab,/generateBrutalDecks\(player\.cards,constraints,mechanics,battles,focus\)/);
+  const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../src/app/deck-generator.css",import.meta.url),"utf8");
+  assert.doesNotMatch(lab,/Brutal Mode|generateBrutalDecks|BrutalDeckPanel|100% WIN/);
+  assert.match(lab,/useState<"global"\|"strategy"\|"playbook">\("global"\)/);
+  assert.match(lab,/Global Deck Finder/);
+  assert.match(lab,/buffer\.split\("\\n"\)/);
+  assert.match(lab,/Maximum average elixir/);
+  assert.match(lab,/Minimum card level/);
   assert.match(lab,/include:includeIds,exclude:excludeIds/);
-  assert.match(lab,/Must include a card/);
-  assert.match(lab,/Never use/);
-  assert.match(optimizer,/analyseDeckPlaystyle\(cards,focus,mechanics,battles\)/);
-  assert.match(optimizer,/playstyleCardAffinity\("win",item\.card,focus\)/);
-  assert.match(panel,/item\.playstyleScore/);
+  assert.match(page,/Global Ranked decks/);
+  assert.match(css,/\.ri-deck-workspace-tabs button\{background:var\(--ri-surface-2\)/);
+  assert.match(css,/\.ri-deck-workspace-tabs button\.is-active\{[^}]*var\(--ri-accent-soft\)/);
 });
