@@ -76,11 +76,18 @@ export function assignSpecialSlots(cards: Card[]): SpecialSlotAssignment[] {
   return best;
 }
 
-/** Annotate a selected deck without changing the player's unlocked capabilities. */
+/**
+ * Annotate and arrange a complete eight-card deck using the game's fixed
+ * special positions: Evolution = 1st, Hero = 2nd, Wild = 3rd.
+ *
+ * These are positions inside the existing eight cards, not extra cards.
+ * Unassigned cards keep their relative order and fill the remaining positions.
+ * Partial decks are annotated but not rearranged until all eight cards exist.
+ */
 export function applySpecialSlotAssignments(cards: Card[]): Card[] {
   const assignments = assignSpecialSlots(cards);
   const byId = new Map(assignments.map(item => [item.cardId, item]));
-  return cards.map(card => {
+  const annotated = cards.map(card => {
     const assignment = byId.get(card.id);
     return {
       ...card,
@@ -88,4 +95,27 @@ export function applySpecialSlotAssignments(cards: Card[]): Card[] {
       specialSlot: assignment?.slot,
     };
   });
+  if (annotated.length !== 8) return annotated;
+
+  const slotIndex: Record<SpecialSlotName, number> = {
+    Evolution: 0,
+    Hero: 1,
+    Wild: 2,
+  };
+  const arranged: (Card | undefined)[] = Array(8).fill(undefined);
+  const assignedIds = new Set<number>();
+  for (const assignment of assignments) {
+    const index = slotIndex[assignment.slot];
+    const card = annotated.find(item => item.id === assignment.cardId);
+    if (!card || arranged[index]) continue;
+    arranged[index] = card;
+    assignedIds.add(card.id);
+  }
+
+  const remaining = annotated.filter(card => !assignedIds.has(card.id));
+  let next = 0;
+  for (let index = 0; index < arranged.length; index++) {
+    if (!arranged[index]) arranged[index] = remaining[next++];
+  }
+  return arranged as Card[];
 }
