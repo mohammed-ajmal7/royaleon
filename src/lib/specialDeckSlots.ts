@@ -28,7 +28,7 @@ const roleWeight = (card: Card) => {
 };
 
 /**
- * One canonical rules engine for the current four-slot layout (two Evolutions, Hero and Wild).
+ * One canonical rules engine for the current three-slot layout (Evolution, Hero and Wild).
  * It maximizes legal slot coverage first, then deterministically prioritizes
  * cards with stronger deck utility, level and role coverage. This is a
  * transparent heuristic, not a claim that an unlocked form guarantees wins.
@@ -42,8 +42,9 @@ export function assignSpecialSlots(cards: Card[]): SpecialSlotAssignment[] {
   })));
   let best: SpecialSlotAssignment[] = [];
   let bestValue = -Infinity;
-  // Two dedicated Evolution slots, plus one Hero slot and one flexible Wild slot.
-  const slots: SpecialSlotName[] = ["Evolution", "Evolution", "Hero", "Wild"];
+  // Current live-game rules: exactly one dedicated Evolution slot,
+  // one Hero slot, and one Wild slot that accepts any unlocked special form.
+  const slots: SpecialSlotName[] = ["Evolution", "Hero", "Wild"];
   const choices = slots.map(slot => [
     null,
     ...candidates.filter(candidate =>
