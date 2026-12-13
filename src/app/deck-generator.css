@@ -403,3 +403,17 @@ html[data-theme="dark"] .ri-main .reasoned-micro{color:var(--ri-sub);}
  .ri-candidate-heading .ri-team-select{width:100%;}
  .ri-preference-chips button{max-width:100%;}
 }
+
+/* Deck finder: theme-aware segmented navigation and compact global filters. */
+.ri-deck-laboratory .ri-lab-tabs{grid-template-columns:repeat(3,minmax(0,1fr));}
+.ri-deck-laboratory .ri-lab-tabs button{background:transparent;color:var(--ri-sub);}
+.ri-deck-laboratory .ri-lab-tabs button:hover{background:var(--ri-surface-3);color:var(--ri-text);}
+.ri-deck-laboratory .ri-lab-tabs button.is-active{background:var(--ri-accent-soft);border-color:color-mix(in srgb,var(--ri-accent) 42%,var(--ri-border));color:var(--ri-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ri-accent) 16%,transparent);}
+.ri-deck-workspace-tabs button{background:var(--ri-surface-2);color:var(--ri-text);}
+.ri-deck-workspace-tabs button>span{color:var(--ri-sub);}
+.ri-deck-workspace-tabs button:hover{background:var(--ri-surface-3);border-color:var(--ri-border);}
+.ri-deck-workspace-tabs button.is-active{border-color:color-mix(in srgb,var(--ri-accent) 48%,var(--ri-border));background:var(--ri-accent-soft);color:var(--ri-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ri-accent) 18%,transparent);}
+.ri-lab-global-controls{grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;}
+.ri-lab-global-controls .ri-button{grid-column:1/-1;justify-self:start;}
+@media(max-width:760px){.ri-lab-global-controls{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:520px){.ri-deck-laboratory .ri-lab-tabs{grid-template-columns:1fr;}.ri-lab-global-controls{grid-template-columns:1fr;}.ri-lab-global-controls .ri-button{width:100%;}}
