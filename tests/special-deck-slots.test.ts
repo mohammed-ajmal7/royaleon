@@ -121,7 +121,7 @@ test("applied deck cards expose both Evolution and Wild assignments for two Evol
   assert.equal(equipped[0].specialSlot,"Evolution");
   assert.equal(equipped[2].id,72);
   assert.equal(equipped[2].specialSlot,"Wild");
-  assert.deepEqual(equipped.slice(3).map(x=>x.id),[73,74,75,76,77,78]);
+  assert.deepEqual([equipped[1].id,...equipped.slice(3).map(x=>x.id)],[73,74,75,76,77,78]);
 });
 
 test("eight-card decks place Evolution, Hero and Wild forms in positions one, two and three",()=>{
