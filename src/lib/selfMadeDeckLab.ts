@@ -362,7 +362,7 @@ function profile(card: Card, mechanics: MechanicsCatalog | null):
  * Use the same canonical slot rules as every other deck pathway. Role grades
  * from the collection optimizer make this assignment deck-specific.
  */
-function planSpecialSlots(cards:Card[], assignments:Assignment[]):{
+function planSpecialSlots(cards:Card[]):{
   slot:"Evolution"|"Hero"|"Wild";card:string;form:"evolution"|"hero"|"champion";
 }[] {
   return assignSpecialSlots(cards).map(({slot,card,form})=>({slot,card,form}));
@@ -503,7 +503,7 @@ export function generateSelfMadeDecks(
     const averageRolePower = round(state.roleValue / 8);
     const synergyScore = scoreDeckSynergy(cards, mechanics, focus);
     const evolutionReady = cards.filter(c => c.evo === true);
-    const specialSlots = planSpecialSlots(cards, state.chosen);
+    const specialSlots = planSpecialSlots(cards);
     const suggestedEvolutions = specialSlots.filter(x => x.form === "evolution")
       .map(x => x.card);
     // The one Evo, one Hero and one Wild slot give only a small
