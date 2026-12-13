@@ -17,6 +17,8 @@ export type Card = {
   evo: boolean | null;
   hero: boolean | null;
   active: string;
+  /** Currently assigned special deck slot; unlock flags remain in evo/hero. */
+  specialSlot?: "Evolution" | "Hero" | "Wild";
   tower: boolean;
   roles: string[];
 };
