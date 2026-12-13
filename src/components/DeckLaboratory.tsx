@@ -112,7 +112,7 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
       {candidates.map((candidate,index)=><article className="ri-candidate" key={candidate.evidence.scanId+":"+candidate.evidence.sourceRank+":"+index}>
         <div className="ri-row ri-space"><strong>Global recommendation {index+1} · {candidate.recommendationScore.toFixed(1)}/100</strong>
           <button type="button" className="ri-team-select" onClick={()=>onChoose(candidate.cards)} disabled={key(candidate.cards)===key(deck)}>{key(candidate.cards)===key(deck)?"Selected deck":"Use this deck"}</button></div>
-        <div className="ri-deck-grid">{candidate.cards.map(card=><div className="ri-deck-tile" key={card.id}><div className="ri-art">{card.image&&<img src={card.image} alt="" loading="lazy"/>}</div><strong>{card.name}</strong><small>Lv {card.level??"?"}</small></div>)}</div>
+        <div className="ri-deck-grid">{candidate.cards.map(card=><div className="ri-deck-tile" key={card.id}><div className="ri-art">{card.image&&<img src={card.image} alt="" loading="lazy"/>}</div><strong>{card.name}</strong><small>Lv {card.level??"?"}{card.specialSlot?" · "+card.specialSlot+" slot":""}</small></div>)}</div>
         <LiveCandidateEvidence candidate={candidate}/>
       </article>)}
     </div>}
