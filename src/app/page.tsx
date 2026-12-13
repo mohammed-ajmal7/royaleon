@@ -146,7 +146,7 @@ function MiniDeck({cards,select,active}:{cards:Card[];select?:(card:Card)=>void;
   return <div className="ri-deck-grid">{cards.map(c=>
     <button type="button" key={c.id} className={"ri-deck-tile "+(active===c.id?"is-selected":"")}
       onClick={()=>select?.(c)} disabled={!select} aria-pressed={select&&active!==undefined?active===c.id:undefined} aria-label={c.name+", level "+(c.level??"unknown")}>
-      <CardArt card={c}/><strong>{c.name}</strong><small>Lv {c.level??"?"}{c.evo===true?" · Evo":""}{c.hero===true?" · Hero":""}</small>
+      <CardArt card={c}/><strong>{c.name}</strong><small>Lv {c.level??"?"}{c.specialSlot?" · "+c.specialSlot+" slot": [c.evo===true?"Evo unlocked":"",c.hero===true?"Hero unlocked":""].filter(Boolean).map(x=>" · "+x).join("")}</small>
     </button>)}</div>;
 }
 function ApiExplorer({playerTag,clanTag}:{playerTag:string;clanTag:string}){
