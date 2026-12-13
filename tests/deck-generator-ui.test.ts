@@ -55,6 +55,7 @@ test("Deck Laboratory removes Brutal Mode and parses live global deck events",()
   assert.doesNotMatch(lab,/Brutal Mode|generateBrutalDecks|BrutalDeckPanel|100% WIN/);
   assert.match(lab,/useState<"global"\|"strategy"\|"playbook">\("global"\)/);
   assert.match(lab,/Global Deck Finder/);
+  assert.match(lab,/<span>Playstyle<\/span><select value=\{focus\}/);
   assert.match(lab,/buffer\.split\("\\n"\)/);
   assert.match(lab,/Maximum average elixir/);
   assert.match(lab,/Minimum card level/);
