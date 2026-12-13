@@ -99,7 +99,7 @@ test("all selected-deck pathways use the shared special-slot engine",()=>{
   assert.ok(live.includes("applySpecialSlotAssignments(cards)"));
   assert.ok(slots.includes('slot === "Evolution" ? candidate.form === "evolution"'));
   assert.ok(slots.includes('slot === "Hero" ? candidate.form === "hero" || candidate.form === "champion"'));
-  assert.ok(slots.includes('  const slots: SpecialSlotName[] = ["Evolution", "Evolution", "Hero", "Wild"]'));
+  assert.ok(slots.includes('  const slots: SpecialSlotName[] = ["Evolution", "Hero", "Wild"]'));
 });
 
 
