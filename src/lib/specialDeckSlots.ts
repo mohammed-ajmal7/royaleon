@@ -117,6 +117,8 @@ export function assignSpecialSlots(cards: Card[]): SpecialSlotAssignment[] {
  *
  * These are positions inside the existing eight cards, not extra cards.
  * Unassigned cards keep their relative order and fill the remaining positions.
+ * Archer Queen Evolution is the documented exception: it occupies position 3
+ * and turns position 2 into the remaining Wild position.
  * Partial decks are annotated but not rearranged until all eight cards exist.
  */
 export function applySpecialSlotAssignments(cards: Card[]): Card[] {
