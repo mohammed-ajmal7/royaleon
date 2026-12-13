@@ -417,3 +417,9 @@ html[data-theme="dark"] .ri-main .reasoned-micro{color:var(--ri-sub);}
 .ri-lab-global-controls .ri-button{grid-column:1/-1;justify-self:start;}
 @media(max-width:760px){.ri-lab-global-controls{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:520px){.ri-deck-laboratory .ri-lab-tabs{grid-template-columns:1fr;}.ri-lab-global-controls{grid-template-columns:1fr;}.ri-lab-global-controls .ri-button{width:100%;}}
+
+/* Four first-class Deck Laboratory workspaces. */
+.ri-deck-laboratory .ri-lab-tabs{grid-template-columns:repeat(4,minmax(0,1fr));}
+@media(max-width:760px){.ri-deck-laboratory .ri-lab-tabs{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:480px){.ri-deck-laboratory .ri-lab-tabs{grid-template-columns:1fr;}}
+.ri-deck-laboratory .ri-lab-collection>.ri-panel{margin-top:0;}
