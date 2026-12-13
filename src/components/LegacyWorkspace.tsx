@@ -196,7 +196,7 @@ function Tile({
       <strong>{c.name}</strong>
       <small>
         {c.owned ? "LEVEL " + (c.level ?? "?") : "NOT OWNED"}
-        {c.specialSlot ? " · "+c.specialSlot.toUpperCase()+" SLOT" : ""}
+        {c.specialSlot ? " · "+c.specialSlot.toUpperCase()+" SLOT · "+(c.active==="evolution"?"EVOLUTION":c.active==="hero"?"HERO":c.active==="champion"?"CHAMPION":"BASE") : ""}
         {!c.specialSlot&&c.evo ? " · EVO UNLOCKED" : ""}
         {!c.specialSlot&&c.hero ? " · HERO UNLOCKED" : ""}
       </small>
