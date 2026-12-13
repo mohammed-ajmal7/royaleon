@@ -25,7 +25,7 @@ export function DeckCandidateAnalysis({
       {candidate.playstyle.tradeoffs.length>0&&<p className="ri-playstyle-tradeoffs"><strong>Trade-offs:</strong> {candidate.playstyle.tradeoffs.join(" ")}</p>}
       {candidate.playstyle.personalThreats.length>0&&<p className="ri-playstyle-personal"><strong>From your battle history:</strong> {candidate.playstyle.personalThreats.map(item=>item.name+" — "+item.losses+"/"+item.seen+" losses. "+item.response).join(" ")}</p>}
     </details>
-    {candidate.specialSlots.length>0&&<p className="ri-muted ri-tiny">Suggested forms: {candidate.specialSlots.map(item=>item.slot+" — "+item.card).join(" · ")}</p>}
+    {candidate.specialSlots.length>0&&<p className="ri-muted ri-tiny">Automatic slot assignments: {candidate.specialSlots.map(item=>item.slot+" — "+item.card).join(" · ")}</p>}
     <details className="ri-role-details"><summary>Role breakdown · all owned alternatives ranked <ChevronRight size={16}/></summary>
       {candidate.slots.map(slot=><details key={slot.id} className="ri-role-row"><summary><strong>{slot.label}</strong><span>{slot.chosen.card.name} · {slot.chosen.grade}/100 · {slot.considered} checked</span></summary>
         <p>Lv {slot.chosen.card.level} · HP {displayStat(slot.chosen.hp)} · DPS {displayStat(slot.chosen.dps)} · Damage {displayStat(slot.chosen.damage)} · Range {displayStat(slot.chosen.range)} tiles · Splash {displayStat(slot.chosen.splash)} tiles · Evidence coverage {Math.round(slot.chosen.confidence*100)}%</p>
