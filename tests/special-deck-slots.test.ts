@@ -23,8 +23,8 @@ test("special slot engine assigns only legal forms and never duplicates a card",
   assert.deepEqual(assigned.map(x=>x.slot),["Evolution","Hero","Wild"]);
   assert.equal(new Set(assigned.map(x=>x.cardId)).size,3);
   assert.equal(assigned.find(x=>x.slot==="Evolution")?.form,"evolution");
-  assert.ok(["hero","champion"].includes(assigned.find(x=>x.slot==="Hero")!.form));
-  assert.ok(["evolution","hero","champion"].includes(assigned.find(x=>x.slot==="Wild")!.form));
+  assert.equal(assigned.find(x=>x.slot==="Hero")?.form,"hero");
+  assert.equal(assigned.find(x=>x.slot==="Wild")?.form,"champion");
 });
 
 test("Champion is eligible for Hero and Wild but never Evolution",()=>{
