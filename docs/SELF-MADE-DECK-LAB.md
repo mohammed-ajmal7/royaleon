@@ -69,10 +69,14 @@ coverage, Evolution/Hero availability and the how-to-play guide.
 
 ## Evolution, Hero and Wild (2026)
 
-A deck has one Evolution, one Hero and one Wild eligible slot, subject
-to the player's in-game unlocks and game mode. Evolution can fill Evolution
-or Wild, Hero and Champion can fill Hero or Wild, and one card is never
-assigned twice.
+A complete eight-card deck uses fixed positions: position 1 is the
+Evolution slot, position 2 is the Hero slot, and position 3 is the Wild slot.
+Evolution-only forms can occupy positions 1 or 3; Hero-only forms can occupy
+positions 2 or 3; a card with both unlocked forms can occupy any one of the
+three positions, using only the form compatible with that position. Champions
+can occupy positions 2 or 3. A card is never assigned to more than one slot.
+Unassigned cards retain their relative order and fill the remaining positions.
+Partial decks are annotated but are not rearranged before all eight cards exist.
 
 Published evolved-form stats appear at the exact owned level when the
 source labels and provides them. Unrecorded Evolution ability multipliers
