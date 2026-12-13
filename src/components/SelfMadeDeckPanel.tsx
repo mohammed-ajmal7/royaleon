@@ -74,20 +74,7 @@ function Candidate({ item, index, selected, focus, mechanics, onChoose }: {
         <span>Threat coverage <b>{item.strategy.score}</b></span>
         <span>Available Evolutions <b>{item.ownedEvolutionCount}</b></span>
       </div>
-      {item.specialSlots.length > 0 && (
-        <div className="self-lab-special-slots" aria-label="Recommended special-card slots">
-          {item.specialSlots.map(s => (
-            <span key={s.slot}>
-              <strong>{s.slot}</strong> · {s.card}
-              <small> ({s.form})</small>
-            </span>
-          ))}
-          <p className="self-lab-note">
-            Suggested eligible slots only, not proof that the form is currently
-            equipped. Abilities and evolved DPS are not invented.
-          </p>
-        </div>
-      )}
+      <p className="self-lab-note">Special forms are assigned to the legal Evolution, Hero and Wild slots on each card above. Abilities and evolved DPS are not invented.</p>
       <details className="self-lab-details">
         <summary>Compare all eight picks against your owned cards</summary>
         <p className="self-lab-note">
