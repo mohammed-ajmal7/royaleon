@@ -1,6 +1,6 @@
 import type { Card } from "./model";
 
-export type SpecialSlotName = "Evolution" | "Hero" | "Wild";
+export type SpecialSlotName = "Evolution" | "Hero" | "Wild" | "Evolved Champion";
 export type SpecialForm = "evolution" | "hero" | "champion";
 export type SpecialSlotAssignment = {
   slot: SpecialSlotName;
@@ -8,6 +8,7 @@ export type SpecialSlotAssignment = {
   card: string;
   form: SpecialForm;
   score: number;
+  position: 1 | 2 | 3;
 };
 
 const isChampion = (card: Card) => card.rarity.toLowerCase() === "champion";
@@ -40,11 +41,44 @@ export function assignSpecialSlots(cards: Card[]): SpecialSlotAssignment[] {
       Math.max(0, card.level ?? 0) * 0.15 +
       (card.elixir == null ? 0 : Math.max(0, 5 - card.elixir) * 0.1),
   })));
+  // Archer Queen's December 2026 Evolution is a Champion exception:
+  // it occupies deck position 3, converts position 2 into the remaining Wild
+  // slot, and leaves position 1 normal. It must not be placed in position 1.
+  const evolvedChampion = cards.find(card =>
+    card.name === "Archer Queen" && isChampion(card) && card.evo === true);
+  if (evolvedChampion) {
+    const remaining = candidates
+      .filter(candidate => candidate.card.id !== evolvedChampion.id)
+      .sort((a,b) => b.score-a.score ||
+        a.card.id-b.card.id ||
+        ["evolution","hero","champion"].indexOf(a.form) -
+          ["evolution","hero","champion"].indexOf(b.form))[0];
+    const result: SpecialSlotAssignment[] = [{
+      slot: "Evolved Champion",
+      cardId: evolvedChampion.id,
+      card: evolvedChampion.name,
+      form: "evolution",
+      score: Math.round((roleWeight(evolvedChampion) +
+        Math.max(0,evolvedChampion.level??0)*0.15 +
+        (evolvedChampion.elixir==null?0:Math.max(0,5-evolvedChampion.elixir)*0.1))*10)/10,
+      position: 3,
+    }];
+    if (remaining) result.push({
+      slot: "Wild",
+      cardId: remaining.card.id,
+      card: remaining.card.name,
+      form: remaining.form,
+      score: Math.round(remaining.score*10)/10,
+      position: 2,
+    });
+    return result.sort((a,b)=>a.position-b.position);
+  }
+
   let best: SpecialSlotAssignment[] = [];
   let bestValue = -Infinity;
   // Current live-game rules: exactly one dedicated Evolution slot,
   // one Hero slot, and one Wild slot that accepts any unlocked special form.
-  const slots: SpecialSlotName[] = ["Evolution", "Hero", "Wild"];
+  const slots: Exclude<SpecialSlotName, "Evolved Champion">[] = ["Evolution", "Hero", "Wild"];
   const choices = slots.map(slot => [
     null,
     ...candidates.filter(candidate =>
@@ -63,6 +97,7 @@ export function assignSpecialSlots(cards: Card[]): SpecialSlotAssignment[] {
       best=picked.map(({slot,item})=>({
         slot,cardId:item.card.id,card:item.card.name,form:item.form,
         score:Math.round(item.score*10)/10,
+        position:slot==="Evolution"?1:slot==="Hero"?2:3,
       }));
       return;
     }
@@ -93,19 +128,15 @@ export function applySpecialSlotAssignments(cards: Card[]): Card[] {
       ...card,
       active: assignment?.form ?? "base",
       specialSlot: assignment?.slot,
+      specialSlotPosition: assignment?.position,
     };
   });
   if (annotated.length !== 8) return annotated;
 
-  const slotIndex: Record<SpecialSlotName, number> = {
-    Evolution: 0,
-    Hero: 1,
-    Wild: 2,
-  };
   const arranged: (Card | undefined)[] = Array(8).fill(undefined);
   const assignedIds = new Set<number>();
   for (const assignment of assignments) {
-    const index = slotIndex[assignment.slot];
+    const index = assignment.position - 1;
     const card = annotated.find(item => item.id === assignment.cardId);
     if (!card || arranged[index]) continue;
     arranged[index] = card;
