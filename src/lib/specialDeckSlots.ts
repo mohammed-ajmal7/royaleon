@@ -28,7 +28,7 @@ const roleWeight = (card: Card) => {
 };
 
 /**
- * One canonical rules engine for the March 2026 slot layout.
+ * One canonical rules engine for the current four-slot layout (two Evolutions, Hero and Wild).
  * It maximizes legal slot coverage first, then deterministically prioritizes
  * cards with stronger deck utility, level and role coverage. This is a
  * transparent heuristic, not a claim that an unlocked form guarantees wins.
