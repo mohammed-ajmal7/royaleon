@@ -57,8 +57,8 @@ test("assignment is deterministic and fills every legally available slot",()=>{
   ];
   assert.deepEqual(assignSpecialSlots(cards),assignSpecialSlots(cards));
   const result=assignSpecialSlots(cards);
-  assert.equal(result.length,3);
-  assert.equal(result.filter(x=>x.slot==="Evolution").length,1);
+  assert.equal(result.length,4);
+  assert.equal(result.filter(x=>x.slot==="Evolution").length,2);
   assert.equal(result.filter(x=>x.slot==="Hero").length,1);
   assert.equal(result.filter(x=>x.slot==="Wild").length,1);
 });
