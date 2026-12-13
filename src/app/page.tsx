@@ -486,10 +486,12 @@ export default function Home() {
                     <path d="M9 15.2c.2 1.6 1.2 2.5 2.8 2.8" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round"/>
                   </svg>
                   <span>Average elixir</span><strong>{current?.avg?.toFixed(2)??"—"}</strong>
+                  {current?.avg!=null&&<small className={`ri-deck-summary-rating ${current.avg<=3.3?"is-excellent":current.avg<=4?"is-good":"is-slow"}`}>{current.avg<=3.3?"Excellent":current.avg<=4?"Good":"Slow"}</small>}
                 </div>
                 <div className="ri-deck-summary-item">
                   <Repeat2 size={17} strokeWidth={2.2} aria-hidden="true"/>
                   <span>4-card cycle</span><strong>{current?.cycle??"—"}</strong>
+                  {current?.cycle!=null&&<small className={`ri-deck-summary-rating ${current.cycle<=10?"is-excellent":current.cycle<=12?"is-good":"is-slow"}`}>{current.cycle<=10?"Excellent":current.cycle<=12?"Good":"Slow"}</small>}
                 </div>
               </div>
             </section>
