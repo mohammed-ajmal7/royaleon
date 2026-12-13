@@ -711,7 +711,13 @@ export default function App() {
       setDeck(deck.filter((x) => x.id !== c.id));
     else if (deck.length >= 8)
       setToast("Remove a card first. A deck has eight slots.");
-    else if (c.owned && !c.tower) setDeck([...deck, { ...c, active: "base" }]);
+    else if (c.owned && !c.tower) {
+      if(c.rarity.toLowerCase()==="champion"&&deck.filter(x=>x.rarity.toLowerCase()==="champion").length>=2){
+        setToast("A deck can contain at most two Champions: Hero and Wild slot capacity.");
+        return;
+      }
+      setDeck([...deck, { ...c, active: "base" }]);
+    }
   }
   async function copy() {
     try {
