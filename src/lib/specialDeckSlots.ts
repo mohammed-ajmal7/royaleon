@@ -54,14 +54,19 @@ export function assignSpecialSlots(
       true),
   ]);
   for (const evo of choices[0]) for (const hero of choices[1]) for (const wild of choices[2]) {
-    const picked = [evo, hero, wild].filter((x): x is NonNullable<typeof x> => x !== null);
-    if (new Set(picked.map(x => x.card.id)).size !== picked.length) continue;
+    const picked = [
+      { slot: "Evolution" as const, item: evo },
+      { slot: "Hero" as const, item: hero },
+      { slot: "Wild" as const, item: wild },
+    ].filter((entry): entry is {slot: SpecialSlotName; item: (typeof candidates)[number]} =>
+      entry.item !== null);
+    if (new Set(picked.map(entry => entry.item.card.id)).size !== picked.length) continue;
     const value = picked.length * 100000 +
-      picked.reduce((sum, item) => sum + item.score, 0);
+      picked.reduce((sum, entry) => sum + entry.item.score, 0);
     if (value <= bestValue) continue;
     bestValue = value;
-    best = picked.map((item, index) => ({
-      slot: slots[[evo, hero, wild].indexOf(item)],
+    best = picked.map(({slot,item}) => ({
+      slot,
       cardId: item.card.id,
       card: item.card.name,
       form: item.form,
