@@ -1,5 +1,4 @@
 "use client";
-
 import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
 import { SpecialSlotPlacements } from "../components/SpecialSlotPlacements";
 import { useEffect, useMemo, useState } from "react";
@@ -25,7 +24,6 @@ import { CardFormIcon } from "../components/CardFormIcon";
 import { getCardFormBadges } from "../lib/cardFormBadges";
 import { DeckLaboratory } from "../components/DeckLaboratory";
 import { DeckGeneratorPreferences } from "../components/DeckGeneratorPreferences";
-
 type Tab = "Profile" | "Cards" | "Decks" | "Battles" | "Explore";
 const NAV: {name:Tab;Icon:typeof Trophy}[] = [
   {name:"Profile",Icon:Trophy},
@@ -40,7 +38,6 @@ const asObject=(v:unknown):Record<string,unknown> =>
   v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const digits=(v:number|null|undefined)=>v==null?"—":Number.isInteger(v)?fmt(v):v.toFixed(1);
 type CardPreviewForm = "base" | "evolution" | "hero";
-
 function CardFormBadges({card}:{card:Card}){
   const badges=getCardFormBadges(card);
   if(!badges.length)return null;
@@ -57,7 +54,6 @@ function CardFormBadges({card}:{card:Card}){
     )}
   </span>;
 }
-
 function CardArt({card,size="normal",form="base"}:{card:Card;size?:"normal"|"small";form?:CardPreviewForm}){
   const image = form === "evolution" ? card.evolutionImage ?? card.image :
     form === "hero" ? card.heroImage ?? card.image : card.image;
@@ -67,7 +63,6 @@ function CardArt({card,size="normal",form="base"}:{card:Card;size?:"normal"|"sma
     <CardFormBadges card={card}/>
   </div>;
 }
-
 function CollectionCardCaption({card,form}:{card:Card;form:CardPreviewForm}){
   if(form==="base")return <>{card.owned?"Lv "+(card.level??"?"):"Locked"}{card.evo===true?" · Evo":""}{card.hero===true?" · Hero":""}</>;
   const isEvolution=form==="evolution";
@@ -76,7 +71,6 @@ function CollectionCardCaption({card,form}:{card:Card;form:CardPreviewForm}){
   const status=unlocked===true?"Unlocked":unlocked===false&&card.owned?"Locked":!card.owned?"Card locked":"Status unknown";
   return <>{card.owned?"Lv "+(card.level??"?"):"Locked"} · {label} · {status}</>;
 }
-
 function SpecialFormEmptyState({
   type,status,onShowAll,
 }:{
@@ -220,10 +214,8 @@ function ApiExplorer({playerTag,clanTag}:{playerTag:string;clanTag:string}){
           {typeof cursors.after==="string"&&<button className="ri-button-secondary" onClick={()=>void load(cursors.after as string)}>Next page <ChevronRight size={15}/></button>}
         </div>}
     </section>}
-
   </div>;
 }
-
 export default function Home() {
   const [tab,setTab]=useState<Tab>("Profile");
   const [tagInput,setTagInput]=useState("");
@@ -418,7 +410,6 @@ export default function Home() {
                   </label>
                   <div className="ri-filter-count" aria-live="polite"><strong>{visible.length}</strong><span>cards</span></div>
                 </div>
-
                 <div className="ri-card-filter-groups">
                   <div className="ri-filter-group">
                     <span className="ri-filter-group-label">Collection</span>
@@ -428,7 +419,6 @@ export default function Home() {
                         onClick={()=>{setCardsOwnership(ownership);setCardsFormStatus("All");setSelectedCard(null);}}>{ownership}</button>)}
                     </div>
                   </div>
-
                   <div className="ri-filter-group">
                     <span className="ri-filter-group-label">Card type</span>
                     <div className="ri-ownership-toggle ri-card-type-toggle" role="group" aria-label="Card type">
@@ -440,7 +430,6 @@ export default function Home() {
                       </button>)}
                     </div>
                   </div>
-
                   {cardsFilter&&cardsOwnership==="Owned"&&<div className="ri-filter-group ri-form-status-group">
                     <span className="ri-filter-group-label">{cardsFilter==="Evolutions"?"Evolution":"Hero"} status</span>
                     <div className="ri-ownership-toggle ri-form-status-toggle" role="group" aria-label={cardsFilter+" unlock status"}>
