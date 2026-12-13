@@ -61,3 +61,16 @@ test("assignment is deterministic and fills every legally available slot",()=>{
   assert.equal(result.filter(x=>x.slot==="Hero").length,1);
   assert.equal(result.filter(x=>x.slot==="Wild").length,1);
 });
+
+
+test("two Champions can fill Hero and Wild but a third cannot be assigned",()=>{
+  const champions=[
+    card(41,"Champion One",{rarity:"champion"}),
+    card(42,"Champion Two",{rarity:"champion"}),
+    card(43,"Champion Three",{rarity:"champion"}),
+  ];
+  const result=assignSpecialSlots(champions);
+  assert.equal(result.length,2);
+  assert.deepEqual(result.map(x=>x.slot),["Hero","Wild"]);
+  assert.ok(result.every(x=>x.form==="champion"));
+});
