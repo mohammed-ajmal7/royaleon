@@ -1,5 +1,6 @@
 "use client";
 
+import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Check, ChevronRight, Crown, ExternalLink, FlaskConical, Flame, Frown, History, Layers3, Medal, Percent, Repeat2, Search, Smile, Swords, Trophy, X } from "lucide-react";
 import { type Card, type Snapshot } from "../lib/model";
@@ -226,7 +227,10 @@ export default function Home() {
   const [tab,setTab]=useState<Tab>("Profile");
   const [tagInput,setTagInput]=useState("");
   const [player,setPlayer]=useState<Snapshot|null>(null);
-  const [deck,setDeck]=useState<Card[]>([]);
+  const [deck,setDeckState]=useState<Card[]>([]);
+  // Every deck entry point funnels through this setter so assignments are
+  // recalculated after profile loads, generation, import, edits and removals.
+  function setDeck(cards:Card[]) { setDeckState(applySpecialSlotAssignments(cards)); }
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(false);
   const [mechanics,setMechanics]=useState<MechanicsCatalog|null>(null);
