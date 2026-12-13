@@ -71,7 +71,7 @@ export type SelfMadeCandidate = {
   synergyScore: number;
   ownedEvolutionCount: number;
   suggestedEvolutions: string[];
-  specialSlots: { slot:"Evolution"|"Hero"|"Wild"; card:string; form:"evolution"|"hero"|"champion" }[];
+  specialSlots: { slot:"Evolution"|"Hero"|"Wild"|"Evolved Champion"; card:string; form:"evolution"|"hero"|"champion" }[];
   warnings: string[];
 };
 export type SelfMadeResult = {
