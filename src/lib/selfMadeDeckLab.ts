@@ -360,7 +360,7 @@ function profile(card: Card, mechanics: MechanicsCatalog | null):
 
 /**
  * Use the same canonical slot rules as every other deck pathway. Role grades
- * from the collection optimizer make this assignment deck-specific.
+ * deck utility is ranked by the shared deterministic utility heuristic.
  */
 function planSpecialSlots(cards:Card[]):{
   slot:"Evolution"|"Hero"|"Wild";card:string;form:"evolution"|"hero"|"champion";
