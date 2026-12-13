@@ -7,7 +7,7 @@ on:
       - "package*.json"
       - ".github/workflows/deck-lab-ci.yml"
   push:
-    branches: ["main", "feature/self-made-deck-lab"]
+    branches: ["main", "develop", "feature/self-made-deck-lab"]
 permissions:
   contents: read
 jobs:
