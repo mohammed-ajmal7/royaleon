@@ -5,6 +5,7 @@ import type { MechanicsCatalog } from "./mechanics";
 import { mechanicsOf } from "./mechanicsScoring";
 import { assessStrategy, type StrategyFocus } from "./deckStrategy";
 import { analyseDeckPlaystyle, playstyleCardAffinity } from "./deckArchetypeScoring";
+import { applySpecialSlotAssignments } from "./specialDeckSlots";
 
 export type BrutalReason = { card: Card; role: string; score: number; why: string };
 export type BrutalCandidate = {
