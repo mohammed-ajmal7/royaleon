@@ -380,3 +380,20 @@ html:has(.ri-card-dialog[open]) { overflow: hidden; }
  .ri-battle-player .ri-deck-tile strong{font-size:9px}
  .ri-battle-player-heading{align-items:flex-start;flex-direction:column;gap:2px}
 }
+
+
+.ri-special-placements{margin:10px 0 14px;padding:12px;border:1px solid var(--ri-border,#d7dce5);border-radius:12px;background:var(--ri-panel-soft,#f8f9fc)}
+.ri-special-placements-heading{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.ri-special-placements-heading strong{font-size:12px}
+.ri-special-placements-heading span,.ri-special-placements-note{font-size:10px;color:var(--ri-muted,#737b8c)}
+.ri-special-placements-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ri-special-placement{min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:1px solid var(--ri-border,#d7dce5);border-radius:9px;background:var(--ri-card,#fff);text-align:center}
+.ri-special-placement-slot{font-size:10px;font-weight:800;letter-spacing:.02em}
+.ri-special-placement-card{width:48px;height:48px;display:grid;place-items:center;overflow:hidden;border-radius:8px;background:#edf0f6}
+.ri-special-placement-card img{width:100%;height:100%;object-fit:contain}
+.ri-special-placement-card.is-placeholder{font-size:22px;color:#9299a8}
+.ri-special-placement strong{max-width:100%;font-size:11px;overflow-wrap:anywhere}
+.ri-special-placement small{font-size:10px;color:var(--ri-muted,#737b8c)}
+.ri-special-placements-note{margin:9px 0 0;line-height:1.4}
+@media(max-width:520px){.ri-special-placements{padding:9px}.ri-special-placements-heading{align-items:flex-start;flex-direction:column;gap:2px}.ri-special-placement-card{width:40px;height:40px}}
+
