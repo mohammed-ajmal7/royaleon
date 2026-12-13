@@ -1,6 +1,7 @@
 "use client";
 
 import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
+import { SpecialSlotPlacements } from "../components/SpecialSlotPlacements";
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Check, ChevronRight, Crown, ExternalLink, FlaskConical, Flame, Frown, History, Layers3, Medal, Percent, Repeat2, Search, Smile, Swords, Trophy, X } from "lucide-react";
 import { type Card, type Snapshot } from "../lib/model";
@@ -477,6 +478,7 @@ export default function Home() {
               <p>{deck.length}/8 cards</p></div>
               {deck.length===8&&<a href={deckLink(deck)} className="ri-button-secondary" target="_blank" rel="noreferrer">Open in game <ExternalLink size={14}/></a>}</div>
               <MiniDeck cards={deck} select={c=>{setSelectedCardForm("base");setSelectedCard(c)}} active={selectedCard?.id}/>
+              <SpecialSlotPlacements cards={deck}/>
               {deck.length<8&&<button type="button" className="ri-button-secondary" onClick={()=>{setSelectedCard(null);setCardsOwnership("Owned");setCardsFilter("");chooseTab("Cards");}}>Browse owned cards</button>}
               {selectedCard&&deck.some(c=>c.id===selectedCard.id)&&<div className="ri-row ri-selection">
                 <span>{selectedCard.name} selected</span>
@@ -552,6 +554,7 @@ export default function Home() {
                       {isSelected?<><Check size={16} strokeWidth={2.8}/> Selected deck</>:<>Choose this deck <ChevronRight size={17}/></>}
                     </button></div>
                   <MiniDeck cards={result.cards}/>
+                  <SpecialSlotPlacements cards={result.cards}/>
                   <DeckCandidateAnalysis candidate={result} focus={focus} mechanics={mechanics}/>
                 </div>;})}
               </div>}
