@@ -243,7 +243,7 @@ export function generateBrutalDecks(
     const play=assessStrategy(cards,mechanics,{focus,battles});
     const playstyle=analyseDeckPlaystyle(cards,focus,mechanics,battles);
     const scoreFinal=clamp(score*.60+playstyle.score*.25+play.score*.15);
-    candidates.push({cards,score:scoreFinal,averagePower:Math.round(power*10)/10,
+    candidates.push({cards:applySpecialSlotAssignments(cards),score:scoreFinal,averagePower:Math.round(power*10)/10,
       synergy:Math.round(scores.synergy*10)/10,offense:Math.round(scores.offense*10)/10,
       defense:Math.round(scores.defense*10)/10,averageElixir:e.avg,
       playstyleScore:playstyle.score,playstyleArchetype:playstyle.archetype,
