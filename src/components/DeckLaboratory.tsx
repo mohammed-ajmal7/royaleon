@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Globe2, Swords } from "lucide-react";
+import { BookOpen, Globe2, Swords, Trophy } from "lucide-react";
 import type { Card, Snapshot } from "../lib/model";
 import { defaults, type Constraints, key } from "../lib/engine";
 import type { MechanicsCatalog } from "../lib/mechanics";
