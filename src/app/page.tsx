@@ -1,20 +1,19 @@
 "use client";
 import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Check, ChevronRight, Crown, ExternalLink, FlaskConical, Flame, Frown, History, Layers3, Medal, Percent, Repeat2, Search, Smile, Swords, Trophy, X } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Crown, ExternalLink, Flame, Frown, Globe2, History, Layers3, Medal, Percent, Repeat2, Search, Shield, Smile, Swords, Trophy, X } from "lucide-react";
 import { type Card, type Snapshot } from "../lib/model";
 import { defaults, deckLink, evaluate, stats } from "../lib/engine";
 import { type MechanicsCatalog } from "../lib/mechanics";
 import { generateSelfMadeDecks, type SelfMadeResult } from "../lib/selfMadeDeckLab";
 import { assessStrategy, focusChoices, type StrategyFocus } from "../lib/deckStrategy";
-import { API_RESOURCES, type ResourceParam } from "../lib/apiResources";
 import { CollectionCardDetails } from "../components/CollectionCardDetails";
 import { CardSortControls } from "../components/CardSortControls";
 import { filterCollection, type CardOwnership, type FormStatusFilter, type CardTypeFilter } from "../lib/collectionFilter";
 import { sortCardsByStat, type CardStatSortMetric, type CardStatSortMode } from "../lib/cardCollectionSort";
 import { PlayerProfileHeader } from "../components/PlayerProfileHeader";
 import { DeckCandidateAnalysis } from "../components/DeckCandidateAnalysis";
-import { ApiResponseView } from "../components/ApiResponseView";
+import { ApiExplorer } from "../components/ApiExplorer";
 import { readLocalHistory, withSnapshot, writeLocalHistory } from "../lib/localHistory";
 import { ElixirIcon } from "../components/ElixirIcon";
 import { formatBattleDate, formatBattleMode } from "../lib/battlePresentation";
@@ -22,13 +21,19 @@ import { CardFormIcon } from "../components/CardFormIcon";
 import { getCardFormBadges } from "../lib/cardFormBadges";
 import { DeckLaboratory } from "../components/DeckLaboratory";
 import { DeckGeneratorPreferences } from "../components/DeckGeneratorPreferences";
-type Tab = "Profile" | "Cards" | "Decks" | "Battles" | "Explore";
-const NAV: {name:Tab;Icon:typeof Trophy}[] = [
+import { ClanPanel } from "../components/ClanPanel";
+import { MetaPanel, summarizeEncounteredCards } from "../components/MetaPanel";
+import { UpgradePriorityPanel } from "../components/UpgradePriorityPanel";
+import { ProfileQuickActions } from "../components/ProfileQuickActions";
+import { OverviewCurrentDeck, OverviewDeckShareActions, OverviewSlotSummaryChips } from "../components/OverviewCurrentDeck";
+type Tab = "Profile" | "Cards" | "Decks" | "Battles" | "Clan" | "Meta" | "Explore";
+const NAV: {name:Exclude<Tab,"Explore">;Icon:typeof Trophy}[] = [
   {name:"Profile",Icon:Trophy},
   {name:"Cards",Icon:Layers3},
   {name:"Decks",Icon:Swords},
   {name:"Battles",Icon:History},
-  {name:"Explore",Icon:Search},
+  {name:"Clan",Icon:Shield},
+  {name:"Meta",Icon:Globe2},
 ];
 const fmt=(v:number|null|undefined)=>v==null?"—":v.toLocaleString("en-IN");
 const text=(v:unknown)=>typeof v==="string"||typeof v==="number"?String(v):"";
@@ -135,84 +140,15 @@ function Stat({label,value,hint,Icon}:{label:string;value:string|number;hint?:st
     <strong>{value}</strong>{hint&&<small>{hint}</small>}
   </div>;
 }
-function MiniDeck({cards,select,active}:{cards:Card[];select?:(card:Card)=>void;active?:number}){
+function MiniDeck({cards,select,active,variant,cap}:{cards:Card[];select?:(card:Card)=>void;active?:number;variant?:"default"|"overview";cap?:number}){
+  if(variant==="overview"&&select){
+    return <OverviewCurrentDeck cards={cards} cap={cap} select={select} renderArt={(c,form)=><CardArt card={c} form={form}/>}/>;
+  }
   return <div className="ri-deck-grid">{cards.map(c=>
     <button type="button" key={c.id} className={"ri-deck-tile "+(active===c.id?"is-selected":"")}
       onClick={()=>select?.(c)} disabled={!select} aria-pressed={select&&active!==undefined?active===c.id:undefined} aria-label={c.name+", level "+(c.level??"unknown")}>
       <CardArt card={c}/><strong>{c.name}</strong><small>Lv {c.level??"?"}{c.specialSlot?" · "+c.specialSlot+" slot · "+(c.active==="evolution"?"Evolution":c.active==="hero"?"Hero":c.active==="champion"?"Champion":"Base"):c.evo===true?" · Evo unlocked":c.hero===true?" · Hero unlocked":""}</small>
     </button>)}</div>;
-}
-function ApiExplorer({playerTag,clanTag}:{playerTag:string;clanTag:string}){
-  const [group,setGroup]=useState("Player");
-  const available=API_RESOURCES.filter(x=>x.group===group);
-  const [resource,setResource]=useState("player");
-  const [values,setValues]=useState<Record<ResourceParam,string>>({
-    tag:playerTag,name:"",location:"global",season:"",leaderboard:"",
-  });
-  const [result,setResult]=useState<{data:unknown;fetchedAt:string}|null>(null);
-  const [error,setError]=useState("");
-  const [busy,setBusy]=useState(false);
-  const [pageSize,setPageSize]=useState("25");
-  const [cursor,setCursor]=useState("");
-  useEffect(()=>{if(playerTag)setValues(v=>({...v,tag:playerTag}));},[playerTag]);
-  const selected=API_RESOURCES.find(x=>x.id===resource)??API_RESOURCES[0];
-  const update=(k:ResourceParam,v:string)=>{setValues(old=>({...old,[k]:v}));setResult(null);setCursor("");};
-  const choose=(id:string)=>{setResource(id);setResult(null);setError("");setCursor("");
-    if(["clan","members","race","race-log"].includes(id)&&clanTag)
-      setValues(old=>({...old,tag:clanTag.replace(/^#/,"")}));
-    else if(["player","battles","chests"].includes(id)&&playerTag)
-      setValues(old=>({...old,tag:playerTag.replace(/^#/,"")}));
-  };
-  async function load(after="") {
-    setBusy(true);setError("");setResult(null);
-    try {
-      const q=new URLSearchParams({resource,limit:pageSize});
-      for(const field of selected.needs)q.set(field,values[field]);
-      if(after)q.set("after",after);
-      const response=await fetch("/api/resources?"+q.toString());
-      const json=await response.json();
-      if(!response.ok)throw new Error(json.error??"The API request failed.");
-      setResult(json);setCursor(after);
-    }catch(e){setError((e as Error).message)}
-    finally{setBusy(false)}
-  }
-  const data=asObject(result?.data);
-  const cursors=asObject(asObject(data.paging).cursors);
-  return <div className="ri-stack">
-    <div className="ri-section-title ri-explore-heading"><h1>Explore</h1>
-      <a className="ri-text-link" href="https://developer.clashroyale.com/#/documentation" target="_blank" rel="noreferrer">API docs <ExternalLink size={14}/></a></div>
-    <div className="ri-panel">
-      <div className="ri-chip-row">{(["Player","Clan","Tournament","Rankings","Game"] as const).map(x=>
-        <button type="button" key={x} className={"ri-chip "+(group===x?"is-active":"")}
-          aria-pressed={group===x} disabled={busy} onClick={()=>{setGroup(x);const first=API_RESOURCES.find(y=>y.group===x)!;choose(first.id);}}>{x}</button>)}</div>
-      <label className="ri-label" htmlFor="ri-resource">Resource</label>
-      <select id="ri-resource" disabled={busy} value={resource} onChange={e=>choose(e.target.value)}>
-        {available.map(x=><option value={x.id} key={x.id}>{x.title}</option>)}
-      </select>
-       <form className="ri-explorer-form" onSubmit={e=>{e.preventDefault();void load();}}>
-        {selected.needs.map(field=><label key={field} className="ri-field">
-          <span>{field==="tag"?"Player, clan or tournament tag":field==="name"?"Search name":field==="location"?"Location ID":field==="season"?"Season (YYYY-MM)":"Leaderboard ID"}</span>
-          <input required disabled={busy} value={values[field]} onChange={e=>update(field,e.target.value)}
-            placeholder={field==="tag"?"#VUYRP9GQL":field==="name"?"Search name":field==="location"?"global":field==="season"?"YYYY-MM":"ID"}/>
-        </label>)}
-        {selected.list&&<label className="ri-field ri-field-small"><span>Results per page</span>
-          <select disabled={busy} value={pageSize} onChange={e=>setPageSize(e.target.value)}>
-            {[10,25,50,100].map(x=><option key={x}>{x}</option>)}</select></label>}
-        <button className="ri-button" type="submit" disabled={busy}>{busy?"Loading…":"Fetch data"}</button>
-      </form>
-    </div>
-    {error&&<div className="ri-alert" role="alert">{error}</div>}
-    {result&&<section className="ri-panel">
-      <div className="ri-row ri-space"><div><h3>{selected.title}</h3><p className="ri-muted ri-tiny">{new Date(result.fetchedAt).toLocaleString()}</p></div>
- </div>
-      <ApiResponseView value={result.data}/>
-      {selected.list&&(typeof cursors.after==="string"||cursor)&&
-        <div className="ri-row ri-pagination">
-          {cursor&&<button className="ri-button-secondary" onClick={()=>void load()}>First page</button>}
-          {typeof cursors.after==="string"&&<button className="ri-button-secondary" onClick={()=>void load(cursors.after as string)}>Next page <ChevronRight size={15}/></button>}
-        </div>}
-    </section>}
-  </div>;
 }
 export default function Home() {
   const [tab,setTab]=useState<Tab>("Profile");
@@ -240,6 +176,7 @@ export default function Home() {
   const [selectedCardForm,setSelectedCardForm]=useState<CardPreviewForm>("base");
   const [replaceId,setReplaceId]=useState<number|null>(null);
   const [battleFilter,setBattleFilter]=useState("All");
+  const [cardsMode,setCardsMode]=useState<"catalog"|"upgrades">("catalog");
   const [localBattles,setLocalBattles]=useState<Snapshot["battles"]>([]);
   const [apiReady,setApiReady]=useState<boolean|null>(null);
   const [battleLimit,setBattleLimit]=useState(20);
@@ -269,7 +206,7 @@ export default function Home() {
   useEffect(()=>{
     function syncTab(){
       const hash=window.location.hash.slice(1).toLowerCase();
-      const next=NAV.find(item=>item.name.toLowerCase()===hash)?.name??"Profile";
+      const next:Tab=hash==="explore"?"Explore":NAV.find(item=>item.name.toLowerCase()===hash)?.name??"Profile";
       setTab(next);
       setSelectedCard(null);
     }
@@ -315,9 +252,14 @@ export default function Home() {
     }
     window.scrollTo({top:0});
   }
-  const playerParam=player?"?tag="+encodeURIComponent(player.tag.replace(/^#/,"")):"";
-  const advancedPath="/advanced"+playerParam;
-  const labPath=advancedPath+"#Deck%20Laboratory";
+  function inspectPlayerTag(targetTag:string){
+    chooseTab("Profile");
+    void loadPlayer(targetTag);
+  }
+  const clanMeta=asObject(asObject(player?.raw).clan);
+  const clanTag=text(clanMeta.tag);
+  const clanName=text(clanMeta.name);
+  const battleCounters=useMemo(()=>summarizeEncounteredCards(localBattles,6),[localBattles]);
   function replaceDeckCard(card:Card) {
     if(!card.owned||deck.some(c=>c.id===card.id))return;
     if(deck.length===8&&replaceId===null)return;
@@ -341,7 +283,6 @@ export default function Home() {
         <nav className="ri-nav" aria-label="Main navigation">{NAV.map(({name})=>
           <button key={name} type="button" onClick={()=>chooseTab(name)}
             className={tab===name?"is-active":""} aria-current={tab===name?"page":undefined}>{name}</button>)}</nav>
-        <a href={labPath} className="ri-advanced"><FlaskConical size={16}/> <span>Advanced</span></a>
       </div>
     </header>
     <main className="ri-main">
@@ -356,8 +297,13 @@ export default function Home() {
         </div>
       </div>
       {error&&<div className="ri-alert" role="alert">{error}</div>}
-      {tab==="Explore"?<ApiExplorer playerTag={player?.tag??tagInput} clanTag={text(asObject(player?.raw).clan&&asObject(asObject(player?.raw).clan).tag)}/>:<>
-        <div className="ri-heading"><h1>{tab==="Profile"?"Profile":tab==="Cards"?"Cards":tab==="Decks"?"Decks":"Battles"}</h1>
+      {tab==="Explore"?<ApiExplorer playerTag={player?.tag??tagInput} clanTag={clanTag}/>:
+      tab==="Meta"?<>
+        <div className="ri-heading"><h1>Meta</h1>
+          {player&&<span className="ri-tag">#{player.tag.replace(/^#/,"")}</span>}</div>
+        <MetaPanel battles={localBattles} onInspectPlayer={inspectPlayerTag}/>
+      </>:<>
+        <div className="ri-heading"><h1>{tab}</h1>
           {player&&<span className="ri-tag">#{player.tag.replace(/^#/,"")}</span>}</div>
         {!player?<div className="ri-welcome" aria-busy={loading}>
           <Crown size={27} aria-hidden="true"/><h2>{loading?"Loading profile…":"Enter a player tag above"}</h2>
@@ -372,31 +318,70 @@ export default function Home() {
                 ? Math.round(100*battleSummary.wins/(battleSummary.wins+battleSummary.losses))+"%"
                 : "—",
             }}/>
-            <section className="ri-panel ri-overview-deck">
+            <section className="ri-panel ri-overview-deck" aria-labelledby="ri-overview-deck-heading">
               <div className="ri-section-title ri-overview-deck-heading">
                 <div className="ri-overview-deck-title">
                   <div className="ri-overview-deck-title-line">
-                    <h2>Current deck</h2>
+                    <h2 id="ri-overview-deck-heading">Current deck</h2>
                     <span className="ri-overview-deck-count">{player.deck.length}/8 CARDS</span>
                   </div>
                   <div className="ri-overview-deck-meta">
-                    {player.deck.length===8&&<span className="ri-overview-deck-chip is-elixir">{currentDeck?.avg?.toFixed(2)??"—"} average elixir</span>}
+                    {player.deck.length===8&&<span className="ri-overview-deck-chip is-elixir">
+                      <ElixirIcon cost={currentDeck?.avg!=null?Number(currentDeck.avg.toFixed(1)):null} size={15} decorative/>
+                      <span>{currentDeck?.avg?.toFixed(2)??"—"} average elixir</span>
+                    </span>}
                     {player.deck.length===8&&<span className="ri-overview-deck-chip">{currentWinCondition}</span>}
+                    <OverviewSlotSummaryChips cards={player.deck}/>
                     {player.deck.length!==8&&<span className="ri-overview-deck-empty">A complete deck has 8 cards</span>}
                   </div>
                 </div>
-                <button className="ri-text-button ri-overview-edit" onClick={()=>chooseTab("Decks")}>Edit deck <ChevronRight size={15}/></button>
+                <div className="ri-overview-deck-actions">
+                  <OverviewDeckShareActions cards={player.deck}/>
+                  <button type="button" className="ri-text-button ri-overview-edit" onClick={()=>chooseTab("Decks")}>
+                    <span>Edit deck</span>
+                    <ChevronRight size={15}/>
+                  </button>
+                </div>
               </div>
-              <MiniDeck cards={player.deck} select={c=>{setSelectedCardForm("base");setSelectedCard(c);chooseTab("Cards")}}/>
+              <MiniDeck cards={player.deck} variant="overview" cap={player.cap} select={c=>{setSelectedCardForm("base");setSelectedCard(c);chooseTab("Cards")}}/>
             </section>
+            <ProfileQuickActions
+              player={player}
+              deck={deck}
+              battleCounters={battleCounters}
+              battleSummary={battleSummary}
+              totalBattles={localBattles.length}
+              onOpenClan={()=>chooseTab("Clan")}
+              onOpenUpgrades={()=>{setCardsMode("upgrades");chooseTab("Cards");}}
+              onOpenMeta={()=>chooseTab("Meta")}
+            />
             {player.warnings.length>0&&<details className="ri-muted ri-tiny"><summary>Data notes ({player.warnings.length})</summary><ul>{player.warnings.map((w,i)=><li key={i}>{w}</li>)}</ul></details>}
           </div>}
           {tab==="Cards"&&<div className="ri-stack">
+            <div className="ri-revamp-subnav">
+              <div className="ri-ownership-toggle" role="group" aria-label="Cards view">
+                <button type="button" aria-pressed={cardsMode==="catalog"} className={cardsMode==="catalog"?"is-active":""} onClick={()=>setCardsMode("catalog")}>Card Catalog</button>
+                <button type="button" aria-pressed={cardsMode==="upgrades"} className={cardsMode==="upgrades"?"is-active":""} onClick={()=>setCardsMode("upgrades")}>Upgrade Priority</button>
+              </div>
+            </div>
             {mechanicsStatus==="loading"&&<p className="ri-muted ri-tiny">Loading optional combat reference…</p>}
             {replaceId!==null&&<div className="ri-status ri-replace-note">
               Choose a card to replace {deck.find(c=>c.id===replaceId)?.name??"the selected slot"}.
               <button className="ri-text-button" onClick={()=>setReplaceId(null)}>Cancel</button>
             </div>}
+            {activeCard&&<CollectionCardDetails key={activeCard.id+"-"+selectedCardForm} card={activeCard} initialForm={selectedCardForm} cap={player.cap}
+              mechanics={mechanics} mechanicsLoading={mechanicsStatus==="loading"}
+              onClose={()=>setSelectedCard(null)}
+              deckAction={activeCard.owned&&!activeCard.tower ? {
+                disabled: deck.some(c=>c.id===activeCard.id)||(deck.length===8&&replaceId===null),
+                label: deck.some(c=>c.id===activeCard.id)?"Already in deck":
+                  deck.length===8?(replaceId!==null?"Replace selected card":"Choose a slot to replace in Decks"):"Add to deck",
+                run: ()=>{replaceDeckCard(activeCard);setSelectedCard(null);chooseTab("Decks");},
+              } : undefined}/>}
+            {cardsMode==="upgrades" ? (
+              <UpgradePriorityPanel playerTag={player.tag} cards={player.cards} deck={deck} cap={player.cap}
+                onSelectCard={c=>{setSelectedCardForm("base");setSelectedCard(c);}}/>
+            ) : <>
             <div className="ri-cards-toolbar">
               <div className="ri-filterbar">
                 <div className="ri-card-toolbar-search-row">
@@ -439,15 +424,6 @@ export default function Home() {
               <CardSortControls sort={cardsSort} mode={cardsSortMode} status={mechanicsStatus}
                 onSortChange={setCardsSort} onModeChange={setCardsSortMode}/>
             </div>
-            {activeCard&&<CollectionCardDetails key={activeCard.id+"-"+selectedCardForm} card={activeCard} initialForm={selectedCardForm} cap={player.cap}
-              mechanics={mechanics} mechanicsLoading={mechanicsStatus==="loading"}
-              onClose={()=>setSelectedCard(null)}
-              deckAction={activeCard.owned&&!activeCard.tower ? {
-                disabled: deck.some(c=>c.id===activeCard.id)||(deck.length===8&&replaceId===null),
-                label: deck.some(c=>c.id===activeCard.id)?"Already in deck":
-                  deck.length===8?(replaceId!==null?"Replace selected card":"Choose a slot to replace in Decks"):"Add to deck",
-                run: ()=>{replaceDeckCard(activeCard);setSelectedCard(null);chooseTab("Decks");},
-              } : undefined}/>}
             {!visible.length&&((cardsFilter==="Heroes"||cardsFilter==="Evolutions")&&cardsOwnership==="Owned"&&!cardsQuery.trim()
               ? <SpecialFormEmptyState type={cardsFilter} status={cardsFormStatus}
                   onShowAll={()=>{setCardsOwnership("Owned");setCardsFormStatus("All");setSelectedCard(null);}}/>
@@ -457,6 +433,7 @@ export default function Home() {
                 aria-haspopup="dialog" onClick={()=>{setSelectedCardForm(cardsFilter==="Evolutions"?"evolution":cardsFilter==="Heroes"?"hero":"base");setSelectedCard(c);}}>
                 <CardArt card={c} form={cardsFilter==="Evolutions"?"evolution":cardsFilter==="Heroes"?"hero":"base"}/>
                 <strong>{c.name}</strong><small><CollectionCardCaption card={c} form={cardsFilter==="Evolutions"?"evolution":cardsFilter==="Heroes"?"hero":"base"}/></small></button>)}</div>
+            </>}
           </div>}
           {tab==="Decks"&&<div className="ri-stack">
             <section className="ri-panel"><div className="ri-section-title"><div><h2>Selected deck</h2>
@@ -546,6 +523,15 @@ export default function Home() {
           {tab==="Battles"&&<div className="ri-stack">
             <div className="ri-stat-grid ri-stat-grid-small"><Stat label="Wins" value={battleSummary?.wins??0}/><Stat label="Losses" value={battleSummary?.losses??0}/>
               <Stat label="Observed matches" value={localBattles.length}/></div>
+            {battleCounters.length>0&&<section className="ri-panel ri-revamp-encounters">
+              <div className="ri-revamp-encounters-head">
+                <strong>Most faced opponent cards</strong>
+                <button type="button" className="ri-text-button" onClick={()=>chooseTab("Meta")}>Full Meta view <ChevronRight size={14}/></button>
+              </div>
+              <div className="ri-revamp-counter-chips">
+                {battleCounters.map(([name,count])=><span className="ri-status" key={name}>{name} · {count}</span>)}
+              </div>
+            </section>}
             <div className="ri-chip-row">{["All","Wins","Losses"].map(x=>
               <button key={x} className={"ri-chip "+(battleFilter===x?"is-active":"")} aria-pressed={battleFilter===x} onClick={()=>{setBattleFilter(x);setBattleLimit(20);}}>{x}</button>)}</div>
             <div className="ri-battles">{recent.map(b=>{
@@ -617,10 +603,14 @@ export default function Home() {
             {!recent.length&&<div className="ri-empty">No battles match this filter or the game API has not returned them.</div>}
             {matches.length>recent.length&&<button className="ri-button-secondary" onClick={()=>setBattleLimit(n=>n+20)}>Show more matches ({recent.length} of {matches.length})</button>}
           </div>}
+          {tab==="Clan"&&<ClanPanel clanTag={clanTag} onInspectPlayer={inspectPlayerTag}/>}
         </>}
       </>}
       <footer className="ri-footer"><span>Unofficial fan project · Not endorsed by Supercell</span>
-        <a href="https://developer.clashroyale.com/#/documentation" target="_blank" rel="noreferrer">Supercell API</a></footer>
+        <div className="ri-footer-links">
+          <button type="button" className="ri-text-button" onClick={()=>chooseTab("Explore")}>API Explorer</button>
+          <a href="https://developer.clashroyale.com/#/documentation" target="_blank" rel="noreferrer">Supercell API</a>
+        </div></footer>
     </main>
     <nav className="ri-mobile-nav" aria-label="Mobile navigation">{NAV.map(({name,Icon})=>
       <button key={name} aria-current={tab===name?"page":undefined} className={tab===name?"is-active":""}

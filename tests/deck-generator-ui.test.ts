@@ -1,6 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { SelfMadeDeckPanel } from "../src/components/SelfMadeDeckPanel";
+import { defaults } from "../src/lib/engine";
+import { rolesFor, type Card } from "../src/lib/model";
+import { generateSelfMadeDecks } from "../src/lib/selfMadeDeckLab";
 
 test("Deck generator places icon-led Playstyle and Max elixir controls at the lower right",()=>{
   const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
@@ -53,7 +59,7 @@ test("Deck Laboratory removes Brutal Mode and parses live global deck events",()
   const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
   const css=readFileSync(new URL("../src/app/deck-generator.css",import.meta.url),"utf8");
   assert.doesNotMatch(lab,/Brutal Mode|generateBrutalDecks|BrutalDeckPanel|100% WIN/);
-  assert.match(lab,/useState<"global"\|"strategy"\|"playbook"\|"collection">\("global"\)/);
+  assert.match(lab,/useState<"global"\|"strategy"\|"playbook"\|"collection"\|"matchup">\("global"\)/);
   assert.match(lab,/Global Deck Finder/);
   assert.match(lab,/<span>Playstyle<\/span><select value=\{focus\}/);
   assert.match(lab,/buffer\.split\("\\n"\)/);
@@ -122,4 +128,35 @@ test("Advanced Workspace and every optimizer use shared special-slot assignments
   assert.ok(slots.includes('position: 3'));
   assert.ok(brutalPanel.includes("card.specialSlot"));
   assert.ok(lab.includes('card.specialSlot?" · "+card.specialSlot+" slot · "+'));
+});
+
+test("SelfMadeDeckPanel labels Archer Queen Evolution slot exceptions accurately",()=>{
+  const make=(id:number,name:string,opts:Partial<Card>={}):Card=>({
+    id,name,rarity:"common",level:14,elixir:4,owned:true,tower:false,
+    evo:false,hero:false,active:"base",roles:rolesFor(name),...opts,
+  });
+  const collection:Card[]=[
+    make(1,"Hog Rider"),
+    make(2,"Archer Queen",{rarity:"champion",elixir:5,evo:true}),
+    make(3,"Baby Dragon"),
+    make(4,"Mini P.E.K.K.A"),
+    make(5,"Valkyrie"),
+    make(6,"Knight",{elixir:3}),
+    make(7,"Arrows",{elixir:3}),
+    make(8,"Fireball"),
+  ];
+  const result=generateSelfMadeDecks(collection,defaults,null,"balanced");
+  assert.ok(result.candidates.length>0);
+  const html=renderToStaticMarkup(createElement(SelfMadeDeckPanel,{
+    result,
+    selected:[],
+    focus:"balanced",
+    mechanics:null,
+    onChoose:()=>{},
+  }));
+  const tiles=[...html.matchAll(/<div class="self-lab-card-tile"><small>(.*?)<\/small>/g)].map(m=>m[1]);
+  assert.equal(tiles.length,8);
+  assert.notEqual(tiles[0],"Evolution slot");
+  assert.equal(tiles[1],"Wild slot");
+  assert.equal(tiles[2],"Evolved Champion slot");
 });

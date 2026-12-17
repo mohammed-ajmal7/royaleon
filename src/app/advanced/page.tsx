@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import LegacyWorkspace from "../../components/LegacyWorkspace";
+import { AdvancedRedirect } from "../../components/AdvancedRedirect";
 
 export const metadata: Metadata = {
-  title: "Advanced Tools",
-  description: "Royaleon advanced Clash Royale deck lab, global-ranked analysis, and card comparisons.",
+  title: "Royaleon — Unified Workspace",
+  description: "All unique Royaleon tools are unified in the main workspace.",
 };
 
 export default function AdvancedPage() {
-  return <LegacyWorkspace />;
+  return <AdvancedRedirect />;
 }

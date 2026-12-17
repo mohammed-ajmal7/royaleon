@@ -1,0 +1,187 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { ChevronRight, ExternalLink } from "lucide-react";
+import { API_RESOURCES, type ResourceParam } from "../lib/apiResources";
+import { ApiResponseView } from "./ApiResponseView";
+
+const asObject = (v: unknown): Record<string, unknown> =>
+  v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+
+/** Secondary Supercell API Explorer accessible from the footer. */
+export function ApiExplorer({ playerTag, clanTag }: { playerTag: string; clanTag: string }) {
+  const [group, setGroup] = useState("Player");
+  const available = API_RESOURCES.filter((x) => x.group === group);
+  const [resource, setResource] = useState("player");
+  const [values, setValues] = useState<Record<ResourceParam, string>>({
+    tag: playerTag,
+    name: "",
+    location: "global",
+    season: "",
+    leaderboard: "",
+  });
+  const [result, setResult] = useState<{ data: unknown; fetchedAt: string } | null>(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [pageSize, setPageSize] = useState("25");
+  const [cursor, setCursor] = useState("");
+
+  useEffect(() => {
+    if (playerTag) setValues((v) => ({ ...v, tag: playerTag }));
+  }, [playerTag]);
+
+  const selected = API_RESOURCES.find((x) => x.id === resource) ?? API_RESOURCES[0];
+  const update = (k: ResourceParam, v: string) => {
+    setValues((old) => ({ ...old, [k]: v }));
+    setResult(null);
+    setCursor("");
+  };
+  const choose = (id: string) => {
+    setResource(id);
+    setResult(null);
+    setError("");
+    setCursor("");
+    if (["clan", "members", "race", "race-log"].includes(id) && clanTag)
+      setValues((old) => ({ ...old, tag: clanTag.replace(/^#/, "") }));
+    else if (["player", "battles", "chests"].includes(id) && playerTag)
+      setValues((old) => ({ ...old, tag: playerTag.replace(/^#/, "") }));
+  };
+
+  async function load(after = "") {
+    setBusy(true);
+    setError("");
+    setResult(null);
+    try {
+      const q = new URLSearchParams({ resource, limit: pageSize });
+      for (const field of selected.needs) q.set(field, values[field]);
+      if (after) q.set("after", after);
+      const response = await fetch("/api/resources?" + q.toString());
+      const json = await response.json();
+      if (!response.ok) throw new Error(json.error ?? "The API request failed.");
+      setResult(json);
+      setCursor(after);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const data = asObject(result?.data);
+  const cursors = asObject(asObject(data.paging).cursors);
+  return (
+    <div className="ri-stack">
+      <div className="ri-section-title ri-explore-heading">
+        <h1>Explore</h1>
+        <a className="ri-text-link" href="https://developer.clashroyale.com/#/documentation" target="_blank" rel="noreferrer">
+          API docs <ExternalLink size={14} />
+        </a>
+      </div>
+      <div className="ri-panel">
+        <div className="ri-chip-row">
+          {(["Player", "Clan", "Tournament", "Rankings", "Game"] as const).map((x) => (
+            <button
+              type="button"
+              key={x}
+              className={"ri-chip " + (group === x ? "is-active" : "")}
+              aria-pressed={group === x}
+              disabled={busy}
+              onClick={() => {
+                setGroup(x);
+                const first = API_RESOURCES.find((y) => y.group === x)!;
+                choose(first.id);
+              }}
+            >
+              {x}
+            </button>
+          ))}
+        </div>
+        <label className="ri-label" htmlFor="ri-resource">Resource</label>
+        <select id="ri-resource" disabled={busy} value={resource} onChange={(e) => choose(e.target.value)}>
+          {available.map((x) => (
+            <option value={x.id} key={x.id}>{x.title}</option>
+          ))}
+        </select>
+        <form
+          className="ri-explorer-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void load();
+          }}
+        >
+          {selected.needs.map((field) => (
+            <label key={field} className="ri-field">
+              <span>
+                {field === "tag"
+                  ? "Player, clan or tournament tag"
+                  : field === "name"
+                    ? "Search name"
+                    : field === "location"
+                      ? "Location ID"
+                      : field === "season"
+                        ? "Season (YYYY-MM)"
+                        : "Leaderboard ID"}
+              </span>
+              <input
+                required
+                disabled={busy}
+                value={values[field]}
+                onChange={(e) => update(field, e.target.value)}
+                placeholder={
+                  field === "tag"
+                    ? "#VUYRP9GQL"
+                    : field === "name"
+                      ? "Search name"
+                      : field === "location"
+                        ? "global"
+                        : field === "season"
+                          ? "YYYY-MM"
+                          : "ID"
+                }
+              />
+            </label>
+          ))}
+          {selected.list && (
+            <label className="ri-field ri-field-small">
+              <span>Results per page</span>
+              <select disabled={busy} value={pageSize} onChange={(e) => setPageSize(e.target.value)}>
+                {[10, 25, 50, 100].map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button className="ri-button" type="submit" disabled={busy}>
+            {busy ? "Loading…" : "Fetch data"}
+          </button>
+        </form>
+      </div>
+      {error && <div className="ri-alert" role="alert">{error}</div>}
+      {result && (
+        <section className="ri-panel">
+          <div className="ri-row ri-space">
+            <div>
+              <h3>{selected.title}</h3>
+              <p className="ri-muted ri-tiny">{new Date(result.fetchedAt).toLocaleString()}</p>
+            </div>
+          </div>
+          <ApiResponseView value={result.data}/>
+          {selected.list && (typeof cursors.after === "string" || cursor) && (
+            <div className="ri-row ri-pagination">
+              {cursor && (
+                <button className="ri-button-secondary" onClick={() => void load()}>
+                  First page
+                </button>
+              )}
+              {typeof cursors.after === "string" && (
+                <button className="ri-button-secondary" onClick={() => void load(cursors.after as string)}>
+                  Next page <ChevronRight size={15} />
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

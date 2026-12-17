@@ -9,9 +9,9 @@ test("Profile uses compact top-right stat pills with clear visual hierarchy",()=
   const css=readFileSync(new URL("../src/app/player-profile.css",import.meta.url),"utf8");
 
   assert.ok(layout.includes('import "./overview-dashboard.css"'));
-  assert.match(page,/type Tab = "Profile" \| "Cards" \| "Decks" \| "Battles" \| "Explore"/);
+  assert.match(page,/type Tab = "Profile" \| "Cards" \| "Decks" \| "Battles" \| "Clan" \| "Meta" \| "Explore"/);
   assert.match(page,/\{name:"Profile",Icon:Trophy\}/);
-  assert.match(page,/tab==="Profile"\?"Profile"/);
+  assert.match(page,/<h1>\{tab\}<\/h1>/);
   assert.doesNotMatch(page,/\{name:"Overview",Icon:Trophy\}/);
   assert.match(page,/import \{ PlayerProfileHeader \} from "\.\.\/components\/PlayerProfileHeader"/);
   assert.match(page,/<PlayerProfileHeader player=\{player\} metrics=\{\{/);

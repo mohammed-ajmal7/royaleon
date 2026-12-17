@@ -10,6 +10,8 @@ import "./advanced/legacy.css";
 import "./advanced/workspace.css";
 import "../components/collection-card-details.css";
 import "../components/elixir-icon.css";
+import "./revamp.css";
+import "./profile-quick-actions.css";
 import "./theme.css";
 import { ThemeProvider } from "../components/ThemeProvider";
 import type { Metadata, Viewport } from "next";
