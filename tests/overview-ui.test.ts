@@ -37,8 +37,8 @@ test("Profile uses compact top-right stat pills with clear visual hierarchy",()=
   assert.match(page,/\{currentWinCondition\}/);
   assert.match(page,/Edit deck/);
   assert.match(page,/<MiniDeck cards=\{player\.deck\}/);
-  assert.match(page,/c\.evo===true\?" · Evo":""/);
-  assert.match(page,/c\.hero===true\?" · Hero":""/);
+  assert.match(page,/c\.evo===true\?" · Evo unlocked"/);
+  assert.match(page,/c\.hero===true\?" · Hero unlocked"/);
 
   assert.match(css,/\.ri-profile-stats[\s\S]*justify-content: flex-end/);
   assert.match(css,/\.ri-profile-stat\s*\{[\s\S]*border-radius: 999px/);

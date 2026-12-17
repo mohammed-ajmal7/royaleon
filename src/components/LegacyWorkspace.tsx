@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import { ElixirIcon } from "./ElixirIcon";
 import { Card, Snapshot, Battle, roleGroups } from "../lib/model";
+import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
 import { demo } from "../lib/demo";
 import {
   emptyHistory,
@@ -61,6 +62,8 @@ import { buildDeckPlaybook } from "../lib/deckPlaybook";
 import { DeckPlaybookPanel } from "../components/DeckPlaybookPanel";
 import { generateSelfMadeDecks, type SelfMadeResult } from "../lib/selfMadeDeckLab";
 import { SelfMadeDeckPanel } from "../components/SelfMadeDeckPanel";
+import { generateBrutalDecks, type BrutalResult } from "../lib/brutalDeckLab";
+import { BrutalDeckPanel } from "../components/BrutalDeckPanel";
 import { recommendFromTop100, type LiveCandidate } from "../lib/liveDeckLab";
 import type { GlobalRankedLimit, LabEvent, LabProgress, LiveMeta } from "../lib/liveMeta";
 import { LiveMetaPanel, LiveCandidateEvidence } from "../components/LiveMetaPanel";
@@ -193,8 +196,9 @@ function Tile({
       <strong>{c.name}</strong>
       <small>
         {c.owned ? "LEVEL " + (c.level ?? "?") : "NOT OWNED"}
-        {c.evo ? " ◆" : ""}
-        {c.hero ? " ✦" : ""}
+        {c.specialSlot ? " · "+c.specialSlot.toUpperCase()+" SLOT · "+(c.active==="evolution"?"EVOLUTION":c.active==="hero"?"HERO":c.active==="champion"?"CHAMPION":"BASE") : ""}
+        {!c.specialSlot&&c.evo ? " · EVO UNLOCKED" : ""}
+        {!c.specialSlot&&c.hero ? " · HERO UNLOCKED" : ""}
       </small>
     </button>
   );
@@ -258,8 +262,8 @@ function name(cs: Card[]) {
 export default function App() {
   const [page, setPage] = useState("Overview"),
     [mobile, setMobile] = useState(false),
-    [s, setS] = useState<Snapshot>(demo),
-    [deck, setDeck] = useState<Card[]>(() => demo().deck),
+    [s, setSnapshotState] = useState<Snapshot>(() => { const initial=demo(); return {...initial,deck:applySpecialSlotAssignments(initial.deck)}; }),
+    [deck, setDeckState] = useState<Card[]>(() => applySpecialSlotAssignments(demo().deck)),
     [tagInput, setTag] = useState(""),
     [search, setSearch] = useState(""),
     [filter, setFilter] = useState("All cards"),
@@ -268,6 +272,7 @@ export default function App() {
     [q, setQ] = useState<Constraints>(defaults),
     [candidates, setCandidates] = useState<LiveCandidate[]>([]),
     [selfMade, setSelfMade] = useState<SelfMadeResult | null>(null),
+    [brutalResult, setBrutalResult] = useState<BrutalResult | null>(null),
     [deckOrigin, setDeckOrigin] = useState<"global" | "self" | "manual">("manual"),
     [globalTopLimit, setGlobalTopLimit] = useState<GlobalRankedLimit>(100),
     [focus, setFocus] = useState<StrategyFocus>("balanced"),
@@ -305,6 +310,9 @@ export default function App() {
     [question, setQuestion] = useState(""),
     [answers, setAnswers] = useState<{ q: string; a: string }[]>([]),
     [confirmDelete, setConfirmDelete] = useState(false);
+  // Shared slot engine is the single entry point for every Legacy workspace deck action.
+  function setS(snapshot:Snapshot) { setSnapshotState({...snapshot,deck:applySpecialSlotAssignments(snapshot.deck)}); }
+  function setDeck(cards:Card[]) { setDeckState(applySpecialSlotAssignments(cards)); }
   const [liveMeta,setLiveMeta]=useState<LiveMeta|null>(null);
   const [labProgress,setLabProgress]=useState<LabProgress|null>(null);
   const [labError,setLabError]=useState("");
@@ -322,7 +330,7 @@ export default function App() {
     cancelLab();
     return ()=>{labRun.current++;labAbort.current?.abort();};
   },[s.tag,q,focus,globalTopLimit]);
-  useEffect(() => { setSelfMade(null); setDeckOrigin("manual"); },[s.tag,q,focus,mechanics]);
+  useEffect(() => { setSelfMade(null); setBrutalResult(null); setDeckOrigin("manual"); },[s.tag,q,focus,mechanics]);
   useEffect(() => {
     const change = () => {
       try {
@@ -703,7 +711,13 @@ export default function App() {
       setDeck(deck.filter((x) => x.id !== c.id));
     else if (deck.length >= 8)
       setToast("Remove a card first. A deck has eight slots.");
-    else if (c.owned && !c.tower) setDeck([...deck, { ...c, active: "base" }]);
+    else if (c.owned && !c.tower) {
+      if(c.rarity.toLowerCase()==="champion"&&deck.filter(x=>x.rarity.toLowerCase()==="champion").length>=2){
+        setToast("A deck can contain at most two Champions: Hero and Wild slot capacity.");
+        return;
+      }
+      setDeck([...deck, { ...c, active: "base" }]);
+    }
   }
   async function copy() {
     try {
@@ -1816,7 +1830,25 @@ export default function App() {
                 {s.mode==="demo"&&<p className="micro">
                   Load your player tag to generate from your actual owned collection.
                 </p>}
-                <SelfMadeDeckPanel result={selfMade} selected={deck}
+                <div className="actions brutal-mode-action">
+                  <button className="btn smart-find" type="button"
+                    disabled={s.mode!=="live" || loading || busy || s.cards.length<8}
+                    onClick={()=>{
+                      const result=generateBrutalDecks(s.cards,q,mechanics,s.battles);
+                      setBrutalResult(result);
+                      if(result.candidates.length){
+                        setDeck(result.candidates[0].cards);
+                        setDeckOrigin("self");
+                      }
+                    }}>
+                    <Trophy size={17}/> 100% WIN — Brutal Mode
+                  </button>
+                </div>
+                <p className="micro">Maximum-power search across your owned collection. This mode does not force the normal eight-role blueprint; it ranks complete combinations by measured card power, synergy, offense and defense. “100% WIN” is a mode name, not a guaranteed win rate.</p>
+                <BrutalDeckPanel result={brutalResult} selected={deck}
+                  mechanics={mechanics}
+                  onChoose={cards=>{setDeck(cards);setDeckOrigin("self");}}/>
+                                <SelfMadeDeckPanel result={selfMade} selected={deck}
                   focus={focus} mechanics={mechanics}
                   onChoose={cards=>{setDeck(cards);setDeckOrigin("self");}}/>
               </Panel>

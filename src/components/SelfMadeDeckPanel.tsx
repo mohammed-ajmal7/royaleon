@@ -45,40 +45,36 @@ function Candidate({ item, index, selected, focus, mechanics, onChoose }: {
         </div>
       </header>
       <div className="self-lab-card-row">
-        {item.slots.map(slot => (
-          <div className="self-lab-card-tile" key={slot.id}>
-            <small>{slot.label}</small>
-            {slot.chosen.card.image && <img src={slot.chosen.card.image}
-              alt="" loading="lazy"/>}
-            <strong>{slot.chosen.card.name}</strong>
-            <span className="self-lab-card-cost">Lv {slot.chosen.card.level ?? "?"} · <ElixirIcon cost={slot.chosen.card.elixir} size={17} decorative/> elixir</span>
-            {slot.chosen.card.evo === true &&
-              <em>Evolution unlocked</em>}
-            {slot.chosen.card.rarity.toLowerCase() === "champion" &&
+        {item.cards.map((card, position) => {
+          const role=item.slots.find(slot=>slot.chosen.card.id===card.id)?.label
+            ??card.roles[0]??"Flexible role";
+          const formLabel=card.active==="evolution"?"Evolution":
+            card.active==="hero"?"Hero":
+            card.active==="champion"?"Champion":null;
+          return <div className="self-lab-card-tile" key={card.id}>
+            <small>{card.specialSlot?card.specialSlot+" slot":position<3?["Evolution slot","Hero slot","Wild slot"][position]:role}</small>
+            {card.image && <img src={card.image} alt="" loading="lazy"/>}
+            <strong>{card.name}</strong>
+            <span className="self-lab-card-cost">Lv {card.level ?? "?"} · <ElixirIcon cost={card.elixir} size={17} decorative/> elixir</span>
+            {card.specialSlot && formLabel &&
+              <em>{card.specialSlot} slot · {formLabel}</em>}
+            {!card.specialSlot && card.evo === true &&
+              <em>Evolution unlocked · base form</em>}
+            {!card.specialSlot && card.hero === true &&
+              <em>Hero unlocked · base form</em>}
+            {card.rarity.toLowerCase() === "champion" &&
               <em>Champion owned</em>}
-          </div>
-        ))}
+          </div>;
+        })}
       </div>
       <div className="self-lab-factors">
         <span>Measured role strength <b>{item.averageRolePower.toFixed(1)}</b></span>
+        <span>Deck synergy <b>{item.synergyScore.toFixed(1)}</b></span>
         <span>Composition <b>{item.evaluation.score}</b></span>
         <span>Threat coverage <b>{item.strategy.score}</b></span>
         <span>Available Evolutions <b>{item.ownedEvolutionCount}</b></span>
       </div>
-      {item.specialSlots.length > 0 && (
-        <div className="self-lab-special-slots" aria-label="Recommended special-card slots">
-          {item.specialSlots.map(s => (
-            <span key={s.slot}>
-              <strong>{s.slot}</strong> · {s.card}
-              <small> ({s.form})</small>
-            </span>
-          ))}
-          <p className="self-lab-note">
-            Suggested eligible slots only, not proof that the form is currently
-            equipped. Abilities and evolved DPS are not invented.
-          </p>
-        </div>
-      )}
+      <p className="self-lab-note">Special forms are assigned to the legal Evolution, Hero and Wild slots on each card above. Abilities and evolved DPS are not invented.</p>
       <details className="self-lab-details">
         <summary>Compare all eight picks against your owned cards</summary>
         <p className="self-lab-note">
@@ -184,7 +180,7 @@ export function SelfMadeDeckPanel({
       <p className="self-lab-note">
         {result.eligibleCardCount} distinct owned cards inspected ·
         {" "}{result.candidates.length} full eight-role team(s) shortlisted.
-        {" "}No global-player ranking was used.
+        {" "}No global-player ranking was used. Top five results are ranked using role power, whole-deck synergy, your selected playstyle and matchup coverage.
         {result.source ? " Combat fields: " + result.source + "." :
           " No external combat dataset was available; missing stats were not guessed."}
       </p>

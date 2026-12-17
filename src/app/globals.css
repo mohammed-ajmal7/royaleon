@@ -380,3 +380,5 @@ html:has(.ri-card-dialog[open]) { overflow: hidden; }
  .ri-battle-player .ri-deck-tile strong{font-size:9px}
  .ri-battle-player-heading{align-items:flex-start;flex-direction:column;gap:2px}
 }
+
+

@@ -17,6 +17,10 @@ export type Card = {
   evo: boolean | null;
   hero: boolean | null;
   active: string;
+  /** Currently assigned special deck slot; unlock flags remain in evo/hero. */
+  specialSlot?: "Evolution" | "Hero" | "Wild" | "Evolved Champion";
+  /** One-based physical deck position occupied by the assigned special form. */
+  specialSlotPosition?: 1 | 2 | 3;
   tower: boolean;
   roles: string[];
 };

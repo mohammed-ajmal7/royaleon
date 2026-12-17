@@ -1,10 +1,9 @@
 "use client";
-
+import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
 import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Check, ChevronRight, Crown, ExternalLink, FlaskConical, Flame, Frown, History, Layers3, Medal, Percent, Repeat2, Search, Smile, Swords, Trophy, X } from "lucide-react";
 import { type Card, type Snapshot } from "../lib/model";
-import { defaults, deckLink, evaluate } from "../lib/engine";
-import { stats } from "../lib/engine";
+import { defaults, deckLink, evaluate, stats } from "../lib/engine";
 import { type MechanicsCatalog } from "../lib/mechanics";
 import { generateSelfMadeDecks, type SelfMadeResult } from "../lib/selfMadeDeckLab";
 import { assessStrategy, focusChoices, type StrategyFocus } from "../lib/deckStrategy";
@@ -21,7 +20,8 @@ import { ElixirIcon } from "../components/ElixirIcon";
 import { formatBattleDate, formatBattleMode } from "../lib/battlePresentation";
 import { CardFormIcon } from "../components/CardFormIcon";
 import { getCardFormBadges } from "../lib/cardFormBadges";
-
+import { DeckLaboratory } from "../components/DeckLaboratory";
+import { DeckGeneratorPreferences } from "../components/DeckGeneratorPreferences";
 type Tab = "Profile" | "Cards" | "Decks" | "Battles" | "Explore";
 const NAV: {name:Tab;Icon:typeof Trophy}[] = [
   {name:"Profile",Icon:Trophy},
@@ -36,7 +36,6 @@ const asObject=(v:unknown):Record<string,unknown> =>
   v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
 const digits=(v:number|null|undefined)=>v==null?"—":Number.isInteger(v)?fmt(v):v.toFixed(1);
 type CardPreviewForm = "base" | "evolution" | "hero";
-
 function CardFormBadges({card}:{card:Card}){
   const badges=getCardFormBadges(card);
   if(!badges.length)return null;
@@ -53,7 +52,6 @@ function CardFormBadges({card}:{card:Card}){
     )}
   </span>;
 }
-
 function CardArt({card,size="normal",form="base"}:{card:Card;size?:"normal"|"small";form?:CardPreviewForm}){
   const image = form === "evolution" ? card.evolutionImage ?? card.image :
     form === "hero" ? card.heroImage ?? card.image : card.image;
@@ -63,7 +61,6 @@ function CardArt({card,size="normal",form="base"}:{card:Card;size?:"normal"|"sma
     <CardFormBadges card={card}/>
   </div>;
 }
-
 function CollectionCardCaption({card,form}:{card:Card;form:CardPreviewForm}){
   if(form==="base")return <>{card.owned?"Lv "+(card.level??"?"):"Locked"}{card.evo===true?" · Evo":""}{card.hero===true?" · Hero":""}</>;
   const isEvolution=form==="evolution";
@@ -72,7 +69,6 @@ function CollectionCardCaption({card,form}:{card:Card;form:CardPreviewForm}){
   const status=unlocked===true?"Unlocked":unlocked===false&&card.owned?"Locked":!card.owned?"Card locked":"Status unknown";
   return <>{card.owned?"Lv "+(card.level??"?"):"Locked"} · {label} · {status}</>;
 }
-
 function SpecialFormEmptyState({
   type,status,onShowAll,
 }:{
@@ -143,7 +139,7 @@ function MiniDeck({cards,select,active}:{cards:Card[];select?:(card:Card)=>void;
   return <div className="ri-deck-grid">{cards.map(c=>
     <button type="button" key={c.id} className={"ri-deck-tile "+(active===c.id?"is-selected":"")}
       onClick={()=>select?.(c)} disabled={!select} aria-pressed={select&&active!==undefined?active===c.id:undefined} aria-label={c.name+", level "+(c.level??"unknown")}>
-      <CardArt card={c}/><strong>{c.name}</strong><small>Lv {c.level??"?"}{c.evo===true?" · Evo":""}{c.hero===true?" · Hero":""}</small>
+      <CardArt card={c}/><strong>{c.name}</strong><small>Lv {c.level??"?"}{c.specialSlot?" · "+c.specialSlot+" slot · "+(c.active==="evolution"?"Evolution":c.active==="hero"?"Hero":c.active==="champion"?"Champion":"Base"):c.evo===true?" · Evo unlocked":c.hero===true?" · Hero unlocked":""}</small>
     </button>)}</div>;
 }
 function ApiExplorer({playerTag,clanTag}:{playerTag:string;clanTag:string}){
@@ -216,15 +212,14 @@ function ApiExplorer({playerTag,clanTag}:{playerTag:string;clanTag:string}){
           {typeof cursors.after==="string"&&<button className="ri-button-secondary" onClick={()=>void load(cursors.after as string)}>Next page <ChevronRight size={15}/></button>}
         </div>}
     </section>}
-
   </div>;
 }
-
 export default function Home() {
   const [tab,setTab]=useState<Tab>("Profile");
   const [tagInput,setTagInput]=useState("");
   const [player,setPlayer]=useState<Snapshot|null>(null);
-  const [deck,setDeck]=useState<Card[]>([]);
+  const [deck,setDeckState]=useState<Card[]>([]);
+  const setDeck=(cards:Card[])=>setDeckState(applySpecialSlotAssignments(cards));
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(false);
   const [mechanics,setMechanics]=useState<MechanicsCatalog|null>(null);
@@ -232,6 +227,9 @@ export default function Home() {
   const [self,setSelf]=useState<SelfMadeResult|null>(null);
   const [focus,setFocus]=useState<StrategyFocus>("balanced");
   const [maxElixir,setMaxElixir]=useState(5);
+  const [minDeckLevel,setMinDeckLevel]=useState(1);
+  const [includeCardIds,setIncludeCardIds]=useState<number[]>([]);
+  const [excludeCardIds,setExcludeCardIds]=useState<number[]>([]);
   const [cardsQuery,setCardsQuery]=useState("");
   const [cardsOwnership,setCardsOwnership]=useState<CardOwnership>("Owned");
   const [cardsFilter,setCardsFilter]=useState<CardTypeFilter>("");
@@ -253,7 +251,7 @@ export default function Home() {
       if(!r.ok)throw new Error(payload.error??"Unable to load the player.");
       const snap=payload as Snapshot;
       if(snap.mode!=="live")throw new Error("The official player profile is unavailable.");
-      setPlayer(snap);setDeck(snap.deck);setSelf(null);setSelectedCard(null);setReplaceId(null);
+      const equippedSnapshot={...snap,deck:applySpecialSlotAssignments(snap.deck)};setPlayer(equippedSnapshot);setDeck(equippedSnapshot.deck);setSelf(null);setSelectedCard(null);setReplaceId(null);setIncludeCardIds([]);setExcludeCardIds([]);setMinDeckLevel(1);
       setTagInput(snap.tag.replace(/^#/,""));
       setBattleLimit(20);
       try{
@@ -285,8 +283,6 @@ export default function Home() {
     }catch{}
     return ()=>window.removeEventListener("hashchange",syncTab);
   },[]);
-  // Optional community mechanics are only loaded if the user opens cards
-  // or deck analysis; the profile view never downloads the large catalog.
   useEffect(()=>{
     if((tab!=="Cards"&&tab!=="Decks")||mechanicsStatus!=="idle")return;
     setMechanicsStatus("loading");
@@ -327,6 +323,11 @@ export default function Home() {
     if(deck.length===8&&replaceId===null)return;
     const next=deck.length<8?[...deck,card]:
       deck.map(c=>c.id===replaceId?card:c);
+    if(next.filter(c=>c.rarity.toLowerCase()==="champion").length>2){
+      setError("A deck can contain at most two Champions because only the Hero and Wild slots can equip them.");
+      return;
+    }
+    setError("");
     setDeck(next);setSelf(null);setReplaceId(null);
   }
   const currentDeck=tab==="Profile"&&player?evaluate(player.deck,{...defaults,cap:player.cap}):null;
@@ -405,7 +406,6 @@ export default function Home() {
                   </label>
                   <div className="ri-filter-count" aria-live="polite"><strong>{visible.length}</strong><span>cards</span></div>
                 </div>
-
                 <div className="ri-card-filter-groups">
                   <div className="ri-filter-group">
                     <span className="ri-filter-group-label">Collection</span>
@@ -415,7 +415,6 @@ export default function Home() {
                         onClick={()=>{setCardsOwnership(ownership);setCardsFormStatus("All");setSelectedCard(null);}}>{ownership}</button>)}
                     </div>
                   </div>
-
                   <div className="ri-filter-group">
                     <span className="ri-filter-group-label">Card type</span>
                     <div className="ri-ownership-toggle ri-card-type-toggle" role="group" aria-label="Card type">
@@ -427,7 +426,6 @@ export default function Home() {
                       </button>)}
                     </div>
                   </div>
-
                   {cardsFilter&&cardsOwnership==="Owned"&&<div className="ri-filter-group ri-form-status-group">
                     <span className="ri-filter-group-label">{cardsFilter==="Evolutions"?"Evolution":"Hero"} status</span>
                     <div className="ri-ownership-toggle ri-form-status-toggle" role="group" aria-label={cardsFilter+" unlock status"}>
@@ -481,14 +479,16 @@ export default function Home() {
                     <path d="M9 15.2c.2 1.6 1.2 2.5 2.8 2.8" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round"/>
                   </svg>
                   <span>Average elixir</span><strong>{current?.avg?.toFixed(2)??"—"}</strong>
+                  {current?.avg!=null&&<small className={`ri-deck-summary-rating ${current.avg<=3.3?"is-excellent":current.avg<=4?"is-good":"is-slow"}`}>{current.avg<=3.3?"Excellent":current.avg<=4?"Good":"Slow"}</small>}
                 </div>
                 <div className="ri-deck-summary-item">
                   <Repeat2 size={17} strokeWidth={2.2} aria-hidden="true"/>
                   <span>4-card cycle</span><strong>{current?.cycle??"—"}</strong>
+                  {current?.cycle!=null&&<small className={`ri-deck-summary-rating ${current.cycle<=10?"is-excellent":current.cycle<=12?"is-good":"is-slow"}`}>{current.cycle<=10?"Excellent":current.cycle<=12?"Good":"Slow"}</small>}
                 </div>
               </div>
             </section>
-            <section className="ri-panel"><div className="ri-section-title"><h2>Deck generator</h2></div>
+            <DeckLaboratory player={player} deck={deck} onChoose={cards=>{setDeck(cards);setSelf(null);setSelectedCard(null);}} mechanics={mechanics} battles={localBattles} collectionBuilder={<section className="ri-panel"><div className="ri-section-title"><div><h2>Collection deck builder</h2><p>Build a role-balanced deck from your owned cards and current levels.</p></div></div>
               <div className="ri-generator-form">
                 <p className="ri-generator-hint">Scores every eligible card you own, then ranks complete decks for the selected archetype.</p>
                 <div className="ri-generator-controls">
@@ -500,12 +500,25 @@ export default function Home() {
                     <select value={maxElixir} onChange={e=>{setMaxElixir(Number(e.target.value));setSelf(null);}}>
                       {[3,3.5,4,4.5,5,5.5,6,7].map(n=><option key={n} value={n}>{n}</option>)}</select>
                   </label>
+                  <label className="ri-field ri-field-small ri-generator-control"><span>Minimum card level</span>
+                    <select value={minDeckLevel} onChange={e=>{setMinDeckLevel(Number(e.target.value));setSelf(null);}}>
+                      {Array.from({length:16},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}</option>)}</select>
+                  </label>
                   <button type="button" className="ri-button ri-generator-submit" disabled={mechanicsStatus==="loading"||mechanicsStatus==="idle"} onClick={()=>{
-                    const res=generateSelfMadeDecks(player.cards,{...defaults,maxElixir,cap:player.cap},mechanics,focus,localBattles);
+                    const res=generateSelfMadeDecks(player.cards,{...defaults,maxElixir,minLevel:minDeckLevel,include:includeCardIds,exclude:excludeCardIds,cap:player.cap},mechanics,focus,localBattles);
                     setSelf(res);if(res.candidates[0])setDeck(res.candidates[0].cards);
                   }}>{mechanicsStatus==="loading"||mechanicsStatus==="idle"?"Loading card stats…":"Generate best deck"}</button>
                 </div>
               </div>
+              <DeckGeneratorPreferences
+                cards={player.cards}
+                includeIds={includeCardIds}
+                excludeIds={excludeCardIds}
+                onInclude={id=>{if(!includeCardIds.includes(id)&&includeCardIds.length<8){setIncludeCardIds(v=>[...v,id]);setExcludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}}
+                onExclude={id=>{if(!excludeCardIds.includes(id)){setExcludeCardIds(v=>[...v,id]);setIncludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}}
+                onRemoveInclude={id=>{setIncludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}
+                onRemoveExclude={id=>{setExcludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}
+              />
               {mechanicsStatus==="unavailable"&&<p className="ri-alert">The external combat reference is unavailable. Only your owned level, costs and classified roles can be compared.</p>}
               <details className="ri-disclosure"><summary>How recommendations work</summary>
                 <p>Every eligible card you own is compared at its current owned level. Role rankings use available HP, damage, DPS, attack interval, range, splash, targeting and elixir efficiency. The selected playstyle changes candidate roles, search ranking and full-deck scoring. Recent battle logs influence personal threat checks only when at least five relevant 1v1 results exist. Scores are evidence-based suitability estimates, not win probabilities or a battle simulator.</p>
@@ -514,17 +527,21 @@ export default function Home() {
               {self&&<div className="ri-generated">
                 {self.issues.map((s,i)=><div className="ri-alert" key={i}>{s}</div>)}
                 <p className="ri-muted ri-tiny">{self.eligibleCardCount} eligible cards · {self.candidates.length} teams</p>
-                {self.candidates.map((result,i)=><div className="ri-candidate" key={i}>
-                  <div className="ri-row ri-space"><div className="ri-candidate-title"><strong>Team {i+1} · {result.score.toFixed(1)}/100 suitability</strong>
+                {self.candidates.map((result,i)=>{
+                  const isSelected=result.cards.length===deck.length&&result.cards.every(card=>deck.some(current=>current.id===card.id));
+                  return <div className={"ri-candidate"+(isSelected?" is-selected":"")} key={i}>
+                  <div className="ri-row ri-space ri-candidate-heading"><div className="ri-candidate-title"><strong>Team {i+1} · {result.score.toFixed(1)}/100 suitability</strong>
                     <small>{result.playstyle.archetype} · {result.playstyle.score.toFixed(1)}/100 playstyle fit</small></div>
-                    <button className="ri-text-button" onClick={()=>setDeck(result.cards)}>{result.cards.map(c=>c.id).join(",")===deck.map(c=>c.id).join(",")?"Selected":"Choose team"} <Check size={15}/></button></div>
+                    <button type="button" className={"ri-team-select"+(isSelected?" is-selected":"")}
+                      aria-pressed={isSelected} disabled={isSelected}
+                      onClick={()=>setDeck(result.cards)}>
+                      {isSelected?<><Check size={16} strokeWidth={2.8}/> Selected deck</>:<>Choose this deck <ChevronRight size={17}/></>}
+                    </button></div>
                   <MiniDeck cards={result.cards}/>
                   <DeckCandidateAnalysis candidate={result} focus={focus} mechanics={mechanics}/>
-                </div>)}
+                </div>;})}
               </div>}
-            </section>
-            <section className="ri-panel ri-advanced-panel"><div><h3>Ranked Deck Lab</h3></div>
-              <a href={labPath} className="ri-button-secondary">Open <ChevronRight size={15}/></a></section>
+            </section>}/>
           </div>}
           {tab==="Battles"&&<div className="ri-stack">
             <div className="ri-stat-grid ri-stat-grid-small"><Stat label="Wins" value={battleSummary?.wins??0}/><Stat label="Losses" value={battleSummary?.losses??0}/>

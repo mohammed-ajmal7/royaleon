@@ -10,6 +10,7 @@ import {
 } from "../src/lib/selfMadeDeckLab";
 import { assessStrategy, focusChoices } from "../src/lib/deckStrategy";
 import { buildDeckPlaybook } from "../src/lib/deckPlaybook";
+import { generateBrutalDecks } from "../src/lib/brutalDeckLab";
 
 function own(name: string, id: number, level: number, elixir: number,
   evo = false): Card {
@@ -76,6 +77,8 @@ test("self-made eight roles are distinct, owned, and do not borrow global usage"
     assert.ok(slot.chosen.grade >= 0 && slot.chosen.grade <= 100);
   }
   assert.ok(best.score >= 0 && best.score <= 100);
+  assert.ok(best.synergyScore >= 0 && best.synergyScore <= 100);
+  assert.ok(result.candidates.length <= 5);
   assert.equal(best.playstyle.focus,"balanced");
   assert.ok(best.playstyle.score >= 0 && best.playstyle.score <= 100);
   assert.ok(best.strategy.scenarios.some(s => s.id === "air"));
@@ -159,6 +162,9 @@ test("special slots use eligible unique cards across Evolution, Hero and Wild", 
       candidate.specialSlots.length);
     assert.ok(new Set(candidate.specialSlots.map(s => s.slot)).size ===
       candidate.specialSlots.length);
+    assert.ok(candidate.specialSlots.filter(s=>s.slot==="Evolution").length<=1);
+    assert.ok(candidate.specialSlots.filter(s=>s.slot==="Hero").length<=1);
+    assert.ok(candidate.specialSlots.filter(s=>s.slot==="Wild").length<=1);
     assert.ok(candidate.specialSlots.every(s =>
       candidate.cards.some(c => c.name === s.card)));
     assert.ok(candidate.specialSlots.every(s =>
@@ -260,4 +266,28 @@ test("Bridge Pressure and Heavy Push can use archetype-specific role candidates"
   assert.equal(qualifiesForSelfSlot("ground",royalGhost,null,"bridge-pressure"),true);
   assert.equal(qualifiesForSelfSlot("mini",nightWitch),false);
   assert.equal(qualifiesForSelfSlot("mini",nightWitch,null,"heavy-push"),true);
+});
+
+test("brutal optimizer searches owned cards, honors preferences and scores the selected playstyle",()=>{
+  const result=generateBrutalDecks(collection,{...defaults,include:[1],exclude:[2]},null,[],"fast-attack");
+  assert.equal(result.eligibleCardCount,collection.length-1);
+  assert.ok(result.candidates.length>0);
+  const candidate=result.candidates[0];
+  assert.equal(candidate.cards.length,8);
+  assert.equal(new Set(candidate.cards.map(card=>card.id)).size,8);
+  assert.ok(candidate.cards.some(card=>card.id===1));
+  assert.ok(candidate.cards.every(card=>card.id!==2));
+  assert.ok(candidate.score>=0&&candidate.score<=100);
+  assert.ok(candidate.playstyleScore>=0&&candidate.playstyleScore<=100);
+  assert.match(candidate.playstyleArchetype,/Cycle$/);
+  assert.ok(candidate.strongestByRole.length>0);
+  assert.ok(candidate.reasons.length===8);
+  assert.ok(candidate.weaknesses.length>=0);
+  const equipped=candidate.cards.filter(card=>card.specialSlot);
+  assert.ok(equipped.length<=3);
+  assert.equal(new Set(equipped.map(card=>card.specialSlot)).size,equipped.length);
+  assert.ok(equipped.every(card=>
+    card.specialSlot==="Evolution" ? card.active==="evolution" :
+    card.specialSlot==="Hero" ? card.active==="hero"||card.active==="champion" :
+    card.active==="evolution"||card.active==="hero"||card.active==="champion"));
 });

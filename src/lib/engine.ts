@@ -2,6 +2,7 @@ import { Card, Battle, roleGroups } from "./model";
 import type { MechanicsCatalog } from "./mechanics";
 import { scoreDeckMechanics } from "./mechanicsScoring";
 import { assessStrategy, type ReasoningContext } from "./deckStrategy";
+import { applySpecialSlotAssignments } from "./specialDeckSlots";
 export const modes = [
   "Best overall",
   "Maximum defense",
@@ -140,7 +141,8 @@ export function legal(cs: Card[]) {
   return (
     cs.length === 8 &&
     new Set(cs.map((c) => c.id)).size === 8 &&
-    cs.every((c) => c.owned && !c.tower)
+    cs.every((c) => c.owned && !c.tower) &&
+    cs.filter(c => c.rarity.toLowerCase() === "champion").length <= 2
   );
 }
 const clamp = (n: number) => Math.max(0, Math.min(100, n));
@@ -569,7 +571,7 @@ export function generate(
   const ranked = [...optimized.values()]
     .filter(permitted)
     .map(cs => ({
-      cards: cs.map(c => ({ ...c, active: "base" })),
+      cards: applySpecialSlotAssignments(cs),
       evaluation: evaluate(cs, q, mechanics),
       recommendationScore: fitness(cs),
       strategy: reasoning ? assessStrategy(cs,mechanics,reasoning) : null,
