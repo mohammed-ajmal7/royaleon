@@ -86,7 +86,7 @@ export function MetaPanel({
             <h2><Globe2 size={18} aria-hidden="true" /> Global Leaderboards</h2>
             <p>Inspect top ladder players and load any profile or deck directly.</p>
           </div>
-          <div className="ri-row">
+          <div className="ri-row ri-revamp-meta-controls">
             <div className="ri-ownership-toggle" role="group" aria-label="Leaderboard mode">
               <button
                 type="button"

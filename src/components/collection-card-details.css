@@ -1534,3 +1534,33 @@
     height:13px;
   }
 }
+
+/* Inline level picker + All levels toolbar & clean Card information cells without empty 6th corner. */
+.ri-level-toolbar{
+  display:flex;
+  align-items:stretch;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.ri-level-toolbar .ri-level-picker{
+  flex:1 1 200px;
+  min-width:0;
+}
+.ri-card-dialog.ri-inspector .ri-level-toolbar .ri-inspector-all-levels{
+  flex:0 0 auto;
+  min-height:39px;
+  padding:6px 12px;
+  margin-left:0;
+  white-space:nowrap;
+}
+.ri-inspector-facts.ri-inspector-information-facts{
+  background:transparent;
+  border:0;
+  gap:6px;
+  border-radius:0;
+  overflow:visible;
+}
+.ri-inspector-information-facts .ri-inspector-fact{
+  border:1px solid var(--ri-border);
+  border-radius:8px;
+}

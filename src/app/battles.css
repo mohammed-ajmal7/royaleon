@@ -231,29 +231,29 @@
   flex:0 0 auto;
   min-height:30px;
   padding:5px 9px;
-  border:1px solid transparent;
+  border:1px solid var(--ri-border);
   border-radius:8px;
-  background:#f2f4f7;
-  color:#526174;
+  background:var(--ri-surface-2);
+  color:var(--ri-sub);
   font-size:11px;
   font-weight:800;
   letter-spacing:.025em;
   white-space:nowrap;
 }
 .ri-battle-result.is-win{
-  border-color:#c9ead7;
-  background:#eaf8ef;
-  color:#176345;
+  border-color:color-mix(in srgb,var(--ri-success) 32%,var(--ri-border));
+  background:var(--ri-success-soft);
+  color:var(--ri-success);
 }
 .ri-battle-result.is-loss{
-  border-color:#f5d4d4;
-  background:#fff0f0;
-  color:#a63f3f;
+  border-color:color-mix(in srgb,var(--ri-danger) 32%,var(--ri-border));
+  background:var(--ri-danger-soft);
+  color:var(--ri-danger);
 }
 .ri-battle-result.is-unknown{
-  border-color:#e1e6ed;
-  background:#f5f7fa;
-  color:#64748b;
+  border-color:var(--ri-border);
+  background:var(--ri-surface-2);
+  color:var(--ri-sub);
 }
 .ri-battle-result>svg{display:block;flex:0 0 auto}
 .ri-battle-trophy-change{

@@ -303,9 +303,9 @@ html:has(.ri-card-dialog[open]) { overflow: hidden; }
 .ri-art img { position: absolute; inset: 0; }
 .ri-filterbar input { min-width: 0; }
 .ri-filterbar select { width: auto; min-width: 0; max-width: 46%; }
-.ri-battle-result { padding: 4px 7px; border-radius: 5px; background: #f2f4f7; }
-.ri-battle:has(.is-win) .ri-battle-result { background: #e9f7ef; color: #155c42; }
-.ri-battle:has(.is-loss) .ri-battle-result { background: #fceeee; color: #a13c3b; }
+.ri-battle-result { padding: 4px 7px; border-radius: 5px; background: var(--ri-surface-2); color: var(--ri-sub); }
+.ri-battle-result.is-win { background: var(--ri-success-soft); color: var(--ri-success); }
+.ri-battle-result.is-loss { background: var(--ri-danger-soft); color: var(--ri-danger); }
 
 /* Enterprise presentation: compact, predictable, low-noise */
 .ri-topbar,.ri-main{max-width:1090px}

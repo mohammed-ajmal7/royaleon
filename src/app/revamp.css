@@ -312,13 +312,94 @@
   padding: 0;
 }
 
-@media (min-width: 761px) {
+@media (min-width: 761px) and (max-width: 980px) {
+  .ri-deck-laboratory .ri-lab-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ri-deck-laboratory .ri-lab-tabs button {
+    flex: 1 1 auto;
+    white-space: nowrap;
+  }
+}
+
+@media (min-width: 981px) {
   .ri-deck-laboratory .ri-lab-tabs {
     grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .ri-deck-laboratory .ri-lab-tabs button {
+    white-space: nowrap;
+  }
+}
+
+/* Meta refresh bar: prevent mobile ownership toggle from pushing Refresh outside the card. */
+.ri-revamp-meta-controls {
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ri-revamp-meta-controls .ri-refresh {
+  flex: 0 0 36px;
+}
+
+/* Prevent Upgrade Priority table Priority, Level, and Inspect cells from awkwardly splitting. */
+.ri-revamp-table th:first-child,
+.ri-revamp-table td:first-child,
+.ri-revamp-table th:nth-child(3),
+.ri-revamp-table td:nth-child(3),
+.ri-revamp-table td:last-child {
+  white-space: nowrap;
+}
+
+/* Keep Selected deck stats & Battles header aligned without stagger or cramped text. */
+.ri-deck-stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 14px;
+}
+
+.ri-deck-stats-row .ri-mini-metrics,
+.ri-deck-stats-row .ri-deck-summary {
+  margin: 0;
+  justify-content: flex-start;
+}
+
+.ri-revamp-encounters-head .ri-text-button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.ri-stat-grid-small .ri-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+@media (max-width: 960px) {
+  .ri-deck-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 9px;
   }
 }
 
 @media (max-width: 760px) {
+  .ri-revamp-meta-controls {
+    width: 100%;
+  }
+
+  .ri-revamp-meta-controls .ri-ownership-toggle {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
   .ri-revamp-quick-grid,
   .ri-revamp-two-col,
   .ri-revamp-matchup-metrics {
@@ -334,5 +415,13 @@
     justify-self: start;
     min-height: 36px;
     padding-left: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .ri-deck-tile strong {
+    font-size: 11px;
+    overflow-wrap: break-word;
+    word-break: normal;
   }
 }
