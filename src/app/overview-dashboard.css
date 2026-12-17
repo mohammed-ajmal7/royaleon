@@ -60,15 +60,18 @@
 .ri-overview-deck{
   min-width:0;
   padding:16px;
-  border-radius:12px;
+  border-radius:14px;
 }
 .ri-overview-deck-heading{
-  align-items:center;
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  flex-wrap:wrap;
   gap:12px;
-  margin-bottom:12px;
+  margin-bottom:14px;
 }
 .ri-overview-deck-title{
-  flex:1;
+  flex:1 1 280px;
   min-width:0;
 }
 .ri-overview-deck-title-line{
@@ -84,12 +87,12 @@
   letter-spacing:-.3px;
 }
 .ri-overview-deck-count{
-  padding:3px 7px;
+  padding:3px 8px;
   border:1px solid #e4eaf3;
   border-radius:999px;
   background:#f8fafd;
   color:#73819a;
-  font-size:9px;
+  font-size:10px;
   font-weight:750;
   letter-spacing:.45px;
   white-space:nowrap;
@@ -99,18 +102,19 @@
   align-items:center;
   flex-wrap:wrap;
   gap:6px;
-  margin-top:7px;
+  margin-top:8px;
 }
 .ri-overview-deck-chip{
   display:inline-flex;
   align-items:center;
-  min-height:24px;
-  padding:4px 8px;
+  gap:5px;
+  min-height:25px;
+  padding:3px 9px;
   border:1px solid #e5eaf2;
-  border-radius:7px;
+  border-radius:999px;
   background:#f8fafc;
   color:#5d6c84;
-  font-size:10px;
+  font-size:11px;
   font-weight:650;
   line-height:1.15;
 }
@@ -119,68 +123,253 @@
   background:#f0f5ff;
   color:#3157a5;
 }
+.ri-overview-slot-summary.is-evolution{
+  border-color:#dcd2f7;
+  background:#f5f1ff;
+  color:#6c46b8;
+}
+.ri-overview-slot-summary.is-hero{
+  border-color:#f0ddb0;
+  background:#fff8e6;
+  color:#9c6508;
+}
+.ri-overview-slot-summary.is-wild{
+  border-color:#c7e5ea;
+  background:#eefafd;
+  color:#136f7d;
+}
+.ri-overview-slot-summary.is-evolved-champion{
+  border-color:#d8ccf6;
+  background:linear-gradient(135deg,#f5f1ff 0%,#fff8e6 100%);
+  color:#6945b0;
+}
 .ri-overview-deck-empty{
   color:var(--ri-sub);
   font-size:11px;
 }
-.ri-overview-edit{
+.ri-overview-deck-actions{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
   flex:0 0 auto;
-  min-height:36px;
-  padding:7px 10px;
+}
+.ri-overview-action,
+.ri-overview-edit{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  flex:0 0 auto;
+  min-height:34px;
+  padding:6px 11px;
   border:1px solid #e0e8f5;
-  border-radius:8px;
+  border-radius:9px;
   background:#f8fafd;
-  color:var(--ri-accent);
+  color:#465872;
   font-size:11px;
+  font-weight:700;
+  text-decoration:none;
+  cursor:pointer;
+  transition:border-color .16s ease,background-color .16s ease,color .16s ease,transform .16s ease,box-shadow .16s ease;
+}
+.ri-overview-edit{
+  border-color:#d4e1f7;
+  background:#f0f5ff;
+  color:var(--ri-accent);
   font-weight:750;
 }
+.ri-overview-action:hover,
 .ri-overview-edit:hover{
-  border-color:#c8d7ef;
-  background:#f0f5ff;
+  transform:translateY(-1px);
+  border-color:#b8ccf0;
+  background:#edf3ff;
+  color:var(--ri-accent-strong);
+  box-shadow:0 3px 10px rgba(38,76,144,.1);
   text-decoration:none;
 }
-.ri-overview-deck .ri-deck-grid{
+.ri-overview-action.is-copied{
+  border-color:#a8dfc8;
+  background:#eaf7f0;
+  color:#16835f;
+}
+.ri-overview-deck .ri-overview-deck-grid{
+  display:grid;
   grid-template-columns:repeat(8,minmax(0,1fr));
-  gap:7px;
+  gap:9px;
 }
-.ri-overview-deck .ri-deck-tile{
+.ri-overview-deck .ri-overview-deck-card{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  text-align:left;
   min-width:0;
+  gap:7px;
+  padding:8px 7px 9px;
+  border:1px solid #e6ecf5;
+  border-radius:12px;
+  background:#f9fbfe;
+  transition:border-color .18s ease,background-color .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+.ri-overview-deck .ri-overview-deck-card:not(:disabled):hover{
+  transform:translateY(-2px);
+  border-color:#b9cde9;
+  background:#f2f6fd;
+  box-shadow:0 8px 18px rgba(24,45,84,.08);
+}
+.ri-overview-deck .ri-overview-deck-card.is-slot-evolution{
+  border-color:#cbbbf5;
+  background:linear-gradient(180deg,#f6f2ff 0%,#fbfaff 100%);
+}
+.ri-overview-deck .ri-overview-deck-card.is-slot-evolution:not(:disabled):hover{
+  border-color:#9e81e8;
+  box-shadow:0 8px 18px rgba(108,70,184,.14);
+}
+.ri-overview-deck .ri-overview-deck-card.is-slot-hero{
+  border-color:#ecd18d;
+  background:linear-gradient(180deg,#fff9e8 0%,#fffdf6 100%);
+}
+.ri-overview-deck .ri-overview-deck-card.is-slot-hero:not(:disabled):hover{
+  border-color:#d8a93e;
+  box-shadow:0 8px 18px rgba(169,120,25,.14);
+}
+.ri-overview-deck .ri-overview-deck-card.is-slot-wild{
+  border-color:#b2dfe7;
+  background:linear-gradient(180deg,#eefbfd 0%,#f7feff 100%);
+}
+.ri-overview-deck .ri-overview-deck-card.is-slot-wild:not(:disabled):hover{
+  border-color:#4eb5c6;
+  box-shadow:0 8px 18px rgba(19,111,125,.14);
+}
+.ri-overview-deck .ri-overview-deck-card.is-slot-evolved-champion{
+  border-color:#cbbbf5;
+  background:linear-gradient(160deg,#f5f0ff 0%,#fff8e7 100%);
+}
+.ri-overview-deck .ri-overview-deck-card.is-slot-evolved-champion:not(:disabled):hover{
+  border-color:#9e81e8;
+  box-shadow:0 8px 18px rgba(108,70,184,.15);
+}
+.ri-overview-deck-card-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
   gap:4px;
-  padding:6px 5px 7px;
-  border:1px solid #edf0f5;
-  border-radius:9px;
-  background:#f8fafc;
-  transition:border-color .15s,background .15s,transform .15s;
+  min-height:19px;
 }
-.ri-overview-deck .ri-deck-tile:not(:disabled):hover{
-  transform:translateY(-1px);
-  border-color:#cbd8ec;
-  background:#f2f6fc;
+.ri-overview-slot-spacer{
+  flex:1;
 }
-.ri-overview-deck .ri-art{
+.ri-overview-slot-pill,
+.ri-overview-level-pill{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  height:19px;
+  padding:0 6px;
+  border-radius:999px;
+  font-size:9px;
+  font-weight:750;
+  letter-spacing:.25px;
+  line-height:1;
+  white-space:nowrap;
+}
+.ri-overview-slot-pill{
+  text-transform:uppercase;
+}
+.ri-overview-slot-pill.is-evolution{
+  background:#ede5ff;
+  border:1px solid #d2c1f7;
+  color:#6640b5;
+}
+.ri-overview-slot-pill.is-hero{
+  background:#fef2d1;
+  border:1px solid #ecd08b;
+  color:#986106;
+}
+.ri-overview-slot-pill.is-wild{
+  background:#dff6fa;
+  border:1px solid #aadde6;
+  color:#126a78;
+}
+.ri-overview-slot-pill.is-evolved-champion{
+  background:linear-gradient(135deg,#ede5ff 0%,#fef2d1 100%);
+  border:1px solid #d2c1f7;
+  color:#633eb0;
+}
+.ri-overview-level-pill{
+  margin-left:auto;
+  border:1px solid #e2e8f2;
+  background:#ffffff;
+  color:#485872;
+  font-variant-numeric:tabular-nums;
+}
+.ri-overview-level-pill.is-capped{
+  border-color:#bfe3d4;
+  background:#eaf7f0;
+  color:#16835f;
+}
+.ri-overview-deck .ri-overview-deck-card .ri-art{
   width:100%;
   height:auto;
-  aspect-ratio:1 / 1;
-  border-radius:7px;
-  background:#eef1f5;
+  aspect-ratio:5 / 6;
+  border-radius:9px;
+  border:1px solid rgba(205,216,232,.6);
+  background:#eef2f7;
 }
-.ri-overview-deck .ri-art img{
-  width:100%;
-  height:100%;
+.ri-overview-deck .ri-overview-deck-card .ri-art img{
+  position:absolute;
+  inset:5px;
+  width:calc(100% - 10px);
+  height:calc(100% - 10px);
   object-fit:contain;
+  transition:transform .2s ease;
 }
-.ri-overview-deck .ri-deck-tile strong{
+.ri-overview-deck .ri-overview-deck-card:not(:disabled):hover .ri-art img{
+  transform:scale(1.04);
+}
+.ri-overview-deck .ri-overview-deck-card .ri-cost{
+  top:4px;
+  left:4px;
+  width:24px;
+  height:24px;
+}
+.ri-overview-deck .ri-overview-deck-card .ri-cost img{
+  position:static;
+  inset:auto;
+  width:24px;
+  height:24px;
+}
+.ri-overview-deck-card-body{
+  display:flex;
+  flex-direction:column;
+  gap:2px;
+  min-width:0;
+}
+.ri-overview-deck .ri-overview-deck-card strong{
   display:-webkit-box;
-  min-height:25px;
+  min-height:26px;
   overflow:hidden;
   -webkit-box-orient:vertical;
   -webkit-line-clamp:2;
-  font-size:10px;
+  font-size:11px;
+  font-weight:720;
+  line-height:1.22;
+}
+.ri-overview-deck-card-sub{
+  display:block;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:9.5px;
+  font-weight:600;
   line-height:1.25;
 }
-.ri-overview-deck .ri-deck-tile small{
-  font-size:9px;
-  line-height:1.2;
+@media(max-width:1040px){
+  .ri-overview-deck .ri-overview-deck-grid{
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    gap:9px;
+  }
 }
 @media(max-width:900px){
   .ri-overview-stats{
@@ -191,10 +380,6 @@
     min-height:84px;
     padding:11px 12px;
   }
-  .ri-overview-deck .ri-deck-grid{
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:8px;
-  }
 }
 @media(max-width:560px){
   .ri-overview-stack{gap:11px}
@@ -204,17 +389,28 @@
   .ri-overview-stats .ri-stat-head .ri-tiny{font-size:10px!important}
   .ri-overview-stats .ri-stat strong{margin-top:5px;font-size:20px}
   .ri-overview-deck{padding:12px}
-  .ri-overview-deck-heading{margin-bottom:9px;gap:7px}
+  .ri-overview-deck-heading{margin-bottom:10px;gap:9px}
   .ri-overview-deck-title-line h2{font-size:15px}
-  .ri-overview-deck-chip{min-height:22px;padding:3px 6px;font-size:9px}
-  .ri-overview-edit{min-height:33px;padding:6px 8px;font-size:10px}
-  .ri-overview-deck .ri-deck-grid{gap:6px}
-  .ri-overview-deck .ri-deck-tile{padding:5px 4px 6px}
-  .ri-overview-deck .ri-deck-tile strong{font-size:9px;min-height:23px}
-  .ri-overview-deck .ri-deck-tile small{font-size:8px}
+  .ri-overview-deck-chip{min-height:22px;padding:2px 7px;font-size:10px}
+  .ri-overview-deck-actions{width:100%}
+  .ri-overview-action,.ri-overview-edit{min-height:32px;padding:5px 9px;font-size:10.5px}
+  .ri-overview-edit{margin-left:auto}
+  .ri-overview-deck .ri-overview-deck-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .ri-overview-deck .ri-overview-deck-card{padding:6px 5px 7px;gap:5px;border-radius:10px}
+  .ri-overview-slot-pill,.ri-overview-level-pill{height:17px;padding:0 5px;font-size:8px}
+  .ri-overview-deck .ri-overview-deck-card .ri-cost,
+  .ri-overview-deck .ri-overview-deck-card .ri-cost img{width:21px;height:21px}
+  .ri-overview-deck .ri-overview-deck-card strong{font-size:10px;min-height:24px}
+  .ri-overview-deck-card-sub{font-size:8.5px}
+}
+@media(max-width:390px){
+  .ri-overview-deck .ri-overview-deck-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 }
 @media(prefers-reduced-motion:reduce){
-  .ri-overview-deck .ri-deck-tile{transition:none}
+  .ri-overview-deck .ri-overview-deck-card,
+  .ri-overview-deck .ri-overview-deck-card .ri-art img,
+  .ri-overview-action,
+  .ri-overview-edit{transition:none}
 }
 
 /* Official in-game form badges beside the Evolution and Hero card filters. */

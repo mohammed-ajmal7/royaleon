@@ -1,0 +1,338 @@
+/* ==========================================================================
+   Unified Royaleon revamp layout & embedded Clan, Meta, Matchup & Upgrade UI
+   Uses semantic --ri-* tokens so light and dark themes stay consistent.
+   ========================================================================== */
+
+.ri-header {
+  backdrop-filter: blur(10px);
+}
+
+.ri-revamp-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ri-revamp-shortcut {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  transition: border-color .15s, background-color .15s, transform .12s;
+}
+
+.ri-revamp-shortcut:hover {
+  border-color: var(--ri-accent);
+  background: var(--ri-surface-2);
+}
+
+.ri-revamp-shortcut > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ri-revamp-shortcut .ri-eyebrow {
+  margin-bottom: 2px !important;
+}
+
+.ri-revamp-shortcut strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ri-text);
+  overflow-wrap: anywhere;
+}
+
+.ri-revamp-shortcut small {
+  font-size: 12px;
+  color: var(--ri-sub);
+}
+
+.ri-revamp-subnav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ri-revamp-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.ri-revamp-hero-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ri-revamp-hero-main h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ri-revamp-two-col {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ri-revamp-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.ri-revamp-fact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ri-border);
+  font-size: 13px;
+}
+
+.ri-revamp-fact:last-child {
+  border-bottom: 0;
+}
+
+.ri-revamp-fact span {
+  color: var(--ri-sub);
+}
+
+.ri-revamp-fact strong {
+  color: var(--ri-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ri-revamp-description {
+  white-space: pre-wrap;
+  margin-bottom: 12px;
+  color: var(--ri-sub);
+}
+
+.ri-revamp-inline-search {
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid var(--ri-border);
+  border-radius: 8px;
+  background: var(--ri-paper);
+  color: var(--ri-text);
+  min-width: 190px;
+}
+
+.ri-revamp-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ri-revamp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ri-revamp-table th {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--ri-border);
+  color: var(--ri-sub);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
+
+.ri-revamp-table td {
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--ri-border);
+  color: var(--ri-text);
+  vertical-align: middle;
+}
+
+.ri-revamp-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ri-revamp-card-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ri-revamp-card-cell img {
+  width: 32px;
+  height: 38px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.ri-revamp-leader-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ri-revamp-leader-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--ri-border);
+}
+
+.ri-revamp-leader-row:last-child {
+  border-bottom: 0;
+}
+
+.ri-revamp-rank {
+  font-weight: 700;
+  color: var(--ri-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.ri-revamp-leader-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.ri-revamp-leader-info strong {
+  color: var(--ri-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ri-revamp-score {
+  font-variant-numeric: tabular-nums;
+  color: var(--ri-text);
+}
+
+.ri-revamp-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.ri-revamp-input-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ri-revamp-quick-picks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ri-revamp-matchup-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 18px;
+  padding: 12px 14px;
+  border: 1px solid var(--ri-border);
+  border-radius: 10px;
+  background: var(--ri-surface-2);
+}
+
+.ri-revamp-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ri-revamp-matchup-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--ri-border);
+  font-size: 13px;
+}
+
+.ri-revamp-matchup-note.is-warn {
+  background: var(--ri-warning-soft);
+  color: var(--ri-warning);
+  border-color: color-mix(in srgb, var(--ri-warning) 30%, var(--ri-border));
+}
+
+.ri-revamp-matchup-note.is-ok {
+  background: var(--ri-success-soft);
+  color: var(--ri-success);
+  border-color: color-mix(in srgb, var(--ri-success) 30%, var(--ri-border));
+}
+
+.ri-revamp-resource-bar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ri-revamp-encounters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ri-revamp-encounters-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ri-revamp-counter-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ri-footer-links {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.ri-footer-links .ri-text-button {
+  min-height: 0;
+  padding: 0;
+}
+
+@media (min-width: 761px) {
+  .ri-deck-laboratory .ri-lab-tabs {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .ri-revamp-quick-grid,
+  .ri-revamp-two-col,
+  .ri-revamp-matchup-metrics {
+    grid-template-columns: 1fr;
+  }
+
+  .ri-revamp-leader-row {
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+  }
+
+  .ri-revamp-leader-row .ri-text-button {
+    grid-column: 2 / -1;
+    justify-self: start;
+    min-height: 36px;
+    padding-left: 0;
+  }
+}
