@@ -3,9 +3,10 @@
   display:flex;
   align-items:flex-end;
   flex-wrap:wrap;
-  gap:12px;
+  gap:12px 16px;
+  margin-top:10px;
   padding-top:10px;
-  border-top:1px solid #edf0f4;
+  border-top:1px solid var(--ri-border);
 }
 .ri-card-sort-select,
 .ri-card-sort-level{
@@ -13,61 +14,66 @@
   flex-direction:column;
   align-items:flex-start;
   gap:5px;
+  background:transparent;
+  border:0;
+  padding:0;
 }
 .ri-card-sort-select>span,
 .ri-card-sort-level-label{
   color:var(--ri-sub);
-  font-size:10px;
-  font-weight:750;
-  letter-spacing:.035em;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.025em;
 }
 .ri-card-sort-select select{
-  min-width:190px;
-  min-height:34px;
-  border:1px solid #dce3ed;
+  min-width:196px;
+  min-height:38px;
+  margin-top:0;
+  border:1px solid var(--ri-border);
   border-radius:8px;
-  background:#fff;
+  background-color:var(--ri-paper);
   color:var(--ri-text);
-  padding:6px 30px 6px 10px;
-  font-size:11px;
+  padding:7px 34px 7px 11px;
+  font-size:12px;
   font-weight:650;
   outline:0;
 }
 .ri-card-sort-select select:focus-visible{
-  border-color:#6c90da;
-  outline:2px solid #9bb7eb;
+  border-color:var(--ri-accent);
+  outline:2px solid color-mix(in srgb,var(--ri-accent) 45%,transparent);
   outline-offset:2px;
 }
 .ri-card-sort-toggle{
   display:inline-flex;
   align-items:center;
   gap:3px;
+  min-height:38px;
   padding:3px;
-  border:1px solid #dfe5ed;
+  border:1px solid var(--ri-border);
   border-radius:9px;
-  background:#f4f6f9;
+  background:var(--ri-surface-2);
 }
 .ri-card-sort-toggle button{
-  min-width:65px;
-  min-height:27px;
-  padding:4px 10px;
+  min-width:68px;
+  min-height:30px;
+  padding:5px 12px;
   border:0;
   border-radius:6px;
   background:transparent;
-  color:#66758d;
-  font-size:10px;
-  font-weight:750;
+  color:var(--ri-sub);
+  font-size:11px;
+  font-weight:700;
   transition:background .15s,color .15s,box-shadow .15s;
 }
 .ri-card-sort-toggle button.is-active{
-  background:#2855a6;
+  background:var(--ri-btn-bg, var(--ri-accent));
   color:#fff;
   box-shadow:0 1px 3px rgba(18,40,80,.18);
 }
 .ri-card-sort-status{
-  padding-bottom:7px;
+  padding-bottom:9px;
   color:var(--ri-sub);
-  font-size:10px;
+  font-size:11px;
 }
 @media(max-width:560px){
   .ri-card-sort-controls{

@@ -7,14 +7,13 @@ const css=readFileSync(new URL("../src/app/globals.css",import.meta.url),"utf8")
 const layout=readFileSync(new URL("../src/app/layout.tsx",import.meta.url),"utf8");
 const legacy=readFileSync(new URL("../src/components/LegacyWorkspace.tsx",import.meta.url),"utf8");
 
-test("one five-tab workspace rather than thirteen competing destinations",()=>{
-  for(const label of ["Profile","Cards","Decks","Battles","Explore"])
+test("one unified six-tab workspace without top-right Advanced split",()=>{
+  for(const label of ["Profile","Cards","Decks","Battles","Clan","Meta"])
     assert.ok(page.includes('name:"'+label+'"'),"Missing navigation: "+label);
   assert.match(page,/aria-label="Main navigation"/);
   assert.match(page,/aria-label="Mobile navigation"/);
   assert.match(page,/aria-current=\{tab===name\?"page":undefined\}/);
-  assert.match(page,/const labPath=advancedPath\+"#Deck%20Laboratory"/);
-  assert.match(page,/href=\{labPath\}/);
+  assert.ok(!page.includes('className="ri-advanced"'),"Top-right Advanced button should be removed");
   assert.ok(!page.includes('name:"AI Coach"'));
 });
 
@@ -61,7 +60,9 @@ test("required compliance, access to advanced tools and original features remain
   assert.match(page,/aria-label="Main navigation"/);
   assert.match(page,/aria-label="Mobile navigation"/);
   assert.match(page,/generateSelfMadeDecks\(/);
-  assert.match(page,/API_RESOURCES/);
+  assert.match(page,/<ApiExplorer /);
+  const explorer=readFileSync(new URL("../src/components/ApiExplorer.tsx",import.meta.url),"utf8");
+  assert.match(explorer,/API_RESOURCES/);
   assert.match(deckAnalysis,/buildDeckPlaybook\(/);
   assert.match(page,/className="ri-battles"/);
   assert.match(legacy,/Self-Made Deck Generator/);

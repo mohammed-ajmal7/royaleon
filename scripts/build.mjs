@@ -4,11 +4,13 @@ import {
   rename,
   readdir,
   readFile,
+  rm,
   writeFile,
   cp,
 } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import { build } from "esbuild";
+await rm(".next/dev", { recursive: true, force: true });
 await rename("src/app/api", "server/.api-temp");
 try {
   const r = spawnSync(

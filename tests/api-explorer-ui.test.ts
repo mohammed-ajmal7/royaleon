@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 test("Explore renders every API field as structured UI instead of a raw JSON dump",()=>{
-  const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
+  const page=readFileSync(new URL("../src/components/ApiExplorer.tsx",import.meta.url),"utf8");
   const layout=readFileSync(new URL("../src/app/layout.tsx",import.meta.url),"utf8");
   const renderer=readFileSync(new URL("../src/components/ApiResponseView.tsx",import.meta.url),"utf8");
   const css=readFileSync(new URL("../src/app/api-explorer.css",import.meta.url),"utf8");

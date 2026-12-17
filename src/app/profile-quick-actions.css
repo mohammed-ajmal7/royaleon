@@ -1,0 +1,282 @@
+/* ==========================================================================
+   Profile Quick Actions — modular 3-card overview strip
+   Semantic --ri-* tokens drive both light and dark modes (refined in theme.css).
+   ========================================================================== */
+
+.ri-pqa-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+
+.ri-pqa-card {
+  --pqa-accent: var(--ri-accent);
+  --pqa-soft: var(--ri-accent-soft);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+  padding: 15px 16px 13px;
+  border: 1px solid var(--ri-border);
+  border-radius: 16px;
+  background: var(--ri-paper);
+  color: var(--ri-text);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    transform 0.16s ease,
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.ri-pqa-card.is-clan {
+  --pqa-accent: var(--ri-accent);
+  --pqa-soft: var(--ri-accent-soft);
+}
+
+.ri-pqa-card.is-upgrades {
+  --pqa-accent: var(--ri-success);
+  --pqa-soft: var(--ri-success-soft);
+}
+
+.ri-pqa-card.is-meta {
+  --pqa-accent: var(--ri-warning);
+  --pqa-soft: var(--ri-warning-soft);
+}
+
+.ri-pqa-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  background: linear-gradient(90deg, var(--pqa-accent), transparent 82%);
+  opacity: 0;
+  transition: opacity 0.16s ease;
+}
+
+.ri-pqa-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--pqa-accent) 52%, var(--ri-border));
+  background: color-mix(in srgb, var(--pqa-soft) 24%, var(--ri-paper));
+}
+
+.ri-pqa-card:hover::before,
+.ri-pqa-card:focus-visible::before {
+  opacity: 1;
+}
+
+.ri-pqa-card:focus-visible {
+  outline: 2px solid var(--ri-accent);
+  outline-offset: 2px;
+  border-color: var(--ri-accent);
+}
+
+.ri-pqa-card:active {
+  transform: translateY(0);
+}
+
+.ri-pqa-top {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
+}
+
+.ri-pqa-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.ri-pqa-icon {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--pqa-accent) 24%, var(--ri-border));
+  background: var(--pqa-soft);
+  color: var(--pqa-accent);
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+
+.ri-pqa-card:hover .ri-pqa-icon {
+  transform: scale(1.04);
+  border-color: color-mix(in srgb, var(--pqa-accent) 44%, var(--ri-border));
+}
+
+.ri-pqa-eyebrow {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ri-sub);
+  font-size: 11px;
+  font-weight: 760;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ri-pqa-pill {
+  flex: 0 0 auto;
+  padding: 3px 8px;
+  border: 1px solid color-mix(in srgb, var(--pqa-accent) 24%, var(--ri-border));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pqa-soft) 72%, var(--ri-paper));
+  color: var(--pqa-accent);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.ri-pqa-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ri-pqa-title {
+  margin: 0;
+  color: var(--ri-text);
+  font-size: 15.5px;
+  font-weight: 760;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.ri-pqa-desc {
+  margin: 0;
+  color: var(--ri-sub);
+  font-size: 12.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.ri-pqa-signals {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.ri-pqa-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.ri-pqa-chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--ri-border);
+  border-radius: 8px;
+  background: var(--ri-surface-2);
+  color: var(--ri-sub);
+  font-size: 11.5px;
+  font-weight: 620;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ri-pqa-progress-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ri-pqa-progress-track {
+  flex: 1 1 auto;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--ri-surface-3);
+  overflow: hidden;
+}
+
+.ri-pqa-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--pqa-accent);
+  transition: width 0.2s ease;
+}
+
+.ri-pqa-progress-label {
+  flex: 0 0 auto;
+  color: var(--ri-sub);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ri-pqa-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--ri-border) 82%, transparent);
+}
+
+.ri-pqa-meta {
+  min-width: 0;
+  color: var(--ri-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ri-pqa-cta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--pqa-accent);
+  font-size: 12.5px;
+  font-weight: 740;
+  white-space: nowrap;
+}
+
+.ri-pqa-arrow {
+  transition: transform 0.16s ease;
+}
+
+.ri-pqa-card:hover .ri-pqa-arrow,
+.ri-pqa-card:focus-visible .ri-pqa-arrow {
+  transform: translateX(3px);
+}
+
+@media (max-width: 720px) {
+  .ri-pqa-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .ri-pqa-card {
+    padding: 14px;
+    gap: 12px;
+  }
+}

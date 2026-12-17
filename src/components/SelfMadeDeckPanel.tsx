@@ -31,6 +31,10 @@ function Candidate({ item, index, selected, focus, mechanics, onChoose }: {
 }) {
   const chosen = key(item.cards) === key(selected);
   const styleLabel=focusChoices.find(choice=>choice.value===focus)?.label??"Balanced";
+  const hasEvolvedChampion=item.cards.some(c=>c.specialSlot==="Evolved Champion");
+  const fallbackSlots=hasEvolvedChampion
+    ?[null,"Wild slot","Evolved Champion slot"]
+    :["Evolution slot","Hero slot","Wild slot"];
   return (
     <article className="self-lab-candidate">
       <header className="self-lab-candidate-head">
@@ -52,7 +56,7 @@ function Candidate({ item, index, selected, focus, mechanics, onChoose }: {
             card.active==="hero"?"Hero":
             card.active==="champion"?"Champion":null;
           return <div className="self-lab-card-tile" key={card.id}>
-            <small>{card.specialSlot?card.specialSlot+" slot":position<3?["Evolution slot","Hero slot","Wild slot"][position]:role}</small>
+            <small>{card.specialSlot?card.specialSlot+" slot":(position<3&&fallbackSlots[position])||role}</small>
             {card.image && <img src={card.image} alt="" loading="lazy"/>}
             <strong>{card.name}</strong>
             <span className="self-lab-card-cost">Lv {card.level ?? "?"} · <ElixirIcon cost={card.elixir} size={17} decorative/> elixir</span>

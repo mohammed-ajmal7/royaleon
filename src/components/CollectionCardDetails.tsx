@@ -446,54 +446,56 @@ export function CollectionCardDetails({ card, initialForm = "base", cap, mechani
           </div>
         </div>}
         <section className="ri-level-design" aria-label="Card level">
-          <div className="ri-level-picker" ref={levelPickerRef}>
-            {!levelPickerOpen && <button type="button" className="ri-level-trigger" aria-expanded={levelPickerOpen}
-              aria-controls={levelPickerId} onClick={() => setLevelPickerOpen(open => !open)}>
-              <span className="ri-level-trigger-copy">
-                <span>Card level</span>
-                <strong>Level {viewing}</strong>
-              </span>
-              <span className={"ri-level-owned-badge" + (card.owned && card.level != null ? "" : " is-unowned")}>
-                {card.owned && card.level != null ? "OWNED · LV " + card.level : card.owned ? "CURRENT" : "NOT OWNED"}
-              </span>
-              <ChevronDown className="ri-level-trigger-chevron" size={18} aria-hidden="true"/>
-            </button>}
-            <div className="ri-level-popover" id={levelPickerId} hidden={!levelPickerOpen}>
-              <div className="ri-level-panel">
-                <div className="ri-level-panel-header">
-                  <div>
-                    <h3>Card Level</h3>
-                    <p>Choose a level to view card stats</p>
+          <div className="ri-level-toolbar">
+            <div className="ri-level-picker" ref={levelPickerRef}>
+              {!levelPickerOpen && <button type="button" className="ri-level-trigger" aria-expanded={levelPickerOpen}
+                aria-controls={levelPickerId} onClick={() => setLevelPickerOpen(open => !open)}>
+                <span className="ri-level-trigger-copy">
+                  <span>Card level</span>
+                  <strong>Level {viewing}</strong>
+                </span>
+                <span className={"ri-level-owned-badge" + (card.owned && card.level != null ? "" : " is-unowned")}>
+                  {card.owned && card.level != null ? "OWNED · LV " + card.level : card.owned ? "CURRENT" : "NOT OWNED"}
+                </span>
+                <ChevronDown className="ri-level-trigger-chevron" size={18} aria-hidden="true"/>
+              </button>}
+              <div className="ri-level-popover" id={levelPickerId} hidden={!levelPickerOpen}>
+                <div className="ri-level-panel">
+                  <div className="ri-level-panel-header">
+                    <div>
+                      <h3>Card Level</h3>
+                      <p>Choose a level to view card stats</p>
+                    </div>
+                    <div className="ri-level-panel-actions">
+                      <span className={"ri-level-owned-badge" + (card.owned && card.level != null ? "" : " is-unowned")}>
+                        {card.owned && card.level != null ? "OWNED · LV " + card.level : card.owned ? "CURRENT" : "NOT OWNED"}
+                      </span>
+                      <button type="button" className="ri-level-panel-close" aria-label="Close card level selector"
+                        onClick={() => setLevelPickerOpen(false)}><X size={16}/></button>
+                    </div>
                   </div>
-                  <div className="ri-level-panel-actions">
-                    <span className={"ri-level-owned-badge" + (card.owned && card.level != null ? "" : " is-unowned")}>
-                      {card.owned && card.level != null ? "OWNED · LV " + card.level : card.owned ? "CURRENT" : "NOT OWNED"}
-                    </span>
-                    <button type="button" className="ri-level-panel-close" aria-label="Close card level selector"
-                      onClick={() => setLevelPickerOpen(false)}><X size={16}/></button>
+                  <div className="ri-level-grid" role="group" aria-label="Choose card level">
+                    {Array.from({ length: cap - minimum + 1 }, (_, index) => minimum + index).map(value => {
+                      const isOwned = card.owned && value === card.level;
+                      return <button key={value} type="button"
+                        className={"ri-level-option" + (viewing === value ? " is-selected" : "") + (isOwned ? " is-owned" : "")}
+                        aria-pressed={viewing === value} aria-label={"Level " + value + (isOwned ? ", your owned level" : "")}
+                        onClick={() => { setLevel(value); setAllLevels(false); setLevelPickerOpen(false); }}>
+                        <strong>{value}</strong>
+                        <span>{isOwned ? "✓ OWNED" : "LEVEL"}</span>
+                      </button>;
+                    })}
                   </div>
-                </div>
-                <div className="ri-level-grid" role="group" aria-label="Choose card level">
-                  {Array.from({ length: cap - minimum + 1 }, (_, index) => minimum + index).map(value => {
-                    const isOwned = card.owned && value === card.level;
-                    return <button key={value} type="button"
-                      className={"ri-level-option" + (viewing === value ? " is-selected" : "") + (isOwned ? " is-owned" : "")}
-                      aria-pressed={viewing === value} aria-label={"Level " + value + (isOwned ? ", your owned level" : "")}
-                      onClick={() => { setLevel(value); setAllLevels(false); setLevelPickerOpen(false); }}>
-                      <strong>{value}</strong>
-                      <span>{isOwned ? "✓ OWNED" : "LEVEL"}</span>
-                    </button>;
-                  })}
-                </div>
-                <div className="ri-level-panel-footer">
-                  <span>Your actual card level</span>
-                  <strong>{card.owned && card.level != null ? "Level " + card.level : card.owned ? "Current level unknown" : "Not owned"}</strong>
+                  <div className="ri-level-panel-footer">
+                    <span>Your actual card level</span>
+                    <strong>{card.owned && card.level != null ? "Level " + card.level : card.owned ? "Current level unknown" : "Not owned"}</strong>
+                  </div>
                 </div>
               </div>
             </div>
+            {hasRows && <button type="button" className="ri-button-secondary ri-inspector-all-levels" aria-pressed={allLevels}
+              onClick={() => setAllLevels(!allLevels)}>{allLevels ? "Selected level" : "All levels"}</button>}
           </div>
-          {hasRows && <button type="button" className="ri-button-secondary ri-inspector-all-levels" aria-pressed={allLevels}
-            onClick={() => setAllLevels(!allLevels)}>{allLevels ? "Selected level" : "All levels"}</button>}
         </section>
 
         {referenceStatus === "loading" && <p className="ri-inspector-note" role="status">Loading the card reference…</p>}
