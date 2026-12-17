@@ -16,6 +16,8 @@ html[data-theme="light"] {
   --ri-accent: #2856a8;
   --ri-accent-strong: #20488f;
   --ri-accent-soft: #edf3ff;
+  --ri-btn-bg: #2856a8;
+  --ri-btn-bg-hover: #20488f;
   --ri-success: #16835f;
   --ri-success-soft: #eaf7f0;
   --ri-warning: #a97819;
@@ -36,6 +38,8 @@ html[data-theme="dark"] {
   --ri-accent: #8eaff0;
   --ri-accent-strong: #a9c2f5;
   --ri-accent-soft: #243653;
+  --ri-btn-bg: #2b5cb8;
+  --ri-btn-bg-hover: #376dd1;
   --ri-success: #62d2a6;
   --ri-success-soft: #173b34;
   --ri-warning: #f0c56e;
@@ -111,8 +115,8 @@ body {
 .ri-search { box-shadow:0 1px 2px rgba(16,24,40,.025); }
 .ri-search input { color:var(--ri-text); background:transparent; }
 .ri-search>span { color:var(--ri-sub); }
-.ri-search button,.ri-button { background:var(--ri-accent); border-color:var(--ri-accent); color:#fff; }
-.ri-search button:hover,.ri-button:hover { background:var(--ri-accent-strong); border-color:var(--ri-accent-strong); }
+.ri-search button,.ri-button { background:var(--ri-btn-bg); border-color:var(--ri-btn-bg); color:#fff; }
+.ri-search button:hover,.ri-button:hover { background:var(--ri-btn-bg-hover); border-color:var(--ri-btn-bg-hover); }
 .ri-button-secondary:hover { background:var(--ri-surface-2); border-color:var(--ri-accent); }
 .ri-status-good { color:var(--ri-success); background:var(--ri-success-soft); border-color:color-mix(in srgb,var(--ri-success) 25%,var(--ri-border)); }
 .ri-alert { background:var(--ri-danger-soft); border-color:color-mix(in srgb,var(--ri-danger) 28%,var(--ri-border)); color:var(--ri-danger); }
@@ -156,7 +160,7 @@ body {
 .ri-deck-tile strong,.ri-card strong { color:var(--ri-text); }
 .ri-deck-tile small,.ri-card small { color:var(--ri-sub); }
 .ri-filterbar input,.ri-filterbar select,.ri-field input,.ri-field select,.ri-panel>select {
-  background:var(--ri-paper);
+  background-color:var(--ri-paper);
   color:var(--ri-text);
   border-color:var(--ri-border);
 }
@@ -222,21 +226,25 @@ body {
 
 /* Card collection filters and sort controls. */
 .ri-cards-toolbar .ri-filterbar,.ri-cards-toolbar .ri-ownership-toggle,
-.ri-card-search,.ri-level-popover,.ri-card-sort-select,.ri-card-sort-toggle,
-.ri-card-sort-level,.ri-card-sort-status {
+.ri-card-search,.ri-level-popover,.ri-card-sort-select select,.ri-card-sort-toggle {
   background:var(--ri-paper);
   border-color:var(--ri-border);
   color:var(--ri-text);
 }
+.ri-card-sort-select,.ri-card-sort-level,.ri-card-sort-status {
+  background:transparent;
+  border-color:transparent;
+  color:var(--ri-sub);
+}
 .ri-card-search { background:var(--ri-surface-2); }
 .ri-card-search input { background:transparent; color:var(--ri-text); }
 .ri-card-search input::placeholder { color:var(--ri-muted); }
-.ri-ownership-toggle button,.ri-card-sort-toggle { color:var(--ri-sub); }
-.ri-ownership-toggle button.is-active,.ri-card-sort-toggle.is-active {
-  background:var(--ri-accent);
+.ri-ownership-toggle button,.ri-card-sort-toggle button { color:var(--ri-sub); }
+.ri-ownership-toggle button.is-active,.ri-card-sort-toggle button.is-active {
+  background:var(--ri-btn-bg);
   color:#fff;
 }
-.ri-card-sort-level-label,.ri-card-sort-status { color:var(--ri-sub); }
+.ri-card-sort-level-label,.ri-card-sort-status,.ri-card-sort-select>span { color:var(--ri-sub); }
 .ri-filter-count { background:var(--ri-surface-2); border-color:var(--ri-border); color:var(--ri-sub); }
 
 /* Card forms and semantic status colors retain their meaning in both themes. */
@@ -579,6 +587,7 @@ html[data-theme] .royal-app :where(button,a,input,select,textarea,summary):focus
   color:var(--ri-text);
 }
 .ri-inspector-facts { border-color:var(--ri-border); background:var(--ri-border); }
+.ri-inspector-facts.ri-inspector-information-facts { background:transparent; }
 .ri-inspector-fact.is-unavailable { background:var(--ri-surface-2); }
 .ri-inspector-fact.is-unavailable dt,.ri-inspector-fact.is-unavailable dd { color:var(--ri-muted); }
 .ri-inspector-facts dt,.ri-inspector-facts dd { color:var(--ri-text); }
@@ -618,7 +627,7 @@ html[data-theme] .royal-app :where(button,a,input,select,textarea,summary):focus
 .ri-inspector-form-marker.is-evolution { filter:drop-shadow(0 0 2px rgba(166,121,238,.32)); }
 .ri-inspector-form-marker.is-hero { filter:drop-shadow(0 0 2px rgba(237,182,88,.34)); }
 .ri-ownership-toggle button { color:var(--ri-sub); }
-.ri-ownership-toggle button.is-active { background:var(--ri-accent); color:#fff; }
+.ri-ownership-toggle button.is-active { background:var(--ri-btn-bg); color:#fff; }
 .ri-card-search { background:var(--ri-surface-2); }
 .ri-card-search input { background:transparent; color:var(--ri-text); }
 .ri-card-search input::placeholder { color:var(--ri-muted); }
@@ -636,6 +645,7 @@ html[data-theme="dark"] .ri-inspector-table tbody th,
 html[data-theme="dark"] .ri-inspector-table tbody td { background:var(--ri-surface-2); }
 html[data-theme="dark"] .ri-inspector-forms button[aria-pressed="true"] { background:var(--ri-surface-3); }
 html[data-theme="dark"] .ri-inspector-facts { background:var(--ri-border); }
+html[data-theme="dark"] .ri-inspector-facts.ri-inspector-information-facts { background:transparent; }
 html[data-theme="dark"] .ri-inspector-fact.is-unavailable { background:#202a39; }
 html[data-theme="dark"] .ri-inspector-table thead,
 html[data-theme="dark"] .ri-inspector-table thead th { background:#202d40; }
@@ -1186,7 +1196,7 @@ html[data-theme="dark"] .ri-filterbar input,
 html[data-theme="dark"] .ri-filterbar select,
 html[data-theme="dark"] .ri-field input,
 html[data-theme="dark"] .ri-field select,
-html[data-theme="dark"] .ri-panel>select { background:#101827; border-color:var(--ri-border); color:var(--ri-text); }
+html[data-theme="dark"] .ri-panel>select { background-color:#101827; border-color:var(--ri-border); color:var(--ri-text); }
 html[data-theme="dark"] .ri-search input::placeholder,
 html[data-theme="dark"] .ri-filterbar input::placeholder,
 html[data-theme="dark"] .ri-field input::placeholder { color:var(--ri-muted); }
@@ -1231,14 +1241,16 @@ html[data-theme="dark"] .ri-cards-toolbar .ri-filterbar,
 html[data-theme="dark"] .ri-cards-toolbar .ri-ownership-toggle,
 html[data-theme="dark"] .ri-card-search,
 html[data-theme="dark"] .ri-level-popover,
+html[data-theme="dark"] .ri-card-sort-select select,
+html[data-theme="dark"] .ri-card-sort-toggle { background:var(--ri-paper); border-color:var(--ri-border); color:var(--ri-text); }
+html[data-theme="dark"] .ri-card-sort-toggle { background:var(--ri-surface-2); }
 html[data-theme="dark"] .ri-card-sort-select,
-html[data-theme="dark"] .ri-card-sort-toggle,
 html[data-theme="dark"] .ri-card-sort-level,
-html[data-theme="dark"] .ri-card-sort-status { background:var(--ri-paper); border-color:var(--ri-border); color:var(--ri-text); }
+html[data-theme="dark"] .ri-card-sort-status { background:transparent; border-color:transparent; color:var(--ri-sub); }
 html[data-theme="dark"] .ri-ownership-toggle button,
-html[data-theme="dark"] .ri-card-sort-toggle { color:var(--ri-sub); }
+html[data-theme="dark"] .ri-card-sort-toggle button { color:var(--ri-sub); }
 html[data-theme="dark"] .ri-ownership-toggle button.is-active,
-html[data-theme="dark"] .ri-card-sort-toggle.is-active { background:var(--ri-accent); color:#fff; }
+html[data-theme="dark"] .ri-card-sort-toggle button.is-active { background:var(--ri-btn-bg); color:#fff; }
 html[data-theme="dark"] .ri-generator-hint,
 html[data-theme="dark"] .ri-playstyle-analysis,
 html[data-theme="dark"] .ri-playstyle-factors,
@@ -1437,4 +1449,229 @@ html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolved
 html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolved-champion:not(:disabled):hover {
   border-color:#9b7be6;
   box-shadow:0 10px 24px rgba(38,20,74,.5);
+}
+
+/* ==========================================================================
+   Phase 1 UI/UX fixes: tables, dark-mode controls, Playbook/Strategy light
+   mode inside .ri-main, and non-overlapping theme toggle placement.
+   ========================================================================== */
+
+/* Prevent unscoped legacy table dark colors from bleeding into main app tables. */
+.ri-main th,
+.ri-revamp-table th,
+.ri-api-table th,
+.ri-role-ranking-scroll th {
+  background:var(--ri-surface-2);
+  color:var(--ri-sub);
+  border-color:var(--ri-border);
+}
+.ri-main td,
+.ri-revamp-table td,
+.ri-api-table td,
+.ri-role-ranking-scroll td {
+  background:var(--ri-paper);
+  color:var(--ri-text);
+  border-color:var(--ri-border);
+}
+.ri-main tbody tr:nth-child(even) td,
+.ri-revamp-table tbody tr:nth-child(even) td,
+.ri-api-table tbody tr:nth-child(even) td,
+.ri-role-ranking-scroll tbody tr:nth-child(even) td {
+  background:var(--ri-surface-2);
+}
+.ri-role-ranking-scroll tr:first-child td {
+  background:var(--ri-accent-soft);
+  color:var(--ri-accent-strong);
+}
+html[data-theme="dark"] .ri-revamp-table th,
+html[data-theme="dark"] .ri-api-table th,
+html[data-theme="dark"] .ri-role-ranking-scroll th {
+  background:#202d40;
+  color:var(--ri-sub);
+  border-color:var(--ri-border);
+}
+html[data-theme="dark"] .ri-revamp-table td,
+html[data-theme="dark"] .ri-api-table td,
+html[data-theme="dark"] .ri-role-ranking-scroll td {
+  background:var(--ri-paper);
+  color:var(--ri-text);
+  border-color:var(--ri-border);
+}
+html[data-theme="dark"] .ri-revamp-table tbody tr:nth-child(even) td,
+html[data-theme="dark"] .ri-api-table tbody tr:nth-child(even) td,
+html[data-theme="dark"] .ri-role-ranking-scroll tbody tr:nth-child(even) td {
+  background:var(--ri-surface-2);
+}
+html[data-theme="dark"] .ri-role-ranking-scroll tr:first-child td {
+  background:var(--ri-accent-soft);
+  color:var(--ri-text);
+}
+
+/* Crisp dropdown chevrons & high-contrast buttons/badges in Dark mode. */
+html[data-theme="dark"] .ri-main select:not([multiple]),
+html[data-theme="dark"] .ri-inspector select:not([multiple]) {
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 7 5 5 5-5' fill='none' stroke='%23cbd5e1' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 13px center;
+  background-size:18px 18px;
+}
+html[data-theme="dark"] .ri-battle-result,
+html[data-theme="dark"] .ri-battle-result.is-unknown {
+  background:var(--ri-surface-2);
+  border-color:var(--ri-border);
+  color:var(--ri-sub);
+}
+html[data-theme="dark"] .ri-battle-result.is-win {
+  background:var(--ri-success-soft);
+  border-color:color-mix(in srgb,var(--ri-success) 38%,var(--ri-border));
+  color:var(--ri-success);
+}
+html[data-theme="dark"] .ri-battle-result.is-loss {
+  background:var(--ri-danger-soft);
+  border-color:color-mix(in srgb,var(--ri-danger) 38%,var(--ri-border));
+  color:var(--ri-danger);
+}
+html[data-theme="dark"] .ri-team-select.is-selected,
+html[data-theme="dark"] .ri-team-select:disabled {
+  background:var(--ri-success-soft);
+  border-color:color-mix(in srgb,var(--ri-success) 42%,var(--ri-border));
+  color:var(--ri-success);
+}
+
+/* Playbook, Strategy & Lab sub-panels inside .ri-main (light + dark safe). */
+.ri-main .deck-playbook { color:var(--ri-text); }
+.ri-main .deck-play-header {
+  background:linear-gradient(135deg,var(--ri-accent-soft),var(--ri-surface-2));
+  border-color:var(--ri-border);
+  box-shadow:none;
+}
+.ri-main .deck-play-eyebrow { color:var(--ri-accent); }
+.ri-main .deck-play-header h3,
+.ri-main .deck-play-phase h4,
+.ri-main .deck-play-section-head,
+.ri-main .deck-play-section-head h4,
+.ri-main .deck-play-matchup-title,
+.ri-main .deck-play-card-head strong,
+.ri-main .deck-play-details summary,
+.ri-main .deck-play-alternative > summary,
+.ri-main .deck-play-card-jobs article p b {
+  color:var(--ri-text);
+}
+.ri-main .deck-play-header p,
+.ri-main .deck-play-phase header p,
+.ri-main .deck-play-section-head p,
+.ri-main .deck-play-footnote,
+.ri-main .deck-play-card-head span,
+.ri-main .deck-play-details ul,
+.ri-main .deck-play-card-jobs article p {
+  color:var(--ri-sub);
+}
+.ri-main .deck-play-quick span {
+  background:var(--ri-paper);
+  border-color:var(--ri-border);
+  color:var(--ri-text);
+}
+.ri-main .deck-play-phase,
+.ri-main .deck-play-matchup,
+.ri-main .deck-play-details,
+.ri-main .deck-play-alternative {
+  background:var(--ri-paper);
+  border-color:var(--ri-border);
+  color:var(--ri-text);
+}
+.ri-main .deck-play-phase header { border-color:var(--ri-border); }
+.ri-main .deck-play-phase header > span {
+  background:var(--ri-accent-soft);
+  border-color:color-mix(in srgb,var(--ri-accent) 28%,var(--ri-border));
+  color:var(--ri-accent);
+}
+.ri-main .deck-play-phase li,
+.ri-main .deck-play-matchup li { color:var(--ri-text); }
+.ri-main .deck-play-phase p.deck-play-warning,
+.ri-main .deck-play-warning {
+  background:var(--ri-warning-soft);
+  border-color:color-mix(in srgb,var(--ri-warning) 35%,var(--ri-border));
+  color:var(--ri-warning);
+}
+html[data-theme="light"] .ri-main .deck-play-phase p.deck-play-warning,
+html[data-theme="light"] .ri-main .deck-play-warning {
+  color:#765719;
+  border-color:#e6d29d;
+}
+.ri-main .deck-play-counters { color:var(--ri-success); }
+.ri-main .deck-play-card-jobs article {
+  background:var(--ri-surface-2);
+  border-color:var(--ri-border);
+}
+.ri-main .deck-play-card-jobs .deck-play-card-job { color:var(--ri-success); }
+
+/* Deck Strategy status & caution contrast in light + dark. */
+.ri-main .reasoned-status { color:var(--ri-sub); }
+.ri-main .reasoned-status.strong { color:var(--ri-success); }
+.ri-main .reasoned-status.watch { color:var(--ri-warning); }
+.ri-main .reasoned-status.weak { color:var(--ri-danger); }
+.ri-main .reasoned-track i { background:var(--ri-accent); }
+.ri-main .reasoned-caution { color:var(--ri-warning); }
+.ri-main .reasoned-focus-picker {
+  background:var(--ri-surface-2);
+  border:1px solid var(--ri-border);
+  box-shadow:none;
+}
+.ri-main .reasoned-focus-picker label { color:var(--ri-text); }
+.ri-main .reasoned-focus-picker p { color:var(--ri-sub); }
+.ri-main .reasoned-focus-picker select {
+  background:var(--ri-paper);
+  border-color:var(--ri-border);
+  color:var(--ri-text);
+}
+.ri-main .self-lab-alternatives th,
+.ri-main .self-lab-alternatives td {
+  color:var(--ri-text);
+  border-color:var(--ri-border);
+}
+.ri-main .live-meta-incomplete,
+.ri-main .live-meta-failed,
+.ri-main .live-meta-partial {
+  background:var(--ri-warning-soft);
+  border-color:color-mix(in srgb,var(--ri-warning) 35%,var(--ri-border));
+  color:var(--ri-warning);
+}
+html[data-theme="light"] .ri-main .live-meta-incomplete,
+html[data-theme="light"] .ri-main .live-meta-failed,
+html[data-theme="light"] .ri-main .live-meta-partial,
+html[data-theme="light"] .ri-main .live-meta-failed li,
+html[data-theme="light"] .ri-main .live-meta-failed li strong,
+html[data-theme="light"] .ri-main .live-meta-failed li span,
+html[data-theme="light"] .ri-main .live-meta-failed summary {
+  color:#765719;
+}
+
+/* Keep the theme toggle cleanly integrated in the header on mobile & tablet
+   so it never floats over cards, dropdowns, or table actions. */
+@media(max-width:1279px) {
+  .ri-topbar { padding-right:104px; }
+  .ri-theme-toggle {
+    top:13px;
+    right:16px;
+    bottom:auto;
+    z-index:40;
+    min-height:36px;
+    box-shadow:none;
+  }
+}
+@media(max-width:760px) {
+  .ri-topbar { padding-right:94px; }
+  .ri-theme-toggle {
+    top:11px;
+    right:14px;
+    bottom:auto;
+    min-height:36px;
+    padding:0 10px;
+  }
+  .ri-main { padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
+}
+@media(max-width:390px) {
+  .ri-topbar { padding-right:86px; }
+  .ri-theme-toggle { width:auto; padding:0 9px; }
+  .ri-theme-toggle span { display:inline; }
 }

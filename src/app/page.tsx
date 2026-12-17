@@ -327,7 +327,7 @@ export default function Home() {
                   </div>
                   <div className="ri-overview-deck-meta">
                     {player.deck.length===8&&<span className="ri-overview-deck-chip is-elixir">
-                      <ElixirIcon cost={currentDeck?.avg!=null?Number(currentDeck.avg.toFixed(1)):null} size={15} decorative/>
+                      <svg className="ri-overview-elixir-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 2.5C9.2 6.3 5.3 10.3 5.3 14.5a6.7 6.7 0 0 0 13.4 0C18.7 10.3 14.8 6.3 12 2.5Z" fill="currentColor"/></svg>
                       <span>{currentDeck?.avg?.toFixed(2)??"—"} average elixir</span>
                     </span>}
                     {player.deck.length===8&&<span className="ri-overview-deck-chip">{currentWinCondition}</span>}
@@ -446,22 +446,24 @@ export default function Home() {
                 <button className="ri-text-button" onClick={()=>{setReplaceId(selectedCard.id);setSelectedCard(null);setCardsOwnership("Owned");setCardsFilter("");chooseTab("Cards");}}>Replace card</button>
                 <button className="ri-text-button" onClick={()=>{setDeck(deck.filter(c=>c.id!==selectedCard.id));setSelectedCard(null);setSelf(null);setReplaceId(null);}}>Remove <X size={14}/></button>
               </div>}
-              {strategy&&<div className="ri-mini-metrics"><span>Air defense <strong>{strategy.scenarios.find(x=>x.id==="air")?.score??"—"}/100</strong></span>
-                <span>Tank defense <strong>{strategy.scenarios.find(x=>x.id==="tanks")?.score??"—"}/100</strong></span>
-                <span>Swarm defense <strong>{strategy.scenarios.find(x=>x.id==="swarms")?.score??"—"}/100</strong></span></div>}
-              <div className="ri-deck-summary" aria-label="Deck elixir summary">
-                <div className="ri-deck-summary-item">
-                  <svg className="ri-deck-summary-elixir" viewBox="0 0 24 24" role="img" aria-label="Average elixir">
-                    <path d="M12 2.5C9.2 6.3 5.3 10.3 5.3 14.5a6.7 6.7 0 0 0 13.4 0C18.7 10.3 14.8 6.3 12 2.5Z" fill="currentColor"/>
-                    <path d="M9 15.2c.2 1.6 1.2 2.5 2.8 2.8" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round"/>
-                  </svg>
-                  <span>Average elixir</span><strong>{current?.avg?.toFixed(2)??"—"}</strong>
-                  {current?.avg!=null&&<small className={`ri-deck-summary-rating ${current.avg<=3.3?"is-excellent":current.avg<=4?"is-good":"is-slow"}`}>{current.avg<=3.3?"Excellent":current.avg<=4?"Good":"Slow"}</small>}
-                </div>
-                <div className="ri-deck-summary-item">
-                  <Repeat2 size={17} strokeWidth={2.2} aria-hidden="true"/>
-                  <span>4-card cycle</span><strong>{current?.cycle??"—"}</strong>
-                  {current?.cycle!=null&&<small className={`ri-deck-summary-rating ${current.cycle<=10?"is-excellent":current.cycle<=12?"is-good":"is-slow"}`}>{current.cycle<=10?"Excellent":current.cycle<=12?"Good":"Slow"}</small>}
+              <div className="ri-deck-stats-row">
+                {strategy&&<div className="ri-mini-metrics"><span>Air defense <strong>{strategy.scenarios.find(x=>x.id==="air")?.score??"—"}/100</strong></span>
+                  <span>Tank defense <strong>{strategy.scenarios.find(x=>x.id==="tanks")?.score??"—"}/100</strong></span>
+                  <span>Swarm defense <strong>{strategy.scenarios.find(x=>x.id==="swarms")?.score??"—"}/100</strong></span></div>}
+                <div className="ri-deck-summary" aria-label="Deck elixir summary">
+                  <div className="ri-deck-summary-item">
+                    <svg className="ri-deck-summary-elixir" viewBox="0 0 24 24" role="img" aria-label="Average elixir">
+                      <path d="M12 2.5C9.2 6.3 5.3 10.3 5.3 14.5a6.7 6.7 0 0 0 13.4 0C18.7 10.3 14.8 6.3 12 2.5Z" fill="currentColor"/>
+                      <path d="M9 15.2c.2 1.6 1.2 2.5 2.8 2.8" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round"/>
+                    </svg>
+                    <span>Average elixir</span><strong>{current?.avg?.toFixed(2)??"—"}</strong>
+                    {current?.avg!=null&&<small className={`ri-deck-summary-rating ${current.avg<=3.3?"is-excellent":current.avg<=4?"is-good":"is-slow"}`}>{current.avg<=3.3?"Excellent":current.avg<=4?"Good":"Slow"}</small>}
+                  </div>
+                  <div className="ri-deck-summary-item">
+                    <Repeat2 size={17} strokeWidth={2.2} aria-hidden="true"/>
+                    <span>4-card cycle</span><strong>{current?.cycle??"—"}</strong>
+                    {current?.cycle!=null&&<small className={`ri-deck-summary-rating ${current.cycle<=10?"is-excellent":current.cycle<=12?"is-good":"is-slow"}`}>{current.cycle<=10?"Excellent":current.cycle<=12?"Good":"Slow"}</small>}
+                  </div>
                 </div>
               </div>
             </section>
