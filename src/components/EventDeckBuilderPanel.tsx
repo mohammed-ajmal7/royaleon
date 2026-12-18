@@ -101,53 +101,54 @@ export function EventDeckBuilderPanel({
 
       {error && <div className="ri-alert" role="alert">{error}</div>}
 
-      <div className="ri-ev-controls">
-        <label className="ri-field">
-          <span>Target event / challenge rule</span>
-          <select
-            value={activeRule.id}
-            onChange={(e) => setSelectedId(e.target.value)}
-          >
-            {liveRulesets.length > 0 && (
-              <optgroup label={`Live Events (${liveRulesets.length})`}>
-                {liveRulesets.map((r) => (
+      <div className="ri-ev-top-grid">
+        <div className="ri-ev-controls">
+          <label className="ri-field">
+            <span>Target event / challenge rule</span>
+            <select
+              value={activeRule.id}
+              onChange={(e) => setSelectedId(e.target.value)}
+            >
+              {liveRulesets.length > 0 && (
+                <optgroup label={`Live Events (${liveRulesets.length})`}>
+                  {liveRulesets.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.title} · Lv {r.levelCap}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
+              <optgroup label="Challenge Rule Presets">
+                {PRACTICE_EVENT_PRESETS.map((r) => (
                   <option key={r.id} value={r.id}>
-                    {r.title} · Lv {r.levelCap}
+                    {r.title}
                   </option>
                 ))}
               </optgroup>
-            )}
-            <optgroup label="Challenge Rule Presets">
-              {PRACTICE_EVENT_PRESETS.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.title}
-                </option>
-              ))}
-            </optgroup>
-          </select>
-        </label>
-        <div className="ri-ev-meta-badges">
-          <span className="ri-status">
-            {activeRule.source === "live" ? "Live API Event" : "Practice Rule Preset"}
-          </span>
-          <span className="ri-status">Level Cap: Lv {activeRule.levelCap}</span>
-          <span className="ri-status">Max Avg Elixir: {activeRule.maxElixir}</span>
+            </select>
+          </label>
+          <div className="ri-ev-meta-badges">
+            <span className="ri-status">
+              {activeRule.source === "live" ? "Live API Event" : "Practice Rule Preset"}
+            </span>
+            <span className="ri-status">Level Cap: Lv {activeRule.levelCap}</span>
+            <span className="ri-status">Max Avg Elixir: {activeRule.maxElixir}</span>
+          </div>
+          {liveRulesets.length === 0 && !loading && (
+            <p className="ri-tiny ri-muted" style={{ margin: 0 }}>
+              No live events returned right now; using standard challenge presets.
+            </p>
+          )}
         </div>
-      </div>
 
-      {liveRulesets.length === 0 && !loading && (
-        <p className="ri-tiny ri-muted">
-          No active live events were returned by /v1/events right now; using standard challenge presets below.
-        </p>
-      )}
-
-      <div className="ri-ev-rules-box">
-        <strong><Sparkles size={14} aria-hidden="true" /> Applied event rules</strong>
-        <ul>
-          {activeRule.rules.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
+        <div className="ri-ev-rules-box">
+          <strong><Sparkles size={14} aria-hidden="true" /> Applied event rules</strong>
+          <ul>
+            {activeRule.rules.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
       </div>
 
       {!activeRule.constructible ? (

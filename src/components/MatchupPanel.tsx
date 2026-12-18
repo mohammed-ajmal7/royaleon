@@ -144,51 +144,55 @@ export function MatchupPanel({
       </div>
 
       <div className="ri-revamp-two-col">
-        <div className="ri-field">
-          <span>Load opponent by player tag</span>
-          <div className="ri-revamp-input-row">
-            <input
-              aria-label="Opponent player tag"
-              placeholder="#PLAYER_TAG"
-              value={opponentTag}
-              onChange={(e) => setOpponentTag(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  void scoutOpponent(opponentTag);
-                }
-              }}
-            />
-            <button
-              type="button"
-              className="ri-button"
-              disabled={loading || !opponentTag.trim()}
-              onClick={() => void scoutOpponent(opponentTag)}
-            >
-              <Search size={14} aria-hidden="true" />
-              {loading ? "Loading…" : "Load"}
-            </button>
+        <div className="ri-om-input-card">
+          <div className="ri-field">
+            <span>Load opponent by player tag</span>
+            <div className="ri-revamp-input-row">
+              <input
+                aria-label="Opponent player tag"
+                placeholder="#PLAYER_TAG"
+                value={opponentTag}
+                onChange={(e) => setOpponentTag(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void scoutOpponent(opponentTag);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="ri-button"
+                disabled={loading || !opponentTag.trim()}
+                onClick={() => void scoutOpponent(opponentTag)}
+              >
+                <Search size={14} aria-hidden="true" />
+                {loading ? "Loading…" : "Load"}
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="ri-field">
-          <span>Or import official deck link</span>
-          <div className="ri-revamp-input-row">
-            <input
-              aria-label="Official Clash Royale deck link"
-              placeholder="https://link.clashroyale.com/deck/en?deck=…"
-              value={deckLinkInput}
-              onChange={(e) => setDeckLinkInput(e.target.value)}
-            />
-            <button
-              type="button"
-              className="ri-button-secondary"
-              disabled={!deckLinkInput.trim() || !catalog.length}
-              onClick={handleImportLink}
-            >
-              <Link2 size={14} aria-hidden="true" />
-              Import
-            </button>
+        <div className="ri-om-input-card">
+          <div className="ri-field">
+            <span>Or import official deck link</span>
+            <div className="ri-revamp-input-row">
+              <input
+                aria-label="Official Clash Royale deck link"
+                placeholder="https://link.clashroyale.com/deck/en?deck=…"
+                value={deckLinkInput}
+                onChange={(e) => setDeckLinkInput(e.target.value)}
+              />
+              <button
+                type="button"
+                className="ri-button-secondary"
+                disabled={!deckLinkInput.trim() || !catalog.length}
+                onClick={handleImportLink}
+              >
+                <Link2 size={14} aria-hidden="true" />
+                Import
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -318,7 +322,16 @@ export function MatchupPanel({
                             {row.lowSample && <small className="ri-muted"> · small sample</small>}
                           </td>
                           <td>{row.wins}W–{row.losses}L <span className="ri-muted">(n={row.battles})</span></td>
-                          <td>{row.winRate != null ? `${row.winRate.toFixed(0)}%` : "—"}</td>
+                          <td>
+                            <span
+                              className={
+                                "ri-om-rate-pill" +
+                                (row.winRate == null ? "" : row.winRate >= 55 ? " is-good" : row.winRate < 45 ? " is-warn" : "")
+                              }
+                            >
+                              {row.winRate != null ? `${row.winRate.toFixed(0)}%` : "—"}
+                            </span>
+                          </td>
                           <td>
                             {row.sampleOpponentCards && (
                               <button

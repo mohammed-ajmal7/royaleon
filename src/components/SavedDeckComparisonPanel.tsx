@@ -220,6 +220,13 @@ export function SavedDeckComparisonPanel({
                       {row.winRate != null ? `${row.winRate.toFixed(1)}% (n=${row.decided})` : "n=0"}
                     </span>
                   </header>
+                  <div className="ri-dc-mini-deck">
+                    {row.cards.map((c) => (
+                      <span className="ri-dc-mini-card" key={c.id} title={c.name}>
+                        {c.image ? <img src={c.image} alt={c.name} loading="lazy" /> : <b>{c.name.slice(0, 3)}</b>}
+                      </span>
+                    ))}
+                  </div>
                   <div className="ri-dc-metrics">
                     <span>Crowns: {row.avgCrownsFor != null ? `${row.avgCrownsFor.toFixed(2)}` : "—"}</span>
                     <span>Elixir: {row.avgElixir != null ? row.avgElixir.toFixed(2) : "—"}</span>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BookOpen, Calendar, Globe2, Scale, Sparkles, Swords, Trophy } from "lucide-react";
+import { BookOpen, BrainCircuit, Calendar, Globe2, Heart, Layers, Scale, Swords, Trophy } from "lucide-react";
 import type { Card, Snapshot } from "../lib/model";
 import { defaults, type Constraints, key } from "../lib/engine";
 import type { MechanicsCatalog } from "../lib/mechanics";
@@ -91,15 +91,26 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
   return <section className="ri-panel ri-deck-laboratory">
     <div className="ri-section-title"><div><h2><Trophy size={19}/> Deck Laboratory</h2><p>Find Ranked decks, test matchups, and build around your cards.</p></div></div>
     <div className="ri-lab-tabs" role="tablist" aria-label="Deck laboratory tools">
-      <button type="button" role="tab" aria-selected={!extraView&&view==="global"} className={!extraView&&view==="global"?"is-active":""} onClick={()=>{setExtraView(null);setView("global");}}><Globe2 size={15}/> Global Deck Finder</button>
-      <button type="button" role="tab" aria-selected={!extraView&&view==="strategy"} className={!extraView&&view==="strategy"?"is-active":""} onClick={()=>{setExtraView(null);setView("strategy");}}><Swords size={15}/> Strategy</button>
-      <button type="button" role="tab" aria-selected={!extraView&&view==="playbook"} className={!extraView&&view==="playbook"?"is-active":""} onClick={()=>{setExtraView(null);setView("playbook");}}><BookOpen size={15}/> Playbook</button>
-      <button type="button" role="tab" aria-selected={!extraView&&view==="collection"} className={!extraView&&view==="collection"?"is-active":""} onClick={()=>{setExtraView(null);setView("collection");}}><Swords size={15}/> Collection Builder</button>
-      <button type="button" role="tab" aria-selected={!extraView&&view==="matchup"} className={!extraView&&view==="matchup"?"is-active":""} onClick={()=>{setExtraView(null);setView("matchup");}}><Swords size={15}/> Matchup Lab</button>
-      <button type="button" role="tab" aria-selected={extraView==="favourite"} className={extraView==="favourite"?"is-active":""} onClick={()=>setExtraView("favourite")}><Sparkles size={15}/> Favourite Card</button>
-      <button type="button" role="tab" aria-selected={extraView==="compare"} className={extraView==="compare"?"is-active":""} onClick={()=>setExtraView("compare")}><Scale size={15}/> Saved Decks</button>
-      <button type="button" role="tab" aria-selected={extraView==="events"} className={extraView==="events"?"is-active":""} onClick={()=>setExtraView("events")}><Calendar size={15}/> Event Builder</button>
+      <button type="button" role="tab" aria-selected={!extraView&&view==="global"} className={!extraView&&view==="global"?"is-active":""} onClick={()=>{setExtraView(null);setView("global");}}><Globe2 size={15}/> <span>Global Deck Finder</span></button>
+      <button type="button" role="tab" aria-selected={!extraView&&view==="strategy"} className={!extraView&&view==="strategy"?"is-active":""} onClick={()=>{setExtraView(null);setView("strategy");}}><BrainCircuit size={15}/> <span>Strategy</span></button>
+      <button type="button" role="tab" aria-selected={!extraView&&view==="playbook"} className={!extraView&&view==="playbook"?"is-active":""} onClick={()=>{setExtraView(null);setView("playbook");}}><BookOpen size={15}/> <span>Playbook</span></button>
+      <button type="button" role="tab" aria-selected={!extraView&&view==="collection"} className={!extraView&&view==="collection"?"is-active":""} onClick={()=>{setExtraView(null);setView("collection");}}><Layers size={15}/> <span>Collection Builder</span></button>
+      <button type="button" role="tab" aria-selected={!extraView&&view==="matchup"} className={!extraView&&view==="matchup"?"is-active":""} onClick={()=>{setExtraView(null);setView("matchup");}}><Swords size={15}/> <span>Matchup Lab</span></button>
+      <button type="button" role="tab" aria-selected={extraView==="favourite"} className={extraView==="favourite"?"is-active":""} onClick={()=>setExtraView("favourite")}><Heart size={15}/> <span>Favourite Card</span></button>
+      <button type="button" role="tab" aria-selected={extraView==="compare"} className={extraView==="compare"?"is-active":""} onClick={()=>setExtraView("compare")}><Scale size={15}/> <span>Saved Decks</span></button>
+      <button type="button" role="tab" aria-selected={extraView==="events"} className={extraView==="events"?"is-active":""} onClick={()=>setExtraView("events")}><Calendar size={15}/> <span>Event Builder</span></button>
     </div>
+    {deck.length===8&&<div className="ri-lab-context" aria-label="Active deck context">
+      <span className="ri-lab-context-title">
+        <strong>{playbook?.title??"Active 8-card deck"}</strong>
+        {playbook?.winConditions?.length?<small>· {playbook.winConditions.join(" + ")}</small>:null}
+      </span>
+      <div className="ri-lab-context-pills">
+        {playbook?.averageElixir!=null&&<span>Avg {playbook.averageElixir.toFixed(2)} elixir</span>}
+        {strategy&&<span>Coverage {strategy.score.toFixed(0)}/100</span>}
+        <span>{deck.filter(c=>c.specialSlot).length}/3 special slots</span>
+      </div>
+    </div>}
     {!extraView&&view==="global"&&<div className="ri-lab-global">
       <div className="ri-section-title"><div><h3><Globe2 size={18}/> Global Deck Finder</h3><p>Adapt global Ranked decks to your owned cards and levels.</p></div></div>
       <div className="ri-generator-controls ri-lab-global-controls">

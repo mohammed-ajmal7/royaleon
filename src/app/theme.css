@@ -1678,6 +1678,159 @@ html[data-theme="light"] .ri-main .deck-play-warning {
   color:var(--ri-text);
   border-color:var(--ri-border);
 }
+
+/* Complete semantic Light + Dark theming for Strategy (.reasoned-*), Collection Builder
+   (.self-lab-*), and Live Meta evidence (.live-meta-*) inside .ri-main. */
+.ri-main .reasoned-hero {
+  background:linear-gradient(135deg,var(--ri-accent-soft),var(--ri-surface-2));
+  border-color:var(--ri-border);
+  box-shadow:none;
+}
+.ri-main .reasoned-eyebrow { color:var(--ri-accent); }
+.ri-main .reasoned-hero h3 { color:var(--ri-text); }
+.ri-main .reasoned-hero h3 small,
+.ri-main .reasoned-hero p { color:var(--ri-sub); }
+.ri-main .reasoned-label {
+  background:var(--ri-paper);
+  border-color:var(--ri-border);
+  color:var(--ri-sub);
+}
+.ri-main .reasoned-threat,
+.ri-main .reasoned-findings,
+.ri-main .reasoned-synergy,
+.ri-main .reasoned-swaps,
+.ri-main .reasoned-detail {
+  background:var(--ri-surface-2);
+  border-color:var(--ri-border);
+  box-shadow:none;
+  color:var(--ri-text);
+}
+.ri-main .reasoned-comparison > div,
+.ri-main .reasoned-card-grid > div {
+  background:var(--ri-paper);
+  border-color:var(--ri-border);
+  color:var(--ri-text);
+}
+.ri-main .reasoned-threat-head strong,
+.ri-main .reasoned-findings h4,
+.ri-main .reasoned-synergy h4,
+.ri-main .reasoned-swaps h4,
+.ri-main .reasoned-comparison strong,
+.ri-main .reasoned-detail summary,
+.ri-main .reasoned-card-grid > div strong {
+  color:var(--ri-text);
+}
+.ri-main .reasoned-threat p,
+.ri-main .reasoned-findings p,
+.ri-main .reasoned-findings li,
+.ri-main .reasoned-synergy li,
+.ri-main .reasoned-swaps p,
+.ri-main .reasoned-detail li,
+.ri-main .reasoned-comparison small,
+.ri-main .reasoned-micro,
+.ri-main .reasoned-battle,
+.ri-main .reasoned-card-grid > div p,
+.ri-main .reasoned-card-grid > div small {
+  color:var(--ri-sub);
+}
+.ri-main .reasoned-track {
+  background:var(--ri-surface-3);
+  border-color:var(--ri-border);
+}
+
+.ri-main .self-lab-blueprint-item,
+.ri-main .self-lab-candidate,
+.ri-main .self-lab-details,
+.ri-main .self-lab-role {
+  background:var(--ri-surface-2);
+  border-color:var(--ri-border);
+  color:var(--ri-text);
+}
+.ri-main .self-lab-card-tile,
+.ri-main .self-lab-factors span,
+.ri-main .self-lab-stats span,
+.ri-main .self-lab-alternatives {
+  background:var(--ri-paper);
+  border-color:var(--ri-border);
+  color:var(--ri-text);
+}
+.ri-main .self-lab-blueprint-item > span {
+  background:var(--ri-accent-soft);
+  color:var(--ri-accent-strong);
+}
+.ri-main .self-lab-kicker,
+.ri-main .self-lab-role-head > span,
+.ri-main .self-lab-score strong,
+.ri-main .self-lab-factors b,
+.ri-main .self-lab-picked b {
+  color:var(--ri-accent);
+}
+.ri-main .self-lab-blueprint-item strong,
+.ri-main .self-lab-candidate-head h4,
+.ri-main .self-lab-card-tile strong,
+.ri-main .self-lab-role-head h5,
+.ri-main .self-lab-picked strong,
+.ri-main .self-lab-details > summary,
+.ri-main .self-lab-alternatives > summary,
+.ri-main .self-lab-note strong {
+  color:var(--ri-text);
+}
+.ri-main .self-lab-blueprint-item small,
+.ri-main .self-lab-candidate-head p,
+.ri-main .self-lab-score strong small,
+.ri-main .self-lab-score > span,
+.ri-main .self-lab-card-tile span,
+.ri-main .self-lab-note,
+.ri-main .self-lab-role-head small {
+  color:var(--ri-sub);
+}
+.ri-main .self-lab-card-tile small { color:var(--ri-accent); }
+.ri-main .self-lab-card-tile em { color:var(--ri-success); }
+.ri-main .self-lab-error {
+  background:var(--ri-danger-soft);
+  border-color:color-mix(in srgb,var(--ri-danger) 35%,var(--ri-border));
+  color:var(--ri-danger);
+}
+.ri-main .self-lab-alternatives table { color:var(--ri-text); }
+.ri-main .self-lab-alternatives th {
+  background:var(--ri-surface-2);
+  color:var(--ri-sub);
+}
+
+.ri-main .live-meta-replacement-heading strong,
+.ri-main .live-meta-replacement-pair strong,
+.ri-main .live-meta-replacement-facts b,
+.ri-main .live-meta-replacement p b,
+.ri-main .live-meta-replacement-combat b {
+  color:var(--ri-text);
+}
+.ri-main .live-meta-replacement-heading p,
+.ri-main .live-meta-replacement-pair small,
+.ri-main .live-meta-replacement-facts span,
+.ri-main .live-meta-replacement p,
+.ri-main .live-meta-replacement-combat span {
+  color:var(--ri-sub);
+}
+.ri-main .live-meta-replacement-pair span { color:var(--ri-accent); }
+.ri-main .live-meta-replacement {
+  background:var(--ri-paper);
+  border-color:var(--ri-border);
+}
+.ri-main .live-meta-replacement-facts span,
+.ri-main .live-meta-replacement-combat,
+.ri-main .live-meta-source-card {
+  background:var(--ri-surface-2);
+  border-color:var(--ri-border);
+}
+.ri-main .live-meta-replacement-caution {
+  background:var(--ri-warning-soft);
+  border-color:color-mix(in srgb,var(--ri-warning) 35%,var(--ri-border));
+  color:var(--ri-warning);
+}
+html[data-theme="light"] .ri-main .live-meta-replacement-caution {
+  color:#765719;
+  border-color:#e6d29d;
+}
 .ri-main .live-meta-incomplete,
 .ri-main .live-meta-failed,
 .ri-main .live-meta-partial {

@@ -316,31 +316,6 @@
   padding: 0;
 }
 
-@media (min-width: 761px) and (max-width: 980px) {
-  .ri-deck-laboratory .ri-lab-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .ri-deck-laboratory .ri-lab-tabs button {
-    flex: 1 1 auto;
-    white-space: nowrap;
-  }
-}
-
-@media (min-width: 981px) {
-  .ri-deck-laboratory .ri-lab-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
-  .ri-deck-laboratory .ri-lab-tabs button {
-    white-space: nowrap;
-  }
-}
-
 /* Meta refresh bar: prevent mobile ownership toggle from pushing Refresh outside the card. */
 .ri-revamp-meta-controls {
   flex-wrap: nowrap;
@@ -2217,5 +2192,336 @@
     font-size: 11px;
     overflow-wrap: break-word;
     word-break: normal;
+  }
+}
+
+/* ==========================================================================
+   Unified Deck Laboratory Architecture (All 8 Workspaces Across Viewports)
+   ========================================================================== */
+
+/* Navigation Bar & Active Deck Context Strip */
+.ri-deck-laboratory .ri-lab-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--ri-border);
+  background: var(--ri-surface-2);
+}
+
+.ri-deck-laboratory .ri-lab-tabs button {
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ri-sub);
+  font-size: 12.5px;
+  font-weight: 680;
+  justify-content: flex-start;
+  gap: 7px;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.ri-deck-laboratory .ri-lab-tabs button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ri-deck-laboratory .ri-lab-tabs button:hover {
+  background: var(--ri-paper);
+  border-color: var(--ri-border);
+  color: var(--ri-text);
+}
+
+.ri-deck-laboratory .ri-lab-tabs button.is-active {
+  background: var(--ri-paper);
+  border-color: color-mix(in srgb, var(--ri-accent) 48%, var(--ri-border));
+  color: var(--ri-accent);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--ri-accent) 14%, transparent);
+}
+
+.ri-lab-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--ri-border);
+  background: var(--ri-surface-2);
+}
+
+.ri-lab-context-title {
+  display: inline-flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ri-lab-context-title strong {
+  font-size: 13px;
+  color: var(--ri-text);
+}
+
+.ri-lab-context-title small {
+  font-size: 12px;
+  color: var(--ri-sub);
+}
+
+.ri-lab-context-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ri-lab-context-pills span {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 680;
+  border: 1px solid var(--ri-border);
+  background: var(--ri-paper);
+  color: var(--ri-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Global Deck Finder Controls & Evidence Layout */
+.ri-deck-laboratory .ri-lab-global-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px 12px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ri-border);
+  background: var(--ri-surface-2);
+}
+
+.ri-deck-laboratory .ri-lab-global-controls .ri-field,
+.ri-deck-laboratory .ri-lab-global-controls .ri-field-small {
+  min-width: 0;
+  width: 100%;
+  flex: none;
+}
+
+.ri-deck-laboratory .ri-lab-global-controls .ri-button {
+  min-height: 41px;
+  justify-content: center;
+}
+
+.ri-main .live-meta-replacement-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Strategy, Playbook & Collection Builder Wide/Tablet/Phone Grids */
+@media (min-width: 1120px) {
+  .ri-main .reasoned-card-grid,
+  .ri-main .deck-play-card-jobs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.ri-main .self-lab-card-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.ri-main .self-lab-card-tile {
+  position: relative;
+  overflow: hidden;
+  padding-top: 11px;
+}
+
+.ri-main .self-lab-card-tile:nth-child(1)::before,
+.ri-main .self-lab-card-tile:nth-child(2)::before,
+.ri-main .self-lab-card-tile:nth-child(3)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+}
+.ri-main .self-lab-card-tile:nth-child(1)::before {
+  background: linear-gradient(90deg, #7c3aed 0%, #c084fc 100%);
+}
+.ri-main .self-lab-card-tile:nth-child(2)::before {
+  background: linear-gradient(90deg, #d97706 0%, #fcd34d 100%);
+}
+.ri-main .self-lab-card-tile:nth-child(3)::before {
+  background: linear-gradient(90deg, #0891b2 0%, #6366f1 100%);
+}
+
+/* Matchup Lab Inputs & Rate Badges */
+.ri-om-input-card {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ri-border);
+  background: var(--ri-surface-2);
+  min-width: 0;
+}
+
+.ri-om-rate-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  border: 1px solid var(--ri-border);
+  background: var(--ri-paper);
+  color: var(--ri-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ri-om-rate-pill.is-good {
+  background: var(--ri-success-soft);
+  border-color: color-mix(in srgb, var(--ri-success) 34%, var(--ri-border));
+  color: var(--ri-success);
+}
+
+.ri-om-rate-pill.is-warn {
+  background: var(--ri-warning-soft);
+  border-color: color-mix(in srgb, var(--ri-warning) 34%, var(--ri-border));
+  color: var(--ri-warning);
+}
+
+/* Favourite Card Metrics Grid */
+.ri-fav-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
+  gap: 6px;
+}
+
+.ri-fav-metrics span {
+  text-align: center;
+  padding: 6px 8px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Saved Decks Visual Mini Deck Strip */
+.ri-dc-mini-deck {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.ri-dc-mini-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 5 / 6;
+  border-radius: 7px;
+  border: 1px solid var(--ri-border);
+  background: var(--ri-paper);
+  padding: 2px;
+  overflow: hidden;
+}
+
+.ri-dc-mini-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Event Builder Two-Column Control Header */
+.ri-ev-top-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: stretch;
+}
+
+.ri-ev-top-grid .ri-ev-controls {
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--ri-border);
+  background: var(--ri-surface-2);
+  align-content: start;
+}
+
+/* Responsive Breakpoints: Laptop, Tablet, Phone */
+@media (max-width: 960px) {
+  .ri-deck-laboratory .ri-lab-global-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ri-ev-top-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .ri-deck-laboratory .ri-lab-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    padding: 5px;
+  }
+
+  .ri-main .reasoned-threats,
+  .ri-main .reasoned-columns,
+  .ri-main .reasoned-comparison,
+  .ri-main .reasoned-card-grid,
+  .ri-main .live-meta-replacement-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ri-dc-mini-deck {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+}
+
+@media (max-width: 560px) {
+  .ri-deck-laboratory .ri-lab-tabs button {
+    min-height: 36px;
+    padding: 6px 8px;
+    font-size: 11.5px;
+    gap: 5px;
+  }
+
+  .ri-deck-laboratory .ri-lab-global-controls {
+    grid-template-columns: 1fr;
+    padding: 10px;
+  }
+
+  .ri-main .self-lab-card-row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .ri-main .self-lab-card-tile {
+    padding: 9px 4px 7px;
+  }
+
+  .ri-main .self-lab-card-tile img {
+    width: 40px;
+    height: 48px;
+  }
+
+  .ri-main .self-lab-blueprint {
+    grid-template-columns: 1fr;
+  }
+
+  .ri-om-problem-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+
+  .ri-dc-card-head {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }
