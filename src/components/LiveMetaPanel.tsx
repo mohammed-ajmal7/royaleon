@@ -22,44 +22,35 @@ export function LiveMetaPanel({meta,progress,busy,error,failed,cancel,retry,targ
       </li>)}
     </ol>
     <p role="status" aria-live="polite">{busy?progress?.message??"Starting fresh requests…":
-      meta?"Analysis finished: "+meta.sampleSize+"/"+meta.requestedCount+
-        " verified Ranked decks · "+(meta.sampleSize*8)+" observed card slots.":
-      "Each click starts a fresh scan. Available verified decks are analyzed; missing accounts are disclosed rather than fabricated."}</p>
+      meta?"Analyzed "+meta.sampleSize+"/"+meta.requestedCount+
+        " Ranked decks · "+(meta.sampleSize*8)+" card slots.":
+      "Runs a live top-"+size+" Ranked scan. Unavailable accounts are skipped."}</p>
     {busy&&<><progress max={progress?.total??100} value={progress?.completed??0}/>
       <button type="button" className="btn secondary" onClick={cancel}>Cancel scan</button></>}
     {error&&<div className="live-meta-incomplete" role="alert">
-      <strong>Could not generate an eligible deck from the available scan.</strong>
+      <strong>No eligible deck found.</strong>
       <p>{error}</p>
-      <p className="micro">If the current deck is displayed below, it is your existing selection,
-        not a recommendation. No missing deck has been invented or substituted.</p>
       {!busy&&<button type="button" className="btn" onClick={retry}>
-        Retry a completely fresh top-{target} scan
+        Retry top-{target} scan
       </button>}
     </div>}
     {meta&&(meta.sampleSize<meta.requestedCount)&&<div className="live-meta-partial" role="status">
-      <strong>Analyzed {meta.sampleSize} of {meta.requestedCount} selected global players</strong>
+      <strong>Sampled {meta.sampleSize} of {meta.requestedCount} global players</strong>
       {skippedCount>0&&<p>
-        Skipped {skippedCount} {skippedCount===1?"player":"players"} with no
-        verifiable recent Ranked 1v1 deck. These players contribute nothing
-        to card usage, roles, pair counts, ranking scores or recommendations.
+        Skipped {skippedCount} {skippedCount===1?"player":"players"} without a recent 1v1 Ranked deck.
       </p>}
-      <p>All recommendations use only the {meta.sampleSize} valid observed decks.
-        Every card and role percentage uses {meta.sampleSize} as its denominator,
-        never {meta.requestedCount}.</p>
+      <p>Usage percentages use n={meta.sampleSize}.</p>
       {meta.leaderboardCount<meta.requestedCount&&<p>
-        The leaderboard supplied only {meta.leaderboardCount} of
-        {" "}{meta.requestedCount} requested accounts; unretrieved ranks are not assumed to have decks.
+        Leaderboard returned {meta.leaderboardCount}/{meta.requestedCount} accounts.
       </p>}
       {meta.leaderboardWarning&&<p>{meta.leaderboardWarning}</p>}
     </div>}
     {!meta&&failed.length>0&&<p className="micro" role="status">
       Skipped {failed.length} unavailable Ranked
-      {failed.length===1?" account":" accounts"}; no eligible verified
-      sample was returned. No replacement decks were invented.
+      {failed.length===1?" account":" accounts"}; no eligible sample returned.
     </p>}
     {meta&&<>
-      <p className="micro">Collected {new Date(meta.startedAt).toLocaleString()} – {new Date(meta.completedAt).toLocaleTimeString()}.
-        {" "}This is the completed scan, not a continuously updating leaderboard. Click again to fetch a new one.</p>
+      <p className="micro">Completed {new Date(meta.completedAt).toLocaleTimeString()} · Snapshot scan (click Find global decks to refresh).</p>
       <details open><summary>Card usage — {meta.sampleSize} observed accounts</summary>
         <div className="live-meta-scroll"><table><thead><tr><th>Card</th><th>Accounts</th><th>Played forms</th></tr></thead>
           <tbody>{meta.usage.map(c=><tr key={c.id}><td>{c.name}</td><td>{c.count}/{meta.sampleSize} ({(c.count/meta.sampleSize*100).toFixed(1)}%)</td>

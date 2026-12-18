@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUpRight, Sparkles } from "lucide-react";
-import type { Card } from "../lib/model";
+import type { Battle, Card } from "../lib/model";
+import { computeBattleUpgradeBonus, summarizeCardBattleTelemetry } from "../lib/upgradeIntelligence";
 
 export type UpgradePriorityScope = "collection" | "deck";
 
@@ -11,10 +12,15 @@ export type UpgradeCandidate = {
   score: number;
   inSelectedDeck: boolean;
   reason: string;
+  battleAppearances: number;
+  battleWinRate: number | null;
 };
 
 export type RankUpgradeOptions = {
   scope?: UpgradePriorityScope;
+  battles?: Battle[];
+  playerTag?: string;
+  useBattleSignals?: boolean;
 };
 
 const ROLE_PRIORITY_WEIGHTS: Record<string, number> = {
@@ -55,9 +61,14 @@ export function rankUpgradePriorities(
   options: RankUpgradeOptions = {},
 ): UpgradeCandidate[] {
   const scope = options.scope ?? "collection";
+  const useBattleSignals = options.useBattleSignals ?? true;
   const safeCap = Math.max(1, cap);
   const deckIds = new Set(deck.map((d) => d.id));
   const seenIds = new Set<number>();
+  const telemetrySummary =
+    useBattleSignals && options.battles?.length
+      ? summarizeCardBattleTelemetry(options.battles, options.playerTag)
+      : null;
 
   return cards
     .filter((c) => {
@@ -76,9 +87,12 @@ export function rankUpgradePriorities(
       const improvementScore = Math.min(gap, 6) * 3;
       const levelReadiness = Math.round((Math.max(0, level) / safeCap) * 8);
       const { score: gameplayScore, topRoles } = scoreGameplayValue(card.roles ?? []);
-      const score = improvementScore + levelReadiness + gameplayScore;
+      const telemetry = telemetrySummary?.byCardId.get(card.id);
+      const battleBonus = computeBattleUpgradeBonus(telemetry, (card.roles ?? []).length);
+      const score = improvementScore + levelReadiness + gameplayScore + battleBonus.score;
 
       const tags = [...topRoles, `${gap} ${gap === 1 ? "lvl" : "lvls"} below cap`];
+      if (battleBonus.summary) tags.push(battleBonus.summary);
       if (inSelectedDeck) tags.push("Active deck");
 
       return {
@@ -86,6 +100,8 @@ export function rankUpgradePriorities(
         score,
         inSelectedDeck,
         reason: tags.join(" · "),
+        battleAppearances: telemetry?.appearances ?? 0,
+        battleWinRate: telemetry?.winRate ?? null,
       };
     })
     .sort(
@@ -108,17 +124,20 @@ export function UpgradePriorityPanel({
   cards,
   deck,
   cap,
+  battles = [],
   onSelectCard,
 }: {
   playerTag: string;
   cards: Card[];
   deck: Card[];
   cap: number;
+  battles?: Battle[];
   onSelectCard: (card: Card) => void;
 }) {
   const [resource, setResource] = useState<SavedResources>({ gold: 0, wildCards: 0, shards: 0 });
   const [savedNotice, setSavedNotice] = useState("");
   const [scope, setScope] = useState<UpgradePriorityScope>("collection");
+  const [useBattleSignals, setUseBattleSignals] = useState(true);
 
   useEffect(() => {
     try {
@@ -146,7 +165,12 @@ export function UpgradePriorityPanel({
     }
   }
 
-  const ranked = rankUpgradePriorities(cards, deck, cap, { scope });
+  const ranked = rankUpgradePriorities(cards, deck, cap, {
+    scope,
+    battles,
+    playerTag,
+    useBattleSignals,
+  });
 
   return (
     <div className="ri-stack">
@@ -156,20 +180,33 @@ export function UpgradePriorityPanel({
             <h2><Sparkles size={17} aria-hidden="true" /> Upgrade Priority</h2>
             <p>
               {scope === "deck"
-                ? "Ranks under-cap cards in your active deck by level, potential improvement, and gameplay role."
-                : "Ranks your owned under-cap collection by level, potential improvement, and gameplay role."}
+                ? "Ranks under-cap deck cards by level, usage & role."
+                : "Ranks owned under-cap cards by level, usage & role."}
+              {battles.length > 0 && useBattleSignals ? ` (Sample: n=${battles.length} battles)` : ""}
             </p>
           </div>
-          <label className="ri-field" style={{ flex: "0 1 auto" }}>
-            <span>Priority based on</span>
-            <select
-              value={scope}
-              onChange={(e) => setScope(e.target.value as UpgradePriorityScope)}
-            >
-              <option value="collection">Entire Collection</option>
-              <option value="deck">Current Deck Only</option>
-            </select>
-          </label>
+          <div className="ri-row ri-up-controls">
+            <label className="ri-field" style={{ flex: "0 1 auto" }}>
+              <span>Priority based on</span>
+              <select
+                value={scope}
+                onChange={(e) => setScope(e.target.value as UpgradePriorityScope)}
+              >
+                <option value="collection">Entire Collection</option>
+                <option value="deck">Current Deck Only</option>
+              </select>
+            </label>
+            <label className="ri-field" style={{ flex: "0 1 auto" }}>
+              <span>Ranking mode</span>
+              <select
+                value={useBattleSignals ? "smart" : "static"}
+                onChange={(e) => setUseBattleSignals(e.target.value === "smart")}
+              >
+                <option value="smart">Battle Intelligence</option>
+                <option value="static">Level &amp; Role Only</option>
+              </select>
+            </label>
+          </div>
         </div>
 
         <div className="ri-revamp-resource-bar">
