@@ -716,6 +716,86 @@
   }
 }
 
+/* Recent Player Tags */
+.ri-recent-tags {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin: -4px 0 12px;
+}
+
+.ri-recent-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--ri-sub);
+}
+
+.ri-recent-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ri-recent-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--ri-border);
+  background: var(--ri-paper);
+  overflow: hidden;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ri-recent-pill:hover {
+  border-color: var(--ri-accent);
+}
+
+.ri-recent-pill.is-active {
+  background: var(--ri-accent-soft);
+  border-color: var(--ri-accent);
+}
+
+.ri-recent-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  padding: 4px 8px 4px 10px;
+  color: var(--ri-text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ri-recent-pick strong {
+  font-weight: 680;
+}
+
+.ri-recent-pick small {
+  color: var(--ri-sub);
+  font-size: 11px;
+}
+
+.ri-recent-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: transparent;
+  padding: 4px 8px 4px 2px;
+  color: var(--ri-muted);
+  cursor: pointer;
+}
+
+.ri-recent-remove:hover {
+  color: var(--ri-danger);
+}
+
 @media (max-width: 480px) {
   .ri-deck-tile strong {
     font-size: 11px;

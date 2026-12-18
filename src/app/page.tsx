@@ -26,6 +26,7 @@ import { MetaPanel, summarizeEncounteredCards } from "../components/MetaPanel";
 import { PlayerComparisonPanel } from "../components/PlayerComparisonPanel";
 import { UpgradePriorityPanel } from "../components/UpgradePriorityPanel";
 import { ProfileQuickActions } from "../components/ProfileQuickActions";
+import { RecentPlayerTags } from "../components/RecentPlayerTags";
 import { PlayerProgressPanel } from "../components/PlayerProgressPanel";
 import { BattleIntelligencePanel } from "../components/BattleIntelligencePanel";
 import { OverviewCurrentDeck, OverviewDeckShareActions, OverviewSlotSummaryChips } from "../components/OverviewCurrentDeck";
@@ -301,6 +302,7 @@ export default function Home() {
           {(loading||apiReady===false)&&<span className="ri-status">{loading?"Loading…":"API unavailable"}</span>}
         </div>
       </div>
+      <RecentPlayerTags activeTag={player?.tag} activeName={player?.name} onSelect={t=>{setTagInput(t.replace(/^#/,""));void loadPlayer(t);}}/>
       {error&&<div className="ri-alert" role="alert">{error}</div>}
       {tab==="Explore"?<ApiExplorer playerTag={player?.tag??tagInput} clanTag={clanTag}/>:
       tab==="Meta"?<>
