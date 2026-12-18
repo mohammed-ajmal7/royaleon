@@ -68,6 +68,9 @@
 
 .ri-profile-saved {
   flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 4px 8px;
   border: 1px solid #e3e8ef;
   border-radius: 999px;
@@ -165,7 +168,7 @@
 
 .ri-profile-stat {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 5px;
   min-width: 0;
   padding: 6px 9px;
@@ -173,6 +176,13 @@
   border-radius: 999px;
   background: #f8fafd;
   white-space: nowrap;
+}
+
+.ri-profile-stat-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ri-accent);
+  flex: 0 0 auto;
 }
 
 .ri-profile-stat-label {

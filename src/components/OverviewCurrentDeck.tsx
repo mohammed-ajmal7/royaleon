@@ -4,35 +4,95 @@ import { useState, type ReactNode } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { deckLink } from "../lib/engine";
 import type { Card } from "../lib/model";
+import {
+  cardSlotKind,
+  cardSlotLabel,
+  DeckTileHead,
+  deckSlotStateClasses,
+  resolveDeckSlot,
+  SlotBadgeIcon,
+} from "./DeckSlotUI";
 
 export type OverviewCardForm = "base" | "evolution" | "hero";
 
 export function overviewSlotKind(slot?: Card["specialSlot"]): string {
-  if (slot === "Evolution") return "evolution";
-  if (slot === "Hero") return "hero";
-  if (slot === "Wild") return "wild";
-  if (slot === "Evolved Champion") return "evolved-champion";
-  return "";
+  return cardSlotKind(slot);
 }
 
 export function overviewSlotLabel(slot?: Card["specialSlot"]): string {
-  if (slot === "Evolved Champion") return "Evo Champ";
-  return slot ?? "";
+  return cardSlotLabel(slot);
 }
 
 export function OverviewSlotSummaryChips({ cards }: { cards: Card[] }) {
+  const hasEvolvedChamp = cards.some(c => c.specialSlot === "Evolved Champion");
+  if (hasEvolvedChamp) {
+    return (
+      <>
+        {cards
+          .filter(c => c.specialSlot)
+          .map(c => (
+            <span
+              key={c.id}
+              className={"ri-overview-deck-chip ri-overview-slot-summary is-" + cardSlotKind(c.specialSlot)}
+              title={c.specialSlot + " slot"}
+            >
+              <SlotBadgeIcon slot={c.specialSlot} />
+              <span>{cardSlotLabel(c.specialSlot)}: {c.name}</span>
+            </span>
+          ))}
+      </>
+    );
+  }
+
+  const slotDefs: Array<{
+    slot: "Evolution" | "Hero" | "Wild";
+    kind: string;
+    short: string;
+    openText: string;
+    tooltip: string;
+  }> = [
+    {
+      slot: "Evolution",
+      kind: "evolution",
+      short: "1 · Evo",
+      openText: "1 · Evo: Open",
+      tooltip: "Slot 1 — Evolution Slot (holds an Evolution card)",
+    },
+    {
+      slot: "Hero",
+      kind: "hero",
+      short: "2 · Hero",
+      openText: "2 · Hero: Open",
+      tooltip: "Slot 2 — Hero Slot (holds a Hero card)",
+    },
+    {
+      slot: "Wild",
+      kind: "wild",
+      short: "3 · Wild",
+      openText: "3 · Wild: Evo / Hero",
+      tooltip: "Slot 3 — Wild Slot (flexible slot accepting an eligible Evolution or Hero card)",
+    },
+  ];
+
   return (
     <>
-      {cards
-        .filter(c => c.specialSlot)
-        .map(c => (
+      {slotDefs.map(def => {
+        const assigned = cards.find(c => c.specialSlot === def.slot);
+        return (
           <span
-            key={c.id}
-            className={"ri-overview-deck-chip ri-overview-slot-summary is-" + overviewSlotKind(c.specialSlot)}
+            key={def.slot}
+            title={def.tooltip}
+            className={
+              "ri-overview-deck-chip ri-overview-slot-summary is-" +
+              def.kind +
+              (assigned ? " is-active" : " is-open")
+            }
           >
-            {overviewSlotLabel(c.specialSlot)}: {c.name}
+            <SlotBadgeIcon slot={def.slot} />
+            <span>{assigned ? `${def.short}: ${assigned.name}` : def.openText}</span>
           </span>
-        ))}
+        );
+      })}
     </>
   );
 }
@@ -83,52 +143,35 @@ export function OverviewCurrentDeck({
   select: (card: Card) => void;
   renderArt: (card: Card, form: OverviewCardForm) => ReactNode;
 }) {
+  const hasEvolvedChamp = cards.some(c => c.specialSlot === "Evolved Champion");
   return (
     <div className="ri-deck-grid ri-overview-deck-grid">
-      {cards.map(c => {
-        const slotKind = overviewSlotKind(c.specialSlot);
-        const slotLabel = overviewSlotLabel(c.specialSlot);
+      {cards.map((c, index) => {
+        const slotInfo = resolveDeckSlot(c, index, hasEvolvedChamp);
         const form: OverviewCardForm =
           c.active === "evolution" ? "evolution" : c.active === "hero" ? "hero" : "base";
         const isCapped = cap != null && c.level != null && c.level >= cap;
-        const statusText = c.specialSlot
-          ? c.specialSlot + " slot"
-          : c.evo === true && c.hero === true
-            ? "Evo & Hero unlocked"
-            : c.evo === true
-              ? "Evo unlocked"
-              : c.hero === true
-                ? "Hero unlocked"
-                : "Standard";
 
         return (
           <button
             type="button"
             key={c.id}
-            className={"ri-deck-tile ri-overview-deck-card" + (slotKind ? " is-slot-" + slotKind : "")}
+            title={slotInfo.tooltip || undefined}
+            className={"ri-deck-tile ri-overview-deck-card" + deckSlotStateClasses(slotInfo)}
             onClick={() => select(c)}
             aria-label={
               c.name +
               ", level " +
               (c.level ?? "unknown") +
               (c.elixir != null ? ", " + c.elixir + " elixir" : "") +
-              (c.specialSlot ? ", " + c.specialSlot + " slot" : "")
+              (slotInfo.badgeLabel ? ", " + slotInfo.badgeLabel + " slot (" + slotInfo.state + ")" : "")
             }
           >
-            <div className="ri-overview-deck-card-head">
-              {slotLabel ? (
-                <span className={"ri-overview-slot-pill is-" + slotKind}>{slotLabel}</span>
-              ) : (
-                <span className="ri-overview-slot-spacer" aria-hidden="true" />
-              )}
-              <span className={"ri-overview-level-pill" + (isCapped ? " is-capped" : "")}>
-                Lv {c.level ?? "?"}
-              </span>
-            </div>
+            <DeckTileHead slotInfo={slotInfo} levelLabel={"Lv " + (c.level ?? "?")} capped={isCapped} />
             {renderArt(c, form)}
             <div className="ri-overview-deck-card-body">
               <strong>{c.name}</strong>
-              <small className="ri-overview-deck-card-sub">{statusText}</small>
+              <small className="ri-overview-deck-card-sub">{slotInfo.subLabel}</small>
             </div>
           </button>
         );

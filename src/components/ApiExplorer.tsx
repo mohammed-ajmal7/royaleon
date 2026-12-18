@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronRight, ExternalLink } from "lucide-react";
+import { ChevronRight, ExternalLink, Globe, Layers3, ListFilter, Shield, Trophy, User } from "lucide-react";
 import { API_RESOURCES, type ResourceParam } from "../lib/apiResources";
 import { ApiResponseView } from "./ApiResponseView";
+import { GraphicalSelect } from "./GraphicalSelect";
 
 const asObject = (v: unknown): Record<string, unknown> =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -96,12 +97,23 @@ export function ApiExplorer({ playerTag, clanTag }: { playerTag: string; clanTag
             </button>
           ))}
         </div>
-        <label className="ri-label" htmlFor="ri-resource">Resource</label>
-        <select id="ri-resource" disabled={busy} value={resource} onChange={(e) => choose(e.target.value)}>
-          {available.map((x) => (
-            <option value={x.id} key={x.id}>{x.title}</option>
-          ))}
-        </select>
+        <div className="ri-field">
+          <span className="ri-label">Resource</span>
+          <GraphicalSelect
+            ariaLabel="API Resource"
+            value={resource}
+            disabled={busy}
+            searchable={available.length > 5}
+            options={available.map((x) => ({
+              value: x.id,
+              label: x.title,
+              subtitle: x.needs.length ? `Requires ${x.needs.join(", ")}` : "Public endpoint · no tag required",
+              badge: x.list ? "Paged list" : "Single",
+              icon: x.group === "Player" ? <User size={14} /> : x.group === "Clan" ? <Shield size={14} /> : x.group === "Rankings" ? <Trophy size={14} /> : x.group === "Game" ? <Layers3 size={14} /> : <Globe size={14} />,
+            }))}
+            onChange={(val) => choose(val)}
+          />
+        </div>
         <form
           className="ri-explorer-form"
           onSubmit={(e) => {
@@ -142,14 +154,22 @@ export function ApiExplorer({ playerTag, clanTag }: { playerTag: string; clanTag
             </label>
           ))}
           {selected.list && (
-            <label className="ri-field ri-field-small">
+            <div className="ri-field ri-field-small">
               <span>Results per page</span>
-              <select disabled={busy} value={pageSize} onChange={(e) => setPageSize(e.target.value)}>
-                {[10, 25, 50, 100].map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-            </label>
+              <GraphicalSelect
+                compact
+                ariaLabel="Results per page"
+                value={pageSize}
+                disabled={busy}
+                options={[10, 25, 50, 100].map((x) => ({
+                  value: String(x),
+                  label: `${x} rows`,
+                  subtitle: x <= 25 ? "Fast load" : "Extended page",
+                  icon: <ListFilter size={13} />,
+                }))}
+                onChange={(val) => setPageSize(val)}
+              />
+            </div>
           )}
           <button className="ri-button" type="submit" disabled={busy}>
             {busy ? "Loading…" : "Fetch data"}

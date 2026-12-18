@@ -1,8 +1,35 @@
 "use client";
 
+import { Check, ChevronDown, Clock, Globe2, Layers, ShieldCheck, Users } from "lucide-react";
 import type { GlobalRankedLimit, LabProgress, LiveMeta } from "../lib/liveMeta";
 import type { LiveCandidate } from "../lib/liveDeckLab";
 import { ElixirIcon } from "./ElixirIcon";
+
+function computeProgressPercent(
+  busy: boolean,
+  meta: LiveMeta | null,
+  progress: LabProgress | null,
+): number {
+  if (meta && !busy) return 100;
+  if (!busy) return 0;
+  if (!progress) return 8;
+  const ratio =
+    progress.total > 0
+      ? Math.max(0, Math.min(1, progress.completed / progress.total))
+      : 0;
+  switch (progress.stage) {
+    case 1:
+      return Math.max(8, Math.round(ratio * 25));
+    case 2:
+      return Math.round(25 + ratio * 50);
+    case 3:
+      return Math.round(75 + ratio * 20);
+    case 4:
+      return Math.round(95 + ratio * 5);
+    default:
+      return 8;
+  }
+}
 
 export function LiveMetaPanel({meta,progress,busy,error,failed,cancel,retry,target}:{
   meta:LiveMeta|null;progress:LabProgress|null;busy:boolean;error:string;
@@ -11,22 +38,65 @@ export function LiveMetaPanel({meta,progress,busy,error,failed,cancel,retry,targ
 }) {
   const size=meta?.requestedCount ?? target;
   const skippedCount=meta?.unavailable.length ?? failed.length;
-  const steps=["Fetch current global top "+size,
-    "Read up to "+size+" Ranked battle decks","Count observed cards, forms and roles",
-    "Adapt suitable decks to your collection"];
-  return <section className="live-meta" aria-label={"Live top "+size+" deck analysis"} aria-busy={busy}>
-    <ol className="live-meta-steps">
-      {steps.map((label,i)=><li key={label} data-active={busy&&progress?.stage===i+1}
-        data-done={!!meta || !!progress&&progress.stage>i+1}>
-        <span>{i+1}</span><strong>{label}</strong>
-      </li>)}
-    </ol>
-    <p role="status" aria-live="polite">{busy?progress?.message??"Starting fresh requests…":
-      meta?"Analyzed "+meta.sampleSize+"/"+meta.requestedCount+
-        " Ranked decks · "+(meta.sampleSize*8)+" card slots.":
-      "Runs a live top-"+size+" Ranked scan. Unavailable accounts are skipped."}</p>
-    {busy&&<><progress max={progress?.total??100} value={progress?.completed??0}/>
-      <button type="button" className="btn secondary" onClick={cancel}>Cancel scan</button></>}
+  const progressPercent = computeProgressPercent(busy, meta, progress);
+  const steps = [
+    { label: `Global top ${size}`, fullLabel: `Fetch current global top ${size}` },
+    { label: "Ranked decks", fullLabel: `Read up to ${size} Ranked battle decks` },
+    { label: "Count cards", fullLabel: "Count observed cards, forms and roles" },
+    { label: "Adapt decks", fullLabel: "Adapt suitable decks to your collection" },
+  ];
+  return <section className="live-meta is-compact-meta" aria-label={"Live top "+size+" deck analysis"} aria-busy={busy}>
+    <div className="live-meta-stepper">
+      <div
+        className="live-meta-track"
+        role="progressbar"
+        aria-label="Global Ranked scan progress"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={progressPercent}
+      >
+        <div
+          className={
+            "live-meta-track-fill" +
+            (busy ? " is-running" : meta ? " is-done" : "")
+          }
+          style={{ width: `${progressPercent}%` }}
+        />
+      </div>
+      <ol className="live-meta-steps is-compact">
+        {steps.map((step, i) => {
+          const stepNumber = i + 1;
+          const active = busy && (progress?.stage ?? 1) === stepNumber;
+          const done = (!!meta && !busy) || (busy && (progress?.stage ?? 1) > stepNumber);
+          return (
+            <li
+              key={step.fullLabel}
+              title={step.fullLabel}
+              data-active={active}
+              data-done={done}
+            >
+              <span className="live-meta-circle" aria-hidden="true">
+                {done ? <Check size={14} strokeWidth={3} /> : stepNumber}
+              </span>
+              <strong className="live-meta-step-label">{step.label}</strong>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+    <div className="live-meta-status-row">
+      <p className="live-meta-status-text" role="status" aria-live="polite">{busy?progress?.message??"Starting live Ranked scan…":
+        meta?"Analyzed "+meta.sampleSize+"/"+meta.requestedCount+
+          " Ranked decks · "+(meta.sampleSize*8)+" card slots.":
+        "Ready to scan global top "+size+" Ranked decks."}</p>
+      {busy&&<button type="button" className="btn secondary ri-live-meta-cancel" onClick={cancel}>Cancel scan</button>}
+      {meta&&!busy&&(
+        <span className="live-meta-time-pill" title="Click Find global decks to refresh">
+          <Clock size={12} aria-hidden="true" />
+          {new Date(meta.completedAt).toLocaleTimeString()}
+        </span>
+      )}
+    </div>
     {error&&<div className="live-meta-incomplete" role="alert">
       <strong>No eligible deck found.</strong>
       <p>{error}</p>
@@ -49,42 +119,65 @@ export function LiveMetaPanel({meta,progress,busy,error,failed,cancel,retry,targ
       Skipped {failed.length} unavailable Ranked
       {failed.length===1?" account":" accounts"}; no eligible sample returned.
     </p>}
-    {meta&&<>
-      <p className="micro">Completed {new Date(meta.completedAt).toLocaleTimeString()} · Snapshot scan (click Find global decks to refresh).</p>
-      <details open><summary>Card usage — {meta.sampleSize} observed accounts</summary>
-        <div className="live-meta-scroll"><table><thead><tr><th>Card</th><th>Accounts</th><th>Played forms</th></tr></thead>
-          <tbody>{meta.usage.map(c=><tr key={c.id}><td>{c.name}</td><td>{c.count}/{meta.sampleSize} ({(c.count/meta.sampleSize*100).toFixed(1)}%)</td>
-            <td>{Object.entries(c.forms).map(([form,n])=>`${form}: ${n}`).join(" · ")}</td></tr>)}</tbody></table></div>
+    {meta&&<div className="live-meta-accordions">
+      <details className="live-meta-accordion">
+        <summary>
+          <span className="live-meta-acc-title"><Layers size={14} aria-hidden="true" /> Card usage — {meta.sampleSize} accounts</span>
+          <ChevronDown size={15} className="live-meta-acc-chevron" aria-hidden="true" />
+        </summary>
+        <div className="live-meta-acc-body">
+          <div className="live-meta-scroll"><table><thead><tr><th>Card</th><th>Accounts</th><th>Played forms</th></tr></thead>
+            <tbody>{meta.usage.map(c=><tr key={c.id}><td>{c.name}</td><td>{c.count}/{meta.sampleSize} ({(c.count/meta.sampleSize*100).toFixed(1)}%)</td>
+              <td>{Object.entries(c.forms).map(([form,n])=>`${form}: ${n}`).join(" · ")}</td></tr>)}</tbody></table></div>
+        </div>
       </details>
-      <details><summary>Role coverage and most-used cards</summary>
-        <p className="micro">Roles overlap. Deck coverage counts a role once per account; card slots count every card carrying that role.
-          {" "}Role definitions are editorial (version {meta.roleVersion}), not official API labels.</p>
-        <div className="live-meta-scroll"><table><thead><tr><th>Role</th><th>Decks</th><th>Card slots</th><th>Cards and counts</th></tr></thead>
-          <tbody>{meta.roleUsage.map(r=><tr key={r.role}><td>{r.role}</td><td>{r.decks}/{meta.sampleSize}</td><td>{r.slots}</td>
-            <td>{r.cards.map(c=>`${c.name} (${c.count})`).join(" · ")}</td></tr>)}</tbody></table></div>
+      <details className="live-meta-accordion">
+        <summary>
+          <span className="live-meta-acc-title"><ShieldCheck size={14} aria-hidden="true" /> Role coverage &amp; most-used cards</span>
+          <ChevronDown size={15} className="live-meta-acc-chevron" aria-hidden="true" />
+        </summary>
+        <div className="live-meta-acc-body">
+          <p className="micro">Roles overlap. Deck coverage counts a role once per account; card slots count every card carrying that role.
+            {" "}Role definitions are editorial (version {meta.roleVersion}), not official API labels.</p>
+          <div className="live-meta-scroll"><table><thead><tr><th>Role</th><th>Decks</th><th>Card slots</th><th>Cards and counts</th></tr></thead>
+            <tbody>{meta.roleUsage.map(r=><tr key={r.role}><td>{r.role}</td><td>{r.decks}/{meta.sampleSize}</td><td>{r.slots}</td>
+              <td>{r.cards.map(c=>`${c.name} (${c.count})`).join(" · ")}</td></tr>)}</tbody></table></div>
+        </div>
       </details>
-      <details><summary>Inspect all {meta.sampleSize} observed accounts and their eight cards</summary>
-        <div className="live-meta-scroll"><table><thead><tr><th>Rank / account</th><th>Latest available Ranked battle</th><th>Eight cards</th><th>Tower</th></tr></thead>
-          <tbody>{meta.players.map(p=><tr key={p.tag}>
-            <td>#{p.rank} <a href={`https://royaleapi.com/player/${encodeURIComponent(p.tag.slice(1))}/battles`} target="_blank" rel="noreferrer">{p.name}</a><small>{p.tag}</small></td>
-            <td>{new Date(p.battleTime).toLocaleString()}
-              <small>Fetched {new Date(p.fetchedAt).toLocaleTimeString()}</small>
-              <small>{p.evidenceOrigin==="other-top100-log"
-                ? "Confirmed as opponent in top-100 rank #"+p.evidenceSourceRank+" Ranked battle"
-                : "From this player's Ranked battle log"}</small>
-            </td>
-            <td>{p.cards.map(c=>`${c.name}${c.active!=="base"?` [${c.active}]`:""}`).join(" · ")}</td>
-            <td>{p.towerNames.join(" · ")||"Not provided"}</td>
-          </tr>)}</tbody></table></div>
+      <details className="live-meta-accordion">
+        <summary>
+          <span className="live-meta-acc-title"><Users size={14} aria-hidden="true" /> Observed accounts ({meta.sampleSize})</span>
+          <ChevronDown size={15} className="live-meta-acc-chevron" aria-hidden="true" />
+        </summary>
+        <div className="live-meta-acc-body">
+          <div className="live-meta-scroll"><table><thead><tr><th>Rank / account</th><th>Latest available Ranked battle</th><th>Eight cards</th><th>Tower</th></tr></thead>
+            <tbody>{meta.players.map(p=><tr key={p.tag}>
+              <td>#{p.rank} <a href={`https://royaleapi.com/player/${encodeURIComponent(p.tag.slice(1))}/battles`} target="_blank" rel="noreferrer">{p.name}</a><small>{p.tag}</small></td>
+              <td>{new Date(p.battleTime).toLocaleString()}
+                <small>Fetched {new Date(p.fetchedAt).toLocaleTimeString()}</small>
+                <small>{p.evidenceOrigin==="other-top100-log"
+                  ? "Confirmed as opponent in top-100 rank #"+p.evidenceSourceRank+" Ranked battle"
+                  : "From this player's Ranked battle log"}</small>
+              </td>
+              <td>{p.cards.map(c=>`${c.name}${c.active!=="base"?` [${c.active}]`:""}`).join(" · ")}</td>
+              <td>{p.towerNames.join(" · ")||"Not provided"}</td>
+            </tr>)}</tbody></table></div>
+        </div>
       </details>
-      <details><summary>Source and freshness limits</summary>
-        <p className="micro">Official API through {new URL(meta.source).host}.
-          Requested top {meta.requestedCount}; leaderboard returned {meta.leaderboardCount};
-          verified battle sample {meta.sampleSize}. No application response cache.
-          Scan ID: {meta.id}.</p>
-        <ul>{meta.warnings.map(w=><li key={w}>{w}</li>)}</ul>
+      <details className="live-meta-accordion">
+        <summary>
+          <span className="live-meta-acc-title"><Globe2 size={14} aria-hidden="true" /> Source &amp; freshness limits</span>
+          <ChevronDown size={15} className="live-meta-acc-chevron" aria-hidden="true" />
+        </summary>
+        <div className="live-meta-acc-body">
+          <p className="micro">Official API through {new URL(meta.source).host}.
+            Requested top {meta.requestedCount}; leaderboard returned {meta.leaderboardCount};
+            verified battle sample {meta.sampleSize}. No application response cache.
+            Scan ID: {meta.id}.</p>
+          <ul>{meta.warnings.map(w=><li key={w}>{w}</li>)}</ul>
+        </div>
       </details>
-    </>}
+    </div>}
   </section>;
 }
 

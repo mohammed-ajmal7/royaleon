@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Calendar, Check, RefreshCw, Sparkles } from "lucide-react";
+import { Calendar, Check, RefreshCw, Sparkles, Trophy } from "lucide-react";
 import type { Card } from "../lib/model";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import { key } from "../lib/engine";
@@ -13,6 +13,8 @@ import {
   type RawEventItem,
 } from "../lib/eventDeckBuilder";
 import { ElixirIcon } from "./ElixirIcon";
+import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
+import { GraphicalSelect, type GraphicalSelectOption } from "./GraphicalSelect";
 
 /**
  * Recommends decks tailored to active in-game events or standard challenge rules
@@ -77,6 +79,28 @@ export function EventDeckBuilderPanel({
     [ownedCards, currentDeck, activeRule, playerCap, mechanics],
   );
 
+  const eventOptions = useMemo<GraphicalSelectOption<string>[]>(
+    () => [
+      ...liveRulesets.map((r) => ({
+        value: r.id,
+        label: r.title,
+        subtitle: `Live event · Max ${r.maxElixir} elixir${r.constructible ? "" : " · Custom format"}`,
+        badge: `Lv ${r.levelCap}`,
+        group: `Live Events (${liveRulesets.length})`,
+        icon: <Trophy size={14} />,
+      })),
+      ...PRACTICE_EVENT_PRESETS.map((r) => ({
+        value: r.id,
+        label: r.title,
+        subtitle: r.rules[0] ?? `Max ${r.maxElixir} avg elixir`,
+        badge: `Lv ${r.levelCap}`,
+        group: "Challenge Rule Presets",
+        icon: <Calendar size={14} />,
+      })),
+    ],
+    [liveRulesets],
+  );
+
   const ownedCount = ownedCards.filter((c) => c.owned && !c.tower).length;
 
   return (
@@ -101,53 +125,40 @@ export function EventDeckBuilderPanel({
 
       {error && <div className="ri-alert" role="alert">{error}</div>}
 
-      <div className="ri-ev-controls">
-        <label className="ri-field">
-          <span>Target event / challenge rule</span>
-          <select
-            value={activeRule.id}
-            onChange={(e) => setSelectedId(e.target.value)}
-          >
-            {liveRulesets.length > 0 && (
-              <optgroup label={`Live Events (${liveRulesets.length})`}>
-                {liveRulesets.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.title} · Lv {r.levelCap}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            <optgroup label="Challenge Rule Presets">
-              {PRACTICE_EVENT_PRESETS.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.title}
-                </option>
-              ))}
-            </optgroup>
-          </select>
-        </label>
-        <div className="ri-ev-meta-badges">
-          <span className="ri-status">
-            {activeRule.source === "live" ? "Live API Event" : "Practice Rule Preset"}
-          </span>
-          <span className="ri-status">Level Cap: Lv {activeRule.levelCap}</span>
-          <span className="ri-status">Max Avg Elixir: {activeRule.maxElixir}</span>
+      <div className="ri-ev-top-grid">
+        <div className="ri-ev-controls">
+          <div className="ri-field">
+            <span>Target event / challenge rule</span>
+            <GraphicalSelect
+              ariaLabel="Target event or challenge rule"
+              value={activeRule.id}
+              options={eventOptions}
+              searchable={eventOptions.length > 6}
+              onChange={(val) => setSelectedId(val)}
+            />
+          </div>
+          <div className="ri-ev-meta-badges">
+            <span className="ri-status">
+              {activeRule.source === "live" ? "Live API Event" : "Practice Rule Preset"}
+            </span>
+            <span className="ri-status">Level Cap: Lv {activeRule.levelCap}</span>
+            <span className="ri-status">Max Avg Elixir: {activeRule.maxElixir}</span>
+          </div>
+          {liveRulesets.length === 0 && !loading && (
+            <p className="ri-tiny ri-muted" style={{ margin: 0 }}>
+              No live events returned right now; using standard challenge presets.
+            </p>
+          )}
         </div>
-      </div>
 
-      {liveRulesets.length === 0 && !loading && (
-        <p className="ri-tiny ri-muted">
-          No active live events were returned by /v1/events right now; using standard challenge presets below.
-        </p>
-      )}
-
-      <div className="ri-ev-rules-box">
-        <strong><Sparkles size={14} aria-hidden="true" /> Applied event rules</strong>
-        <ul>
-          {activeRule.rules.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
+        <div className="ri-ev-rules-box">
+          <strong><Sparkles size={14} aria-hidden="true" /> Applied event rules</strong>
+          <ul>
+            {activeRule.rules.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </div>
       </div>
 
       {!activeRule.constructible ? (
@@ -182,30 +193,42 @@ export function EventDeckBuilderPanel({
                 </div>
 
                 <div className="ri-deck-grid">
-                  {rec.cards.map((card) => {
-                    const effLv =
-                      card.level != null ? Math.min(card.level, activeRule.levelCap) : null;
-                    return (
-                      <div className="ri-deck-tile" key={card.id}>
-                        <div className="ri-art">
-                          {card.image && <img src={card.image} alt="" loading="lazy" />}
-                          {!card.tower && (
-                            <span className="ri-cost">
-                              <ElixirIcon cost={card.elixir} size={24} decorative />
-                            </span>
-                          )}
+                  {(() => {
+                    const hasEvoChamp = rec.cards.some((c) => c.specialSlot === "Evolved Champion");
+                    return rec.cards.map((card, index) => {
+                      const effLv =
+                        card.level != null ? Math.min(card.level, activeRule.levelCap) : null;
+                      const slotInfo = resolveDeckSlot(card, index, hasEvoChamp);
+                      const art = activeCardArt(card);
+                      return (
+                        <div
+                          className={"ri-deck-tile" + deckSlotStateClasses(slotInfo)}
+                          title={slotInfo.tooltip || undefined}
+                          key={card.id}
+                        >
+                          <DeckTileHead
+                            slotInfo={slotInfo}
+                            levelLabel={effLv != null ? `Lv ${effLv}` : "Lv ?"}
+                            capped={effLv != null && effLv >= activeRule.levelCap}
+                          />
+                          <div className="ri-art">
+                            {art && <img src={art} alt="" loading="lazy" />}
+                            {!card.tower && (
+                              <span className="ri-cost">
+                                <ElixirIcon cost={card.elixir} size={24} decorative />
+                              </span>
+                            )}
+                          </div>
+                          <strong>{card.name}</strong>
+                          <small>
+                            {card.level != null && effLv != null && effLv < card.level
+                              ? `Capped from Lv ${card.level}`
+                              : slotInfo.subLabel}
+                          </small>
                         </div>
-                        <strong>{card.name}</strong>
-                        <small>
-                          {effLv != null
-                            ? card.level != null && effLv < card.level
-                              ? `Lv ${effLv} (capped from ${card.level})`
-                              : `Lv ${effLv}`
-                            : "Lv ?"}
-                        </small>
-                      </div>
-                    );
-                  })}
+                      );
+                    });
+                  })()}
                 </div>
 
                 <ul className="ri-ev-fit-notes">

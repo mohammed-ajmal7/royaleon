@@ -1,6 +1,7 @@
 "use client";
 
 import type { Card } from "../lib/model";
+import { CardPreferenceChips, GraphicalCardSelect } from "./GraphicalSelect";
 
 type Props = {
   cards: Card[];
@@ -21,33 +22,35 @@ export function DeckGeneratorPreferences({
     !includeIds.includes(card.id) && !excludeIds.includes(card.id)
   );
   return <div className="ri-generator-preferences">
-    <label className="ri-field"><span>Must include — cards you like</span>
-      <select value="" onChange={event => {
-        const id = Number(event.target.value);
-        if (id) onInclude(id);
-      }}>
-        <option value="">Choose an owned card…</option>
-        {available.map(card => <option key={card.id} value={card.id}>{card.name}</option>)}
-      </select>
-    </label>
-    <label className="ri-field"><span>Avoid — cards you do not want</span>
-      <select value="" onChange={event => {
-        const id = Number(event.target.value);
-        if (id) onExclude(id);
-      }}>
-        <option value="">Choose a card to avoid…</option>
-        {available.map(card => <option key={card.id} value={card.id}>{card.name}</option>)}
-      </select>
-    </label>
-    {(includeIds.length > 0 || excludeIds.length > 0) && <div className="ri-preference-chips">
-      {includeIds.map(id => {
-        const card = cards.find(item => item.id === id);
-        return card ? <button type="button" className="is-include" key={id} onClick={() => onRemoveInclude(id)}>+ {card.name} <span>×</span></button> : null;
-      })}
-      {excludeIds.map(id => {
-        const card = cards.find(item => item.id === id);
-        return card ? <button type="button" className="is-exclude" key={id} onClick={() => onRemoveExclude(id)}>− {card.name} <span>×</span></button> : null;
-      })}
-    </div>}
+    <div className="ri-field"><span>Must include — cards you like</span>
+      <GraphicalCardSelect
+        compact
+        cards={available}
+        tone="include"
+        ariaLabel="Must include cards"
+        placeholder="Choose an owned card…"
+        placeholderSubtitle="Lock card with art & level"
+        onSelect={card => onInclude(card.id)}
+      />
+    </div>
+    <div className="ri-field"><span>Avoid — cards you do not want</span>
+      <GraphicalCardSelect
+        compact
+        cards={available}
+        tone="avoid"
+        ariaLabel="Avoid cards"
+        placeholder="Choose a card to avoid…"
+        placeholderSubtitle="Exclude from build"
+        onSelect={card => onExclude(card.id)}
+      />
+    </div>
+    <CardPreferenceChips
+      cards={cards}
+      includeIds={includeIds}
+      excludeIds={excludeIds}
+      ariaLabel="Collection builder card preferences"
+      onRemoveInclude={onRemoveInclude}
+      onRemoveExclude={onRemoveExclude}
+    />
   </div>;
 }
