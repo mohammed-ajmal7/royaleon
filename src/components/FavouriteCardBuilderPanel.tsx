@@ -1,0 +1,407 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, Lock, Search, Sparkles } from "lucide-react";
+import type { Card } from "../lib/model";
+import type { MechanicsCatalog } from "../lib/mechanics";
+import { key } from "../lib/engine";
+import {
+  buildAroundFavouriteCard,
+  FAVOURITE_STRATEGIES,
+  type FavouriteStrategyId,
+} from "../lib/favouriteDeckBuilder";
+import { DeckPlaybookPanel } from "./DeckPlaybookPanel";
+import { ElixirIcon } from "./ElixirIcon";
+
+/**
+ * Lets players search and lock one owned card with artwork, name, level, and elixir,
+ * then builds up to 5 complete 8-card decks tailored to the chosen strategy.
+ */
+export function FavouriteCardBuilderPanel({
+  ownedCards,
+  currentDeck,
+  playerCap,
+  playerName,
+  mechanics,
+  onUseDeck,
+}: {
+  ownedCards: Card[];
+  currentDeck: Card[];
+  playerCap: number;
+  playerName?: string;
+  mechanics: MechanicsCatalog | null;
+  onUseDeck: (cards: Card[]) => void;
+}) {
+  const selectableCards = useMemo(
+    () =>
+      ownedCards
+        .filter((c) => c.owned && !c.tower && c.level != null)
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [ownedCards],
+  );
+
+  const [selectedId, setSelectedId] = useState<number>(() => {
+    const winFromDeck = currentDeck.find(
+      (c) => c.owned && !c.tower && c.roles.includes("Win condition"),
+    );
+    return (
+      winFromDeck?.id ??
+      currentDeck.find((c) => c.owned && !c.tower)?.id ??
+      selectableCards[0]?.id ??
+      0
+    );
+  });
+  const [strategyId, setStrategyId] = useState<FavouriteStrategyId>("balanced");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement | null>(null);
+
+  const activeAnchorId = useMemo(() => {
+    if (selectableCards.some((c) => c.id === selectedId)) return selectedId;
+    const winFromDeck = currentDeck.find(
+      (c) => c.owned && !c.tower && c.roles.includes("Win condition"),
+    );
+    return (
+      winFromDeck?.id ??
+      currentDeck.find((c) => c.owned && !c.tower)?.id ??
+      selectableCards[0]?.id ??
+      0
+    );
+  }, [selectableCards, selectedId, currentDeck]);
+
+  const activeAnchor = useMemo(
+    () => selectableCards.find((c) => c.id === activeAnchorId) ?? null,
+    [selectableCards, activeAnchorId],
+  );
+
+  const matchingCards = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return selectableCards;
+    return selectableCards.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.roles.some((r) => r.toLowerCase().includes(q)),
+    );
+  }, [selectableCards, searchQuery]);
+
+  useEffect(() => {
+    function handleOutside(event: MouseEvent) {
+      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
+
+  const result = useMemo(
+    () =>
+      buildAroundFavouriteCard(ownedCards, activeAnchorId, {
+        strategy: strategyId,
+        cap: playerCap,
+        mechanics,
+        currentDeck,
+      }),
+    [ownedCards, activeAnchorId, strategyId, playerCap, mechanics, currentDeck],
+  );
+
+  function chooseFavourite(card: Card) {
+    setSelectedId(card.id);
+    setSearchQuery("");
+    setDropdownOpen(false);
+  }
+
+  return (
+    <div className="ri-stack ri-fav-panel">
+      <div className="ri-section-title">
+        <div>
+          <h3><Sparkles size={18} aria-hidden="true" /> Build Around Your Favourite Card</h3>
+          <p>
+            {playerName ? `${playerName} · ` : ""}Lock one owned card and tune the other 7 by strategy.
+          </p>
+        </div>
+      </div>
+
+      <div className="ri-fav-picker-grid">
+        {activeAnchor && (
+          <div className="ri-fav-selected-card" aria-label="Locked favourite card">
+            <div className="ri-fav-selected-thumb">
+              {activeAnchor.image ? (
+                <img src={activeAnchor.image} alt={activeAnchor.name} />
+              ) : (
+                <span className="ri-fav-fallback-icon">{activeAnchor.name.slice(0, 2)}</span>
+              )}
+              <span className="ri-cost">
+                <ElixirIcon cost={activeAnchor.elixir} size={22} decorative />
+              </span>
+            </div>
+            <div className="ri-fav-selected-meta">
+              <div className="ri-fav-selected-title">
+                <strong>{activeAnchor.name}</strong>
+                <span className="ri-fav-locked-pill">
+                  <Lock size={11} aria-hidden="true" /> Locked
+                </span>
+              </div>
+              <small>
+                Level {activeAnchor.level ?? "?"} · {activeAnchor.elixir ?? "?"} elixir ·{" "}
+                {activeAnchor.roles.slice(0, 2).join(" / ") || activeAnchor.rarity}
+              </small>
+            </div>
+          </div>
+        )}
+
+        <div className="ri-fav-combobox" ref={pickerRef}>
+          <label className="ri-field">
+            <span>Favourite card</span>
+            <div className="ri-fav-search-shell">
+              <Search size={15} aria-hidden="true" />
+              <input
+                role="combobox"
+                aria-label="Search owned cards to pick favourite"
+                aria-expanded={dropdownOpen}
+                aria-controls="ri-fav-card-listbox"
+                placeholder="Search owned card…"
+                value={searchQuery}
+                onFocus={() => setDropdownOpen(true)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setDropdownOpen(true);
+                }}
+              />
+              <button
+                type="button"
+                className="ri-fav-toggle-btn"
+                aria-label="Toggle card list"
+                onClick={() => setDropdownOpen((o) => !o)}
+              >
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </label>
+
+          {dropdownOpen && (
+            <div
+              id="ri-fav-card-listbox"
+              className="ri-fav-dropdown"
+              role="listbox"
+              aria-label="Owned cards"
+            >
+              {matchingCards.length === 0 ? (
+                <p className="ri-muted ri-tiny ri-fav-empty-msg">
+                  No owned cards match “{searchQuery}”.
+                </p>
+              ) : (
+                matchingCards.slice(0, 40).map((c) => {
+                  const isCurrent = c.id === activeAnchorId;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isCurrent}
+                      className={"ri-fav-option " + (isCurrent ? "is-selected" : "")}
+                      onClick={() => chooseFavourite(c)}
+                    >
+                      {c.image ? (
+                        <img src={c.image} alt="" loading="lazy" />
+                      ) : (
+                        <span className="ri-fav-option-placeholder">{c.name.slice(0, 2)}</span>
+                      )}
+                      <span className="ri-fav-option-copy">
+                        <strong>{c.name}</strong>
+                        <small>
+                          Lv {c.level ?? "?"} · {c.elixir ?? "?"} elixir ·{" "}
+                          {c.roles[0] ?? c.rarity}
+                        </small>
+                      </span>
+                      {isCurrent && <Lock size={13} aria-hidden="true" />}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {currentDeck.some((c) => c.owned && !c.tower) && (
+        <div className="ri-revamp-quick-picks">
+          <span className="ri-tiny ri-muted">Active deck:</span>
+          {currentDeck
+            .filter((c) => c.owned && !c.tower)
+            .map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                className={"ri-chip " + (activeAnchorId === c.id ? "is-active" : "")}
+                aria-pressed={activeAnchorId === c.id}
+                onClick={() => chooseFavourite(c)}
+              >
+                {c.name} · Lv {c.level ?? "?"}
+              </button>
+            ))}
+        </div>
+      )}
+
+      <div className="ri-fav-strategy-bar">
+        <div className="ri-ownership-toggle" role="group" aria-label="Deck strategy">
+          {FAVOURITE_STRATEGIES.map((opt) => (
+            <button
+              key={opt.id}
+              type="button"
+              aria-pressed={strategyId === opt.id}
+              className={strategyId === opt.id ? "is-active" : ""}
+              onClick={() => setStrategyId(opt.id)}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        <small className="ri-muted">{result.strategy.description}</small>
+      </div>
+
+      {result.issues.length > 0 && (
+        <div className="ri-alert" role="alert">
+          <strong>Missing requirements:</strong>
+          <ul className="ri-fav-issues">
+            {result.issues.map((issue) => (
+              <li key={issue}>{issue}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {result.recommendations.length > 0 && (
+        <div className="ri-stack">
+          {result.recommendations.map((rec) => {
+            const isSelected = key(rec.cards) === key(currentDeck);
+            // Keep locked favourite card pinned first visually so it never hops slots across strategies.
+            const orderedCards = [
+              rec.anchor,
+              ...rec.cards.filter((c) => c.id !== rec.anchor.id),
+            ];
+            return (
+              <article className="ri-candidate ri-fav-candidate" key={key(rec.cards)}>
+                <div className="ri-row ri-space">
+                  <div>
+                    <strong>
+                      Option #{rec.rank} · {rec.score.toFixed(1)}/100 · {rec.playstyle.archetype}
+                    </strong>
+                    <div className="ri-tiny ri-muted">
+                      Avg elixir {rec.avgElixir?.toFixed(2) ?? "—"} · 4-card cycle {rec.fourCardCycle ?? "—"}
+                      {rec.specialSlots.length > 0
+                        ? " · Slots: " + rec.specialSlots.map((s) => `${s.slot} (${s.card})`).join(", ")
+                        : ""}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="ri-team-select"
+                    disabled={isSelected}
+                    onClick={() => onUseDeck(rec.cards)}
+                  >
+                    {isSelected ? (
+                      <>
+                        <Check size={14} aria-hidden="true" /> Selected deck
+                      </>
+                    ) : (
+                      "Use this deck"
+                    )}
+                  </button>
+                </div>
+
+                <div className="ri-deck-grid">
+                  {orderedCards.map((card) => {
+                    const isAnchor = card.id === rec.anchor.id;
+                    return (
+                      <div
+                        className={"ri-deck-tile " + (isAnchor ? "is-fav-anchor" : "")}
+                        key={card.id}
+                      >
+                        <div className="ri-art">
+                          {card.image && <img src={card.image} alt="" loading="lazy" />}
+                          {!card.tower && (
+                            <span className="ri-cost">
+                              <ElixirIcon cost={card.elixir} size={24} decorative />
+                            </span>
+                          )}
+                          {isAnchor && (
+                            <span className="ri-fav-lock-badge" title="Locked favourite card">
+                              <Lock size={11} aria-hidden="true" /> Locked
+                            </span>
+                          )}
+                        </div>
+                        <strong>{card.name}</strong>
+                        <small>
+                          Lv {card.level ?? "?"}
+                          {card.specialSlot ? ` · ${card.specialSlot} slot` : ""}
+                        </small>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="ri-fav-metrics" aria-label="Deck composition scores">
+                  <span>Synergy {rec.composition.synergy.toFixed(0)}</span>
+                  <span>Defense {rec.composition.defense.toFixed(0)}</span>
+                  <span>Tank stops {rec.composition.tankCounters.toFixed(0)}</span>
+                  <span>Win support {rec.composition.winSupport.toFixed(0)}</span>
+                  <span>Spells {rec.composition.spellCoverage.toFixed(0)}</span>
+                  <span>Cycle {rec.composition.elixirCycle.toFixed(0)}</span>
+                  <span>Stats/Lv {rec.composition.levelsAndStats.toFixed(0)}</span>
+                </div>
+
+                <div className="ri-revamp-two-col">
+                  <div className="ri-fav-box">
+                    <h4>Strengths</h4>
+                    {rec.strengths.length ? (
+                      <ul>
+                        {rec.strengths.map((s) => (
+                          <li key={s}>{s}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="ri-tiny ri-muted">Balanced all-around structure.</p>
+                    )}
+                  </div>
+                  <div className="ri-fav-box">
+                    <h4>Weaknesses &amp; cautions</h4>
+                    {rec.weaknesses.length ? (
+                      <ul>
+                        {rec.weaknesses.map((w) => (
+                          <li key={w}>{w}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="ri-tiny ri-muted">No major structural gaps flagged.</p>
+                    )}
+                  </div>
+                </div>
+
+                <details className="ri-disclosure">
+                  <summary>Why these 7 supporting cards</summary>
+                  <div className="ri-fav-support-list">
+                    {rec.supportingCards.map((item) => (
+                      <div className="ri-fav-support-row" key={item.card.id}>
+                        <div>
+                          <strong>{item.card.name}</strong>{" "}
+                          <span className="ri-status">{item.primaryRole}</span>
+                        </div>
+                        <p>{item.reason}</p>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+
+                <details className="ri-disclosure">
+                  <summary>How to play</summary>
+                  <DeckPlaybookPanel guide={rec.playbook} />
+                </details>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
