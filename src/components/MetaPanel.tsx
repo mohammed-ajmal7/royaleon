@@ -84,7 +84,7 @@ export function MetaPanel({
         <div className="ri-section-title">
           <div>
             <h2><Globe2 size={18} aria-hidden="true" /> Global Leaderboards</h2>
-            <p>Inspect top ladder players and load any profile or deck directly.</p>
+            <p>Inspect top players and load any profile.</p>
           </div>
           <div className="ri-row ri-revamp-meta-controls">
             <div className="ri-ownership-toggle" role="group" aria-label="Leaderboard mode">
@@ -159,7 +159,7 @@ export function MetaPanel({
           <div className="ri-section-title">
             <div>
               <h2><Calendar size={17} aria-hidden="true" /> Active In-Game Events</h2>
-              <p>Official challenges & special events live right now.</p>
+              <p>Live challenges &amp; special events.</p>
             </div>
           </div>
           {data?.events.length ? (
@@ -187,7 +187,7 @@ export function MetaPanel({
           <div className="ri-section-title">
             <div>
               <h2><Crown size={17} aria-hidden="true" /> Your Encountered Meta</h2>
-              <p>Most frequent opponent cards across {battles.length} observed battles.</p>
+              <p>Top opponent cards ({battles.length} battles).</p>
             </div>
           </div>
           {encountered.length > 0 ? (

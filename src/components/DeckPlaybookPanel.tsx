@@ -17,7 +17,7 @@ export function DeckPlaybookPanel({guide}:{guide:DeckPlaybook|null}){
   if(!guide)return <p className="micro">Choose eight distinct cards to generate a match plan.</p>;
   return <section className="deck-playbook" aria-label={"How to play "+guide.title}>
     <div className="deck-play-header">
-      <span className="deck-play-eyebrow"><BookOpen size={16}/> PERSONALIZED MATCH PLAN</span>
+      <span className="deck-play-eyebrow"><BookOpen size={16}/> MATCH PLAN</span>
       <h3>{guide.title}</h3>
       <p>{guide.identity}</p>
       <div className="deck-play-quick">
@@ -32,8 +32,8 @@ export function DeckPlaybookPanel({guide}:{guide:DeckPlaybook|null}){
         <Phase key={phase.heading} value={phase} index={index}/>)}
     </div>
     <div className="deck-play-section-head">
-      <Shield size={18}/><div><h4>What to do against each enemy attack</h4>
-        <p>Only cards present in this eight-card deck are suggested.</p></div>
+      <Shield size={18}/><div><h4>Countering enemy pushes</h4>
+        <p>Using cards in this 8-card deck.</p></div>
     </div>
     <div className="deck-play-matchups">
       {guide.matchups.map(m=><article className="deck-play-matchup" key={m.id}>
@@ -48,7 +48,7 @@ export function DeckPlaybookPanel({guide}:{guide:DeckPlaybook|null}){
       </article>)}
     </div>
     <details className="deck-play-details">
-      <summary><BookOpen size={16}/> Each card's exact job and when to use it</summary>
+      <summary><BookOpen size={16}/> Card roles &amp; timing</summary>
       <div className="deck-play-card-jobs">
         {guide.cardJobs.map(card=><article key={card.id}>
           <div className="deck-play-card-head">
@@ -62,7 +62,7 @@ export function DeckPlaybookPanel({guide}:{guide:DeckPlaybook|null}){
       </div>
     </details>
     <details className="deck-play-details">
-      <summary><Timer size={16}/> Match reminders and accuracy limits</summary>
+      <summary><Timer size={16}/> Match reminders</summary>
       <ul>{[...guide.reminders,...guide.limitations].map((note,i)=>
         <li key={i}>{note}</li>)}</ul>
     </details>
