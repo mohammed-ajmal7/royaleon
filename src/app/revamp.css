@@ -1300,9 +1300,9 @@
 
 .ri-pt-bar-row {
   display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(64px, auto) minmax(44px, 1fr) auto;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   font-size: 12px;
   color: var(--ri-text);
 }
@@ -1410,6 +1410,9 @@
 }
 
 .ri-up-control-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 11px;
   font-weight: 700;
   color: var(--ri-sub);
@@ -1423,6 +1426,10 @@
 }
 
 .ri-up-control-group .ri-ownership-toggle button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   min-height: 32px;
   padding: 5px 10px;
   font-size: 12px;
@@ -1474,6 +1481,31 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.ri-up-kpi-card {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+}
+
+.ri-up-kpi-card span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ri-up-kpi-mini-img {
+  width: 20px;
+  height: 24px;
+  object-fit: contain;
+  flex: 0 0 auto;
+}
+
+.ri-up-vault-label {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 5px;
 }
 
 .ri-up-kpi small {
@@ -1616,6 +1648,7 @@
 .ri-up-rank-pill {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   padding: 3px 9px;
   border-radius: 999px;
   font-size: 11px;
@@ -1634,6 +1667,7 @@
 .ri-up-score-pill {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
@@ -1648,6 +1682,7 @@
 .ri-up-deck-badge {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
@@ -1782,6 +1817,7 @@
 .ri-up-tag {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   padding: 2px 8px;
   border-radius: 999px;
   font-size: 11px;
@@ -1819,6 +1855,9 @@
 }
 
 .ri-up-cap-caption {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   font-size: 11.5px;
   color: var(--ri-muted);
 }
@@ -1836,6 +1875,9 @@
 }
 
 .ri-up-list-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   font-size: 14px;
   color: var(--ri-text);
@@ -2524,4 +2566,38 @@
     flex-direction: column;
     align-items: flex-start;
   }
+
+  .ri-bi-deck-row {
+    flex-wrap: wrap;
+  }
+
+  .ri-bi-deck-row .ri-text-button {
+    margin-left: auto;
+  }
+
+  /* Fix 4-button toggles colliding with card-collection's 3-column mobile override. */
+  .ri-fav-strategy-bar .ri-ownership-toggle,
+  .ri-pc-cards-section .ri-ownership-toggle {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 3px;
+  }
+
+  .ri-fav-strategy-bar .ri-ownership-toggle button,
+  .ri-pc-cards-section .ri-ownership-toggle button {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+}
+
+.ri-fav-selected-thumb .ri-cost {
+  width: 22px;
+  height: 22px;
+}
+
+.ri-fav-selected-thumb .ri-cost img {
+  width: 22px;
+  height: 22px;
 }

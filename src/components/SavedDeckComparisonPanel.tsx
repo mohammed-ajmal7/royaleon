@@ -71,9 +71,8 @@ export function SavedDeckComparisonPanel({
   );
 
   const comparedRows = useMemo(() => {
-    if (selectedIds.length >= 2) {
-      return rows.filter((r) => selectedIds.includes(r.record.id));
-    }
+    const selected = rows.filter((r) => selectedIds.includes(r.record.id));
+    if (selected.length >= 2) return selected;
     return rows.slice(0, 2);
   }, [rows, selectedIds]);
 
@@ -192,7 +191,10 @@ export function SavedDeckComparisonPanel({
                             type="button"
                             className="ri-text-button"
                             aria-label={`Remove ${row.record.name}`}
-                            onClick={() => persist(saved.filter((d) => d.id !== row.record.id))}
+                            onClick={() => {
+                              setSelectedIds((prev) => prev.filter((id) => id !== row.record.id));
+                              persist(saved.filter((d) => d.id !== row.record.id));
+                            }}
                           >
                             <Trash2 size={14} aria-hidden="true" />
                           </button>

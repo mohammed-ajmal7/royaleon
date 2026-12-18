@@ -163,6 +163,11 @@ export function FavouriteCardBuilderPanel({
                 placeholder="Search owned card…"
                 value={searchQuery}
                 onFocus={() => setDropdownOpen(true)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setDropdownOpen(false);
+                  }
+                }}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                   setDropdownOpen(true);

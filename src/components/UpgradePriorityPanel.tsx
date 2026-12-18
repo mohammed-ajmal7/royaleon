@@ -2,14 +2,28 @@
 
 import { useEffect, useState } from "react";
 import {
+  ArrowUpCircle,
   ArrowUpRight,
+  Award,
+  BookmarkCheck,
   Coins,
+  Crosshair,
+  Crown,
+  Filter,
+  Flame,
+  Gauge,
   Layers,
+  ListOrdered,
   Search,
+  Shield,
+  SlidersHorizontal,
   Sparkles,
   Swords,
+  Target,
+  TrendingUp,
   Trophy,
   X,
+  Zap,
 } from "lucide-react";
 import type { Battle, Card } from "../lib/model";
 import { computeBattleUpgradeBonus, summarizeCardBattleTelemetry } from "../lib/upgradeIntelligence";
@@ -143,6 +157,21 @@ function classifyTagTone(tag: string): string {
   return "is-role";
 }
 
+function TagIcon({ tag }: { tag: string }) {
+  if (tag === "Active deck") return <Swords size={11} aria-hidden="true" />;
+  if (tag.startsWith("Used ") || tag.endsWith("% WR") || tag.includes("decks")) {
+    return <TrendingUp size={11} aria-hidden="true" />;
+  }
+  if (tag.includes("below cap")) return <ArrowUpCircle size={11} aria-hidden="true" />;
+  if (tag === "Win condition") return <Crown size={11} aria-hidden="true" />;
+  if (tag.includes("Spell") || tag.includes("spell")) return <Flame size={11} aria-hidden="true" />;
+  if (tag === "Tank killer" || tag === "Pressure") return <Crosshair size={11} aria-hidden="true" />;
+  if (tag.includes("defense") || tag === "Building" || tag === "Mini tank") {
+    return <Shield size={11} aria-hidden="true" />;
+  }
+  return <Zap size={11} aria-hidden="true" />;
+}
+
 function fmtCompact(n: number): string {
   return new Intl.NumberFormat("en-US", { notation: n >= 10000 ? "compact" : "standard" }).format(n);
 }
@@ -173,9 +202,14 @@ export function UpgradePriorityPanel({
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
+    setSavedNotice("");
+    setShowAll(false);
     try {
       const raw = window.localStorage.getItem("ri-preferences:" + playerTag);
-      if (!raw) return;
+      if (!raw) {
+        setResource({ gold: 0, wildCards: 0, shards: 0 });
+        return;
+      }
       const parsed = JSON.parse(raw) as { resource?: Partial<SavedResources> };
       if (parsed?.resource) {
         setResource({
@@ -183,9 +217,11 @@ export function UpgradePriorityPanel({
           wildCards: Math.max(0, Number(parsed.resource.wildCards) || 0),
           shards: Math.max(0, Number(parsed.resource.shards) || 0),
         });
+      } else {
+        setResource({ gold: 0, wildCards: 0, shards: 0 });
       }
     } catch {
-      // Ignore storage errors in restricted contexts.
+      setResource({ gold: 0, wildCards: 0, shards: 0 });
     }
   }, [playerTag]);
 
@@ -261,7 +297,9 @@ export function UpgradePriorityPanel({
 
           <div className="ri-up-controls">
             <div className="ri-up-control-group">
-              <span className="ri-up-control-label">Priority based on</span>
+              <span className="ri-up-control-label">
+                <Filter size={11} aria-hidden="true" /> Priority based on
+              </span>
               <div className="ri-ownership-toggle" role="group" aria-label="Priority based on">
                 <button
                   type="button"
@@ -269,7 +307,7 @@ export function UpgradePriorityPanel({
                   aria-pressed={scope === "collection"}
                   onClick={() => setScope("collection")}
                 >
-                  Entire Collection
+                  <Layers size={13} aria-hidden="true" /> Entire Collection
                 </button>
                 <button
                   type="button"
@@ -277,13 +315,15 @@ export function UpgradePriorityPanel({
                   aria-pressed={scope === "deck"}
                   onClick={() => setScope("deck")}
                 >
-                  Current Deck Only
+                  <Swords size={13} aria-hidden="true" /> Current Deck Only
                 </button>
               </div>
             </div>
 
             <div className="ri-up-control-group">
-              <span className="ri-up-control-label">Ranking mode</span>
+              <span className="ri-up-control-label">
+                <Gauge size={11} aria-hidden="true" /> Ranking mode
+              </span>
               <div className="ri-ownership-toggle" role="group" aria-label="Ranking mode">
                 <button
                   type="button"
@@ -291,7 +331,7 @@ export function UpgradePriorityPanel({
                   aria-pressed={useBattleSignals}
                   onClick={() => setUseBattleSignals(true)}
                 >
-                  Battle Intelligence
+                  <TrendingUp size={13} aria-hidden="true" /> Battle Intelligence
                 </button>
                 <button
                   type="button"
@@ -299,7 +339,7 @@ export function UpgradePriorityPanel({
                   aria-pressed={!useBattleSignals}
                   onClick={() => setUseBattleSignals(false)}
                 >
-                  Level &amp; Role Only
+                  <SlidersHorizontal size={13} aria-hidden="true" /> Level &amp; Role Only
                 </button>
               </div>
             </div>
@@ -326,7 +366,12 @@ export function UpgradePriorityPanel({
             onClick={() => topPick && onSelectCard(topPick.card)}
           >
             <span className="ri-up-kpi-label"><Trophy size={13} aria-hidden="true" /> Next upgrade</span>
-            <strong>{topPick ? topPick.card.name : "All maxed"}</strong>
+            <strong className="ri-up-kpi-card">
+              {topPick?.card.image && (
+                <img src={topPick.card.image} alt="" className="ri-up-kpi-mini-img" loading="lazy" />
+              )}
+              <span>{topPick ? topPick.card.name : "All maxed"}</span>
+            </strong>
             <small>
               {topPick
                 ? `Lv ${topPick.card.level} → ${(topPick.card.level ?? 0) + 1} · ${Math.round(topPick.score)} pts`
@@ -355,19 +400,29 @@ export function UpgradePriorityPanel({
             <div className="ri-revamp-resource-bar">
               {(["gold", "wildCards", "shards"] as const).map((key) => (
                 <label key={key} className="ri-field ri-field-small">
-                  <span>{key === "wildCards" ? "Wild cards" : key === "shards" ? "Evo shards" : "Gold"}</span>
+                  <span className="ri-up-vault-label">
+                    {key === "gold" ? (
+                      <Coins size={12} aria-hidden="true" />
+                    ) : key === "wildCards" ? (
+                      <Layers size={12} aria-hidden="true" />
+                    ) : (
+                      <Sparkles size={12} aria-hidden="true" />
+                    )}
+                    {key === "wildCards" ? "Wild cards" : key === "shards" ? "Evo shards" : "Gold"}
+                  </span>
                   <input
                     type="number"
                     min={0}
                     value={resource[key]}
-                    onChange={(e) =>
-                      setResource((prev) => ({ ...prev, [key]: Math.max(0, Number(e.target.value) || 0) }))
-                    }
+                    onChange={(e) => {
+                      setSavedNotice("");
+                      setResource((prev) => ({ ...prev, [key]: Math.max(0, Number(e.target.value) || 0) }));
+                    }}
                   />
                 </label>
               ))}
               <button type="button" className="ri-button-secondary" onClick={saveResources}>
-                Save resources
+                <BookmarkCheck size={14} aria-hidden="true" /> Save resources
               </button>
               {savedNotice && <span className="ri-tiny ri-muted">{savedNotice}</span>}
             </div>
@@ -429,11 +484,18 @@ export function UpgradePriorityPanel({
               >
                 <div className="ri-up-spot-head">
                   <span className={"ri-up-rank-pill" + (idx === 0 ? " is-first" : "")}>
+                    {idx === 0 ? <Crown size={12} aria-hidden="true" /> : <Award size={12} aria-hidden="true" />}
                     #{idx + 1} {idx === 0 ? "Top Pick" : "Priority"}
                   </span>
                   <div className="ri-up-spot-badges">
-                    {item.inSelectedDeck && <span className="ri-up-deck-badge">Active Deck</span>}
-                    <span className="ri-up-score-pill">{Math.round(item.score)} pts</span>
+                    {item.inSelectedDeck && (
+                      <span className="ri-up-deck-badge">
+                        <Swords size={11} aria-hidden="true" /> Active Deck
+                      </span>
+                    )}
+                    <span className="ri-up-score-pill">
+                      <Gauge size={11} aria-hidden="true" /> {Math.round(item.score)} pts
+                    </span>
                   </div>
                 </div>
 
@@ -481,13 +543,16 @@ export function UpgradePriorityPanel({
                 <div className="ri-up-tags">
                   {tags.map((tag) => (
                     <span key={tag} className={"ri-up-tag " + classifyTagTone(tag)}>
-                      {tag}
+                      <TagIcon tag={tag} />
+                      <span>{tag}</span>
                     </span>
                   ))}
                 </div>
 
                 <div className="ri-up-spot-foot">
-                  <span className="ri-up-cap-caption">Target cap: Lv {cap}</span>
+                  <span className="ri-up-cap-caption">
+                    <Target size={12} aria-hidden="true" /> Target cap: Lv {cap}
+                  </span>
                   <button
                     type="button"
                     className="ri-text-button"
@@ -508,7 +573,10 @@ export function UpgradePriorityPanel({
             {queueItems.length > 0 && (
               <>
                 <div className="ri-up-list-head">
-                  <h3>{isUnfiltered ? `Next in queue (${queueItems.length})` : `Matching cards (${filtered.length})`}</h3>
+                  <h3>
+                    <ListOrdered size={15} aria-hidden="true" />
+                    {isUnfiltered ? `Next in queue (${queueItems.length})` : `Matching cards (${filtered.length})`}
+                  </h3>
                   {queueItems.length > 27 && (
                     <button
                       type="button"
@@ -553,13 +621,18 @@ export function UpgradePriorityPanel({
                             {item.card.hero === true && (
                               <CardFormIcon form="hero" className="ri-up-form-icon" decorative />
                             )}
-                            {item.inSelectedDeck && <span className="ri-up-deck-badge">Active Deck</span>}
+                            {item.inSelectedDeck && (
+                              <span className="ri-up-deck-badge">
+                                <Swords size={11} aria-hidden="true" /> Active Deck
+                              </span>
+                            )}
                           </div>
 
                           <div className="ri-up-tags">
                             {tags.map((tag) => (
                               <span key={tag} className={"ri-up-tag " + classifyTagTone(tag)}>
-                                {tag}
+                                <TagIcon tag={tag} />
+                                <span>{tag}</span>
                               </span>
                             ))}
                           </div>
@@ -575,7 +648,9 @@ export function UpgradePriorityPanel({
                         </div>
 
                         <div className="ri-up-row-actions">
-                          <span className="ri-up-score-pill">{Math.round(item.score)} pts</span>
+                          <span className="ri-up-score-pill">
+                            <Gauge size={11} aria-hidden="true" /> {Math.round(item.score)} pts
+                          </span>
                           <button
                             type="button"
                             className="ri-text-button"
