@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Battle, Card } from "../lib/model";
-import { analyzeOpponentMatchups, classifyDeckArchetype } from "../lib/opponentIntelligence";
-import { MatchupPanel } from "../components/MatchupPanel";
+import type { Battle, Card } from "../src/lib/model";
+import { analyzeOpponentMatchups, classifyDeckArchetype } from "../src/lib/opponentIntelligence";
+import { MatchupPanel } from "../src/components/MatchupPanel";
 
 function makeCard(id: number, name: string, roles: string[] = ["Support"], elixir = 3): Card {
   return {
