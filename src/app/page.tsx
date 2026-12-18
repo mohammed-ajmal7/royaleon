@@ -23,6 +23,7 @@ import { DeckLaboratory } from "../components/DeckLaboratory";
 import { DeckGeneratorPreferences } from "../components/DeckGeneratorPreferences";
 import { ClanPanel } from "../components/ClanPanel";
 import { MetaPanel, summarizeEncounteredCards } from "../components/MetaPanel";
+import { PlayerComparisonPanel } from "../components/PlayerComparisonPanel";
 import { UpgradePriorityPanel } from "../components/UpgradePriorityPanel";
 import { ProfileQuickActions } from "../components/ProfileQuickActions";
 import { PlayerProgressPanel } from "../components/PlayerProgressPanel";
@@ -306,6 +307,7 @@ export default function Home() {
         <div className="ri-heading"><h1>Meta</h1>
           {player&&<span className="ri-tag">#{player.tag.replace(/^#/,"")}</span>}</div>
         <MetaPanel battles={localBattles} onInspectPlayer={inspectPlayerTag}/>
+        <PlayerComparisonPanel player={player} mechanics={mechanics} onInspectPlayer={inspectPlayerTag}/>
       </>:<>
         <div className="ri-heading"><h1>{tab}</h1>
           {player&&<span className="ri-tag">#{player.tag.replace(/^#/,"")}</span>}</div>

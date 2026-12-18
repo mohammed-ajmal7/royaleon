@@ -1336,3 +1336,82 @@
     word-break: normal;
   }
 }
+
+/* Player Comparison */
+.ri-pc-panel {
+  display: grid;
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.ri-pc-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ri-pc-form .ri-field {
+  flex: 1 1 190px;
+}
+
+.ri-pc-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--ri-border);
+  border-radius: 12px;
+  background: var(--ri-surface-2);
+}
+
+.ri-pc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ri-pc-table th,
+.ri-pc-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ri-border);
+  text-align: left;
+  color: var(--ri-text);
+  white-space: nowrap;
+}
+
+.ri-pc-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ri-sub);
+}
+
+.ri-pc-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ri-pc-deck-box {
+  background: var(--ri-surface-2);
+  border: 1px solid var(--ri-border);
+  border-radius: 12px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+}
+
+.ri-pc-cards-section {
+  display: grid;
+  gap: 10px;
+}
+
+.ri-pc-cards-section h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ri-text);
+}
+
+@media (max-width: 480px) {
+  .ri-deck-tile strong {
+    font-size: 11px;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}
