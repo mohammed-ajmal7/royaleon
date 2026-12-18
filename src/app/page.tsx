@@ -30,6 +30,7 @@ import { RecentPlayerTags } from "../components/RecentPlayerTags";
 import { PlayerProgressPanel } from "../components/PlayerProgressPanel";
 import { BattleIntelligencePanel } from "../components/BattleIntelligencePanel";
 import { OverviewCurrentDeck, OverviewDeckShareActions, OverviewSlotSummaryChips } from "../components/OverviewCurrentDeck";
+import { DeckSlotGrid } from "../components/DeckSlotUI";
 type Tab = "Profile" | "Cards" | "Decks" | "Battles" | "Clan" | "Meta" | "Explore";
 const NAV: {name:Exclude<Tab,"Explore">;Icon:typeof Trophy}[] = [
   {name:"Profile",Icon:Trophy},
@@ -148,11 +149,7 @@ function MiniDeck({cards,select,active,variant,cap}:{cards:Card[];select?:(card:
   if(variant==="overview"&&select){
     return <OverviewCurrentDeck cards={cards} cap={cap} select={select} renderArt={(c,form)=><CardArt card={c} form={form}/>}/>;
   }
-  return <div className="ri-deck-grid">{cards.map(c=>
-    <button type="button" key={c.id} className={"ri-deck-tile "+(active===c.id?"is-selected":"")}
-      onClick={()=>select?.(c)} disabled={!select} aria-pressed={select&&active!==undefined?active===c.id:undefined} aria-label={c.name+", level "+(c.level??"unknown")}>
-      <CardArt card={c}/><strong>{c.name}</strong><small>Lv {c.level??"?"}{c.specialSlot?" · "+c.specialSlot+" slot · "+(c.active==="evolution"?"Evolution":c.active==="hero"?"Hero":c.active==="champion"?"Champion":"Base"):c.evo===true?" · Evo unlocked":c.hero===true?" · Hero unlocked":""}</small>
-    </button>)}</div>;
+  return <DeckSlotGrid cards={cards} select={select} active={active} renderArt={(c,form)=><CardArt card={c} form={form}/>} subLabel={c=>c.evo===true?" · Evo unlocked".slice(3):c.hero===true?" · Hero unlocked".slice(3):""}/>;
 }
 export default function Home() {
   const [tab,setTab]=useState<Tab>("Profile");

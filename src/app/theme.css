@@ -1424,80 +1424,122 @@ html[data-theme="dark"] .ri-overview-slot-pill.is-open {
   border-style:dashed;
   opacity:.85;
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolution {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolution,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-evolution {
   border-color:#7456bc;
   background:linear-gradient(180deg,#261d40 0%,var(--ri-surface-2) 100%);
   box-shadow:0 4px 16px rgba(88,48,168,.24);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolution:not(:disabled):hover {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolution:not(:disabled):hover,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-evolution:not(:disabled):hover {
   border-color:#a284eb;
   box-shadow:0 10px 24px rgba(56,28,112,.52);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-hero {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-hero,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-hero {
   border-color:#98742a;
   background:linear-gradient(180deg,#2e2514 0%,var(--ri-surface-2) 100%);
   box-shadow:0 4px 16px rgba(168,120,24,.22);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-hero:not(:disabled):hover {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-hero:not(:disabled):hover,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-hero:not(:disabled):hover {
   border-color:#e0b043;
   box-shadow:0 10px 24px rgba(78,54,14,.52);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-wild {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-wild,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-wild {
   border-color:#2e8497;
   background:linear-gradient(180deg,#152f3a 0%,var(--ri-surface-2) 100%);
   box-shadow:0 4px 16px rgba(16,138,162,.22);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-wild:not(:disabled):hover {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-wild:not(:disabled):hover,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-wild:not(:disabled):hover {
   border-color:#5bc4d7;
   box-shadow:0 10px 24px rgba(10,56,68,.52);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolved-champion {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolved-champion,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-evolved-champion {
   border-color:#7456bc;
   background:linear-gradient(160deg,#261d40 0%,#2e2514 100%);
   box-shadow:0 4px 16px rgba(88,48,168,.24);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolved-champion:not(:disabled):hover {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolved-champion:not(:disabled):hover,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-evolved-champion:not(:disabled):hover {
   border-color:#a284eb;
   box-shadow:0 10px 24px rgba(56,28,112,.52);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-open {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-open,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-open {
   border-style:dashed;
   box-shadow:none;
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-open.is-slot-evolution {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-open.is-slot-evolution,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-open.is-slot-evolution {
   background:linear-gradient(180deg,#1c192d 0%,var(--ri-surface-2) 100%);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-open.is-slot-hero {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-open.is-slot-hero,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-open.is-slot-hero {
   background:linear-gradient(180deg,#211d18 0%,var(--ri-surface-2) 100%);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-open.is-slot-wild {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-open.is-slot-wild,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-open.is-slot-wild {
   background:linear-gradient(180deg,#14232d 0%,var(--ri-surface-2) 100%);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-evolution .ri-art {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-evolution .ri-art,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolution .ri-art {
   border-color:rgba(168,132,245,.36);
   background:radial-gradient(circle at 50% 42%,#312357 0%,#241b3d 100%);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-hero .ri-art {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-hero .ri-art,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-hero .ri-art {
   border-color:rgba(245,188,65,.36);
   background:radial-gradient(circle at 50% 42%,#3d2f16 0%,#2b2214 100%);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-wild .ri-art {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-wild .ri-art,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-wild .ri-art {
   border-color:rgba(91,196,215,.36);
   background:radial-gradient(circle at 50% 42%,#163946 0%,#18293f 100%);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-evolved-champion .ri-art {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-evolved-champion .ri-art,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolved-champion .ri-art {
   border-color:rgba(168,132,245,.36);
   background:radial-gradient(circle at 50% 42%,#312357 0%,#2e2414 100%);
 }
 html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-evolution .ri-overview-deck-card-sub,
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-evolved-champion .ri-overview-deck-card-sub {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-evolved-champion .ri-overview-deck-card-sub,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolution small,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolved-champion small {
   color:#cdb6ff;
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-hero .ri-overview-deck-card-sub {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-hero .ri-overview-deck-card-sub,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-hero small {
   color:#f7cf72;
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-wild .ri-overview-deck-card-sub {
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-wild .ri-overview-deck-card-sub,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-wild small {
   color:#79e0ef;
+}
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolution .ri-art {
+  border-color:rgba(124,58,237,.32);
+  background:radial-gradient(circle at 50% 42%,#efe7ff 0%,#e9e0fb 100%);
+}
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-hero .ri-art {
+  border-color:rgba(217,119,6,.32);
+  background:radial-gradient(circle at 50% 42%,#fff3ce 0%,#faecc2 100%);
+}
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-wild .ri-art {
+  border-color:rgba(8,145,178,.32);
+  background:radial-gradient(circle at 50% 42%,#dff8fd 0%,#e3ecff 100%);
+}
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolution small,
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolved-champion small {
+  color:#6b41c2;
+}
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-hero small {
+  color:#9c6205;
+}
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-wild small {
+  color:#0e6f7f;
 }
 
 /* ==========================================================================

@@ -369,57 +369,122 @@
   gap: 9px;
 }
 
-/* Highlight Clash Royale's first 3 special deck slots across deck builder & comparison grids. */
-.ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile:nth-child(1),
-.ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile:nth-child(2),
-.ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile:nth-child(3) {
+/* Class-driven Clash Royale 3-slot visual system for all non-overview deck grids. */
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile {
   position: relative;
   overflow: hidden;
-  padding-top: 10px;
+  padding: 9px 6px 8px;
+  gap: 6px;
+  border-radius: 11px;
+  border: 1px solid var(--ri-border);
+  background: var(--ri-surface-2);
+  align-items: stretch;
+  text-align: left;
 }
 
-.ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile:nth-child(1)::before,
-.ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile:nth-child(2)::before,
-.ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile:nth-child(3)::before {
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile .ri-art {
+  height: auto;
+  aspect-ratio: 5 / 6;
+  border-radius: 8px;
+}
+
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile .ri-art img {
+  padding: 4px;
+}
+
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile strong,
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile small {
+  text-align: left;
+}
+
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-evolution::before,
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-hero::before,
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-wild::before,
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-evolved-champion::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 3px;
+  height: 3.5px;
   pointer-events: none;
 }
 
-.ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile:nth-child(1) {
-  border-color: color-mix(in srgb, #8b5cf6 42%, var(--ri-border));
-  background: linear-gradient(180deg, color-mix(in srgb, #8b5cf6 10%, var(--ri-surface-2)) 0%, var(--ri-surface-2) 100%);
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-evolution::before {
+  background: linear-gradient(90deg, #7c3aed 0%, #a855f7 55%, #c084fc 100%);
 }
-.ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile:nth-child(1)::before {
-  background: linear-gradient(90deg, #7c3aed 0%, #c084fc 100%);
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-hero::before {
+  background: linear-gradient(90deg, #b45309 0%, #f59e0b 55%, #fcd34d 100%);
 }
-
-.ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile:nth-child(2) {
-  border-color: color-mix(in srgb, #f59e0b 42%, var(--ri-border));
-  background: linear-gradient(180deg, color-mix(in srgb, #f59e0b 10%, var(--ri-surface-2)) 0%, var(--ri-surface-2) 100%);
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-wild::before {
+  background: linear-gradient(90deg, #0891b2 0%, #06b6d4 45%, #6366f1 100%);
 }
-.ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile:nth-child(2)::before {
-  background: linear-gradient(90deg, #d97706 0%, #fcd34d 100%);
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-evolved-champion::before {
+  background: linear-gradient(90deg, #7c3aed 0%, #a855f7 50%, #f59e0b 100%);
 }
 
-.ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile:nth-child(3) {
-  border-color: color-mix(in srgb, #06b6d4 42%, var(--ri-border));
-  background: linear-gradient(180deg, color-mix(in srgb, #06b6d4 10%, var(--ri-surface-2)) 0%, var(--ri-surface-2) 100%);
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-evolution {
+  border-color: color-mix(in srgb, #8b5cf6 52%, var(--ri-border));
+  background: linear-gradient(180deg, color-mix(in srgb, #8b5cf6 13%, var(--ri-surface-2)) 0%, var(--ri-surface-2) 100%);
 }
-.ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile:nth-child(3)::before {
-  background: linear-gradient(90deg, #0891b2 0%, #6366f1 100%);
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-hero {
+  border-color: color-mix(in srgb, #f59e0b 52%, var(--ri-border));
+  background: linear-gradient(180deg, color-mix(in srgb, #f59e0b 13%, var(--ri-surface-2)) 0%, var(--ri-surface-2) 100%);
+}
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-wild {
+  border-color: color-mix(in srgb, #06b6d4 52%, var(--ri-border));
+  background: linear-gradient(180deg, color-mix(in srgb, #06b6d4 13%, var(--ri-surface-2)) 0%, var(--ri-surface-2) 100%);
+}
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-evolved-champion {
+  border-color: color-mix(in srgb, #8b5cf6 52%, var(--ri-border));
+  background: linear-gradient(160deg, color-mix(in srgb, #8b5cf6 12%, var(--ri-surface-2)) 0%, color-mix(in srgb, #f59e0b 10%, var(--ri-surface-2)) 100%);
+}
+
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-open {
+  border-style: dashed;
+}
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-open::before {
+  opacity: 0.45;
+}
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-open.is-slot-evolution,
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-open.is-slot-hero,
+.ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile.is-slot-open.is-slot-wild {
+  background: linear-gradient(180deg, var(--ri-surface-2) 0%, var(--ri-paper) 100%);
 }
 
 .ri-deck-tile.is-fav-anchor {
   border-color: var(--ri-accent) !important;
-  box-shadow: 0 0 0 1px var(--ri-accent);
+  box-shadow: 0 0 0 1.5px var(--ri-accent);
+}
+
+.ri-battle-player .ri-deck-grid > .ri-deck-tile {
+  padding: 6px 4px 7px;
+  align-items: center;
+  text-align: center;
+  border-radius: 8px;
 }
 
 @media (max-width: 560px) {
   .ri-deck-grid {
     gap: 6px;
+  }
+
+  .ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile {
+    padding: 7px 4px 7px;
+    gap: 4px;
+    border-radius: 9px;
+  }
+
+  .ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile strong {
+    font-size: 10px;
+  }
+
+  .ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile small {
+    font-size: 8.5px;
+  }
+
+  .ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile .ri-cost,
+  .ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile .ri-cost img {
+    width: 20px;
+    height: 20px;
   }
 }
 
@@ -687,32 +752,89 @@
 
 .ri-fav-lock-badge {
   position: absolute;
-  left: 6px;
-  bottom: 6px;
+  left: 4px;
+  bottom: 4px;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 2px 7px;
+  gap: 3px;
+  padding: 2px 6px;
+  max-width: calc(100% - 8px);
+  overflow: hidden;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 9px;
+  line-height: 1.1;
+  font-weight: 760;
+  white-space: nowrap;
   background: var(--ri-btn-bg);
   color: #ffffff;
+  box-shadow: 0 2px 6px rgba(10, 18, 36, 0.35);
 }
 
 .ri-fav-metrics {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 6px;
 }
 
 .ri-fav-metrics span {
-  font-size: 12px;
-  padding: 3px 9px;
-  border-radius: 999px;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  text-align: center;
+  padding: 6px 6px;
+  border-radius: 9px;
   background: var(--ri-surface-2);
   border: 1px solid var(--ri-border);
   color: var(--ri-text);
+}
+
+.ri-fav-metrics span small {
+  font-size: 10px;
+  font-weight: 620;
+  color: var(--ri-sub);
+  white-space: nowrap;
+}
+
+.ri-fav-metrics span b {
+  font-size: 13px;
+  font-weight: 760;
+  color: var(--ri-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ri-fav-cand-head {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.ri-fav-cand-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+@media (max-width: 899px) {
+  .ri-fav-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .ri-fav-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ri-fav-metrics span:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .ri-fav-cand-head .ri-team-select,
+  .ri-candidate-heading .ri-team-select {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 .ri-fav-box {
@@ -2436,20 +2558,6 @@
   background: var(--ri-warning-soft);
   border-color: color-mix(in srgb, var(--ri-warning) 34%, var(--ri-border));
   color: var(--ri-warning);
-}
-
-/* Favourite Card Metrics Grid */
-.ri-fav-metrics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(108px, 1fr));
-  gap: 6px;
-}
-
-.ri-fav-metrics span {
-  text-align: center;
-  padding: 6px 8px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
 }
 
 /* Saved Decks Visual Mini Deck Strip */

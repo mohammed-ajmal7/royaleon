@@ -13,6 +13,7 @@ import {
   type RawEventItem,
 } from "../lib/eventDeckBuilder";
 import { ElixirIcon } from "./ElixirIcon";
+import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
 
 /**
  * Recommends decks tailored to active in-game events or standard challenge rules
@@ -183,30 +184,42 @@ export function EventDeckBuilderPanel({
                 </div>
 
                 <div className="ri-deck-grid">
-                  {rec.cards.map((card) => {
-                    const effLv =
-                      card.level != null ? Math.min(card.level, activeRule.levelCap) : null;
-                    return (
-                      <div className="ri-deck-tile" key={card.id}>
-                        <div className="ri-art">
-                          {card.image && <img src={card.image} alt="" loading="lazy" />}
-                          {!card.tower && (
-                            <span className="ri-cost">
-                              <ElixirIcon cost={card.elixir} size={24} decorative />
-                            </span>
-                          )}
+                  {(() => {
+                    const hasEvoChamp = rec.cards.some((c) => c.specialSlot === "Evolved Champion");
+                    return rec.cards.map((card, index) => {
+                      const effLv =
+                        card.level != null ? Math.min(card.level, activeRule.levelCap) : null;
+                      const slotInfo = resolveDeckSlot(card, index, hasEvoChamp);
+                      const art = activeCardArt(card);
+                      return (
+                        <div
+                          className={"ri-deck-tile" + deckSlotStateClasses(slotInfo)}
+                          title={slotInfo.tooltip || undefined}
+                          key={card.id}
+                        >
+                          <DeckTileHead
+                            slotInfo={slotInfo}
+                            levelLabel={effLv != null ? `Lv ${effLv}` : "Lv ?"}
+                            capped={effLv != null && effLv >= activeRule.levelCap}
+                          />
+                          <div className="ri-art">
+                            {art && <img src={art} alt="" loading="lazy" />}
+                            {!card.tower && (
+                              <span className="ri-cost">
+                                <ElixirIcon cost={card.elixir} size={24} decorative />
+                              </span>
+                            )}
+                          </div>
+                          <strong>{card.name}</strong>
+                          <small>
+                            {card.level != null && effLv != null && effLv < card.level
+                              ? `Capped from Lv ${card.level}`
+                              : slotInfo.subLabel}
+                          </small>
                         </div>
-                        <strong>{card.name}</strong>
-                        <small>
-                          {effLv != null
-                            ? card.level != null && effLv < card.level
-                              ? `Lv ${effLv} (capped from ${card.level})`
-                              : `Lv ${effLv}`
-                            : "Lv ?"}
-                        </small>
-                      </div>
-                    );
-                  })}
+                      );
+                    });
+                  })()}
                 </div>
 
                 <ul className="ri-ev-fit-notes">

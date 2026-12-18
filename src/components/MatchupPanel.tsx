@@ -9,6 +9,7 @@ import type { MechanicsCatalog } from "../lib/mechanics";
 import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
 import { analyzeOpponentMatchups, classifyDeckArchetype } from "../lib/opponentIntelligence";
 import { ElixirIcon } from "./ElixirIcon";
+import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
 
 type ScoutedPlayer = {
   tag: string;
@@ -228,20 +229,32 @@ export function MatchupPanel({
             </p>
           )}
           <div className="ri-deck-grid">
-            {enemy.map((c) => (
-              <div className="ri-deck-tile" key={c.id}>
-                <div className="ri-art">
-                  {c.image && <img src={c.image} alt="" loading="lazy" />}
-                  {!c.tower && (
-                    <span className="ri-cost">
-                      <ElixirIcon cost={c.elixir} size={24} decorative />
-                    </span>
-                  )}
-                </div>
-                <strong>{c.name}</strong>
-                <small>{c.roles[0] ?? "Card"}</small>
-              </div>
-            ))}
+            {(() => {
+              const hasEvoChamp = enemy.some((c) => c.specialSlot === "Evolved Champion");
+              return enemy.map((c, index) => {
+                const slotInfo = resolveDeckSlot(c, index, hasEvoChamp);
+                const art = activeCardArt(c);
+                return (
+                  <div
+                    className={"ri-deck-tile" + deckSlotStateClasses(slotInfo)}
+                    title={slotInfo.tooltip || undefined}
+                    key={c.id}
+                  >
+                    <DeckTileHead slotInfo={slotInfo} levelLabel={"Lv " + (c.level ?? "?")} />
+                    <div className="ri-art">
+                      {art && <img src={art} alt="" loading="lazy" />}
+                      {!c.tower && (
+                        <span className="ri-cost">
+                          <ElixirIcon cost={c.elixir} size={24} decorative />
+                        </span>
+                      )}
+                    </div>
+                    <strong>{c.name}</strong>
+                    <small>{c.specialSlot ? slotInfo.subLabel : (c.roles[0] ?? slotInfo.subLabel)}</small>
+                  </div>
+                );
+              });
+            })()}
           </div>
         </>
       )}
