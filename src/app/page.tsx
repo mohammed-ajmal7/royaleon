@@ -25,6 +25,7 @@ import { ClanPanel } from "../components/ClanPanel";
 import { MetaPanel, summarizeEncounteredCards } from "../components/MetaPanel";
 import { UpgradePriorityPanel } from "../components/UpgradePriorityPanel";
 import { ProfileQuickActions } from "../components/ProfileQuickActions";
+import { BattleIntelligencePanel } from "../components/BattleIntelligencePanel";
 import { OverviewCurrentDeck, OverviewDeckShareActions, OverviewSlotSummaryChips } from "../components/OverviewCurrentDeck";
 type Tab = "Profile" | "Cards" | "Decks" | "Battles" | "Clan" | "Meta" | "Explore";
 const NAV: {name:Exclude<Tab,"Explore">;Icon:typeof Trophy}[] = [
@@ -525,6 +526,7 @@ export default function Home() {
           {tab==="Battles"&&<div className="ri-stack">
             <div className="ri-stat-grid ri-stat-grid-small"><Stat label="Wins" value={battleSummary?.wins??0}/><Stat label="Losses" value={battleSummary?.losses??0}/>
               <Stat label="Observed matches" value={localBattles.length}/></div>
+            <BattleIntelligencePanel battles={localBattles} playerTag={player.tag} onUseDeck={cards=>{setDeck(cards);chooseTab("Decks");}}/>
             {battleCounters.length>0&&<section className="ri-panel ri-revamp-encounters">
               <div className="ri-revamp-encounters-head">
                 <strong>Most faced opponent cards</strong>
