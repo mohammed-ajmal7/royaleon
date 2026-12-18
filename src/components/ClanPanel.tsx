@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Shield, Trophy, Users } from "lucide-react";
+import { readApiJson } from "../lib/safeFetchJson";
+import { ArrowUpRight, Crown, Gift, MapPin, Search, Shield, Swords, Trophy, Users } from "lucide-react";
 
 type ClanMember = {
   tag: string;
@@ -58,6 +59,29 @@ function formatRole(role?: string) {
   return "Member";
 }
 
+function roleClass(role?: string): string {
+  if (role === "leader") return "is-leader";
+  if (role === "coLeader") return "is-coleader";
+  if (role === "elder") return "is-elder";
+  return "is-member";
+}
+
+function formatClanType(type?: string): string {
+  if (!type) return "Open";
+  if (type === "inviteOnly") return "Invite only";
+  if (type === "closed") return "Closed";
+  if (type === "open") return "Open";
+  return type.charAt(0).toUpperCase() + type.slice(1);
+}
+
+function formatRacePhase(phase?: string): string {
+  if (!phase) return "—";
+  if (phase === "warDay") return "Battle Days";
+  if (phase === "training") return "Training";
+  if (phase === "colosseum") return "Colosseum";
+  return phase.replace(/([A-Z])/g, " $1").replace(/^./, (s) => s.toUpperCase());
+}
+
 /** Displays official clan profile, current River Race stats, and clickable member roster. */
 export function ClanPanel({
   clanTag,
@@ -70,6 +94,7 @@ export function ClanPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"all" | "leadership" | "elder">("all");
 
   useEffect(() => {
     if (!clanTag) {
@@ -81,11 +106,7 @@ export function ClanPanel({
     setLoading(true);
     setError("");
     fetch("/api/clan?tag=" + encodeURIComponent(clanTag))
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error ?? "Unable to load clan data.");
-        return json as ClanProfileData;
-      })
+      .then((res) => readApiJson<ClanProfileData>(res, "Unable to load clan data."))
       .then((payload) => {
         if (active) setData(payload);
       })
@@ -102,16 +123,20 @@ export function ClanPanel({
 
   if (!clanTag) {
     return (
-      <section className="ri-panel ri-empty">
-        <p>Not in a clan.</p>
+      <section className="ri-panel ri-empty-card">
+        <Shield size={24} aria-hidden="true" />
+        <strong>No clan joined</strong>
+        <p>This player is not currently in a clan.</p>
       </section>
     );
   }
 
   if (loading) {
     return (
-      <section className="ri-panel ri-empty" aria-busy="true">
-        <p>Loading clan &amp; River Race…</p>
+      <section className="ri-panel ri-empty-card" aria-busy="true">
+        <Shield size={24} aria-hidden="true" />
+        <strong>Loading clan &amp; River Race…</strong>
+        <p>Fetching roster, war fame, and clan stats.</p>
       </section>
     );
   }
@@ -122,8 +147,9 @@ export function ClanPanel({
 
   if (!data) {
     return (
-      <section className="ri-panel ri-empty">
-        <p>Clan details unavailable.</p>
+      <section className="ri-panel ri-empty-card">
+        <Shield size={24} aria-hidden="true" />
+        <strong>Clan details unavailable</strong>
       </section>
     );
   }
@@ -131,6 +157,8 @@ export function ClanPanel({
   const sortedMembers = [...data.members]
     .sort((a, b) => (num(b, "trophies") ?? 0) - (num(a, "trophies") ?? 0))
     .filter((m) => {
+      if (roleFilter === "leadership" && m.role !== "leader" && m.role !== "coLeader") return false;
+      if (roleFilter === "elder" && m.role !== "elder") return false;
       const q = query.trim().toLowerCase();
       if (!q) return true;
       return m.name.toLowerCase().includes(q) || m.tag.toLowerCase().includes(q);
@@ -139,6 +167,15 @@ export function ClanPanel({
   const totalDonations = data.members.some((m) => num(m, "donations") != null)
     ? data.members.reduce((sum, m) => sum + (num(m, "donations") ?? 0), 0)
     : null;
+  const leaderMember = data.members.find((m) => m.role === "leader");
+  const participantCount = Array.isArray(data.riverRace?.clan?.participants)
+    ? data.riverRace.clan.participants.length
+    : null;
+  const clanFame = num(data.riverRace?.clan, "fame");
+  const avgFamePerParticipant =
+    clanFame != null && participantCount && participantCount > 0
+      ? Math.round(clanFame / participantCount)
+      : null;
 
   return (
     <div className="ri-stack">
@@ -152,27 +189,31 @@ export function ClanPanel({
             <h2>
               {data.clan.name} <span className="ri-tag">{data.clan.tag}</span>
             </h2>
-            <p className="ri-muted ri-tiny">
-              {data.clan.location?.name ?? "Location unavailable"} ·{" "}
-              {String(data.clan.type ?? "Open")} · Required {fmt(num(data.clan, "requiredTrophies"))}
+            <p className="ri-clan-meta-line">
+              <span className="ri-inline-metric">
+                <MapPin size={12} aria-hidden="true" />
+                {data.clan.location?.name ?? "Global"}
+              </span>
+              <span>· {formatClanType(data.clan.type)}</span>
+              <span>· Req {fmt(num(data.clan, "requiredTrophies"))}</span>
             </p>
           </div>
         </div>
         <div className="ri-profile-stats" aria-label="Clan highlights">
           <div className="ri-profile-stat">
-            <span className="ri-profile-stat-label">Clan score</span>
+            <span className="ri-profile-stat-label"><Trophy size={12} aria-hidden="true" /> Clan score</span>
             <strong>{fmt(num(data.clan, "clanScore"))}</strong>
           </div>
           <div className="ri-profile-stat">
-            <span className="ri-profile-stat-label">War trophies</span>
+            <span className="ri-profile-stat-label"><Swords size={12} aria-hidden="true" /> War trophies</span>
             <strong>{fmt(num(data.clan, "clanWarTrophies"))}</strong>
           </div>
           <div className="ri-profile-stat">
-            <span className="ri-profile-stat-label">Members</span>
-            <strong>{fmt(num(data.clan, "members") ?? data.members.length)}</strong>
+            <span className="ri-profile-stat-label"><Users size={12} aria-hidden="true" /> Members</span>
+            <strong>{fmt(num(data.clan, "members") ?? data.members.length)} / 50</strong>
           </div>
           <div className="ri-profile-stat">
-            <span className="ri-profile-stat-label">Weekly donations</span>
+            <span className="ri-profile-stat-label"><Gift size={12} aria-hidden="true" /> Donations</span>
             <strong>{fmt(totalDonations)}</strong>
           </div>
         </div>
@@ -183,18 +224,17 @@ export function ClanPanel({
           <div className="ri-section-title">
             <div>
               <h2><Trophy size={17} aria-hidden="true" /> Current River Race</h2>
-              <p>Live war week progress reported by the official API.</p>
+              <p>Live war week standings.</p>
             </div>
+            {data.riverRace?.periodType && (
+              <span className="ri-status">{formatRacePhase(data.riverRace.periodType)}</span>
+            )}
           </div>
           {data.riverRace?.clan ? (
             <div className="ri-revamp-facts">
               <div className="ri-revamp-fact">
-                <span>Phase</span>
-                <strong>{String(data.riverRace.periodType ?? "—")}</strong>
-              </div>
-              <div className="ri-revamp-fact">
                 <span>Clan fame</span>
-                <strong>{fmt(num(data.riverRace.clan, "fame"))}</strong>
+                <strong>{fmt(clanFame)}</strong>
               </div>
               <div className="ri-revamp-fact">
                 <span>Boat attacks</span>
@@ -202,29 +242,35 @@ export function ClanPanel({
               </div>
               <div className="ri-revamp-fact">
                 <span>Participants</span>
-                <strong>
-                  {Array.isArray(data.riverRace.clan.participants)
-                    ? data.riverRace.clan.participants.length
-                    : "—"}
-                </strong>
+                <strong>{participantCount ?? "—"}</strong>
               </div>
+              {avgFamePerParticipant != null && (
+                <div className="ri-revamp-fact">
+                  <span>Avg fame / participant</span>
+                  <strong>{fmt(avgFamePerParticipant)}</strong>
+                </div>
+              )}
             </div>
           ) : (
-            <p className="ri-muted">No current River Race data was returned.</p>
+            <p className="ri-muted">No current River Race data returned.</p>
           )}
         </section>
 
         <section className="ri-panel">
           <div className="ri-section-title">
             <div>
-              <h2>About clan</h2>
-              <p>Leadership & public details.</p>
+              <h2><Crown size={17} aria-hidden="true" /> About &amp; Leadership</h2>
+              <p>Clan info and role breakdown.</p>
             </div>
           </div>
           {data.clan.description && (
             <p className="ri-revamp-description">{data.clan.description}</p>
           )}
           <div className="ri-revamp-facts">
+            <div className="ri-revamp-fact">
+              <span>Leader</span>
+              <strong>{leaderMember ? leaderMember.name : "—"}</strong>
+            </div>
             <div className="ri-revamp-fact">
               <span>Co-leaders</span>
               <strong>{data.members.filter((m) => m.role === "coLeader").length}</strong>
@@ -233,28 +279,58 @@ export function ClanPanel({
               <span>Elders</span>
               <strong>{data.members.filter((m) => m.role === "elder").length}</strong>
             </div>
+            <div className="ri-revamp-fact">
+              <span>Members</span>
+              <strong>{data.members.filter((m) => m.role === "member" || !m.role).length}</strong>
+            </div>
           </div>
         </section>
       </div>
 
       <section className="ri-panel">
-        <div className="ri-section-title">
+        <div className="ri-section-title ri-clan-roster-head">
           <div>
-            <h2><Users size={17} aria-hidden="true" /> Member roster</h2>
-            <p>Click any member to inspect their profile and deck.</p>
+            <h2>
+              <Users size={17} aria-hidden="true" /> Member roster{" "}
+              <span className="ri-count-pill">{sortedMembers.length}</span>
+            </h2>
+            <p>Select any member to inspect their profile &amp; deck.</p>
           </div>
-          <input
-            type="search"
-            className="ri-revamp-inline-search"
-            aria-label="Filter clan members"
-            placeholder="Filter members…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
+          <div className="ri-clan-roster-controls">
+            <div className="ri-ownership-toggle" role="group" aria-label="Filter by role">
+              {(
+                [
+                  ["all", "All"],
+                  ["leadership", "Leaders"],
+                  ["elder", "Elders"],
+                ] as const
+              ).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={roleFilter === value}
+                  className={roleFilter === value ? "is-active" : ""}
+                  onClick={() => setRoleFilter(value)}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <label className="ri-clan-search-box">
+              <Search size={14} aria-hidden="true" />
+              <input
+                type="search"
+                aria-label="Filter clan members"
+                placeholder="Search member…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+            </label>
+          </div>
         </div>
         {sortedMembers.length ? (
           <div className="ri-revamp-table-wrap">
-            <table className="ri-revamp-table">
+            <table className="ri-revamp-table ri-clan-table">
               <thead>
                 <tr>
                   <th>#</th>
@@ -268,15 +344,23 @@ export function ClanPanel({
               <tbody>
                 {sortedMembers.map((member, index) => (
                   <tr key={member.tag}>
-                    <td>{index + 1}</td>
+                    <td>
+                      <span className={"ri-rank-badge" + (index < 3 ? ` is-top-${index + 1}` : "")}>
+                        #{index + 1}
+                      </span>
+                    </td>
                     <td>
                       <strong>{member.name}</strong>
                       <div className="ri-muted ri-tiny">{member.tag}</div>
                     </td>
-                    <td>{formatRole(member.role)}</td>
-                    <td>{fmt(num(member, "trophies"))}</td>
-                    <td>{fmt(num(member, "donations"))}</td>
                     <td>
+                      <span className={"ri-clan-role-pill " + roleClass(member.role)}>
+                        {formatRole(member.role)}
+                      </span>
+                    </td>
+                    <td className="ri-num-cell">{fmt(num(member, "trophies"))}</td>
+                    <td className="ri-num-cell">{fmt(num(member, "donations"))}</td>
+                    <td className="ri-action-cell">
                       <button
                         type="button"
                         className="ri-text-button"
@@ -291,7 +375,7 @@ export function ClanPanel({
             </table>
           </div>
         ) : (
-          <p className="ri-muted">No members matched this filter.</p>
+          <p className="ri-muted">No members match your filter.</p>
         )}
       </section>
 

@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Calendar, Crown, Globe2, RefreshCw } from "lucide-react";
+import { readApiJson } from "../lib/safeFetchJson";
+import { ArrowUpRight, Calendar, Crown, Globe2, RefreshCw, Shield, Swords, Trophy } from "lucide-react";
 import type { Battle } from "../lib/model";
 
 type RankingEntry = {
@@ -61,9 +62,8 @@ export function MetaPanel({
     setError("");
     try {
       const res = await fetch("/api/rankings");
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Unable to load global rankings.");
-      setData(json as RankingsPayload);
+      const json = await readApiJson<RankingsPayload>(res, "Unable to load global rankings.");
+      setData(json);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load global rankings.");
     } finally {
@@ -83,8 +83,11 @@ export function MetaPanel({
       <section className="ri-panel">
         <div className="ri-section-title">
           <div>
-            <h2><Globe2 size={18} aria-hidden="true" /> Global Leaderboards</h2>
-            <p>Inspect top players and load any profile.</p>
+            <h2>
+              <Globe2 size={18} aria-hidden="true" /> Global Leaderboards{" "}
+              {leaders.length > 0 && <span className="ri-count-pill">Top {leaders.length}</span>}
+            </h2>
+            <p>Live global standings — tap any player to inspect.</p>
           </div>
           <div className="ri-row ri-revamp-meta-controls">
             <div className="ri-ownership-toggle" role="group" aria-label="Leaderboard mode">
@@ -94,7 +97,7 @@ export function MetaPanel({
                 className={board === "ranked" ? "is-active" : ""}
                 onClick={() => setBoard("ranked")}
               >
-                Ranked
+                <Crown size={13} aria-hidden="true" /> Ranked
               </button>
               <button
                 type="button"
@@ -102,7 +105,7 @@ export function MetaPanel({
                 className={board === "trophyRoad" ? "is-active" : ""}
                 onClick={() => setBoard("trophyRoad")}
               >
-                Trophy Road
+                <Trophy size={13} aria-hidden="true" /> Trophy Road
               </button>
             </div>
             <button
@@ -112,12 +115,12 @@ export function MetaPanel({
               disabled={loading}
               onClick={() => void loadRankings()}
             >
-              <RefreshCw size={14} aria-hidden="true" />
+              <RefreshCw size={14} className={loading ? "ri-spin" : ""} aria-hidden="true" />
             </button>
           </div>
         </div>
 
-        {loading && !data && <p className="ri-muted">Loading official global rankings…</p>}
+        {loading && !data && <p className="ri-muted">Loading global standings…</p>}
         {error && <div className="ri-alert" role="alert">{error}</div>}
 
         {leaders.length > 0 ? (
@@ -129,15 +132,35 @@ export function MetaPanel({
                 : num(entry, "trophies");
               return (
                 <div className="ri-revamp-leader-row" key={entry.tag}>
-                  <span className="ri-revamp-rank">#{rank}</span>
+                  <span className={"ri-rank-badge" + (rank <= 3 ? ` is-top-${rank}` : "")}>
+                    #{rank}
+                  </span>
                   <div className="ri-revamp-leader-info">
                     <strong>{entry.name}</strong>
-                    <small className="ri-muted">
-                      {entry.tag}
-                      {entry.clan?.name ? " · " + entry.clan.name : ""}
+                    <small className="ri-muted ri-inline-metric">
+                      <span>{entry.tag}</span>
+                      {entry.clan?.name && (
+                        <>
+                          <span>·</span>
+                          <Shield size={11} aria-hidden="true" />
+                          <span>{entry.clan.name}</span>
+                        </>
+                      )}
                     </small>
                   </div>
-                  <strong className="ri-revamp-score">{fmt(score)}</strong>
+                  <div className="ri-revamp-score-col">
+                    <strong className="ri-revamp-score ri-inline-metric">
+                      {board === "ranked" ? (
+                        <Crown size={13} aria-hidden="true" />
+                      ) : (
+                        <Trophy size={13} aria-hidden="true" />
+                      )}
+                      {fmt(score)}
+                    </strong>
+                    <small className="ri-muted ri-tiny">
+                      {board === "ranked" ? "medals" : "trophies"}
+                    </small>
+                  </div>
                   <button
                     type="button"
                     className="ri-text-button"
@@ -150,7 +173,7 @@ export function MetaPanel({
             })}
           </div>
         ) : (
-          data && !loading && <p className="ri-muted">No current standings were returned for this mode.</p>
+          data && !loading && <p className="ri-muted">No standings returned for this mode.</p>
         )}
       </section>
 
@@ -158,8 +181,8 @@ export function MetaPanel({
         <section className="ri-panel">
           <div className="ri-section-title">
             <div>
-              <h2><Calendar size={17} aria-hidden="true" /> Active In-Game Events</h2>
-              <p>Live challenges &amp; special events.</p>
+              <h2><Calendar size={17} aria-hidden="true" /> Active Events</h2>
+              <p>Live challenges &amp; tournament modes.</p>
             </div>
           </div>
           {data?.events.length ? (
@@ -171,36 +194,48 @@ export function MetaPanel({
                 return (
                   <div className="ri-revamp-fact" key={String(event.eventTag ?? event.id ?? idx)}>
                     <span>{title}</span>
-                    <strong>{modeLabel}</strong>
+                    <strong className="ri-status">{modeLabel}</strong>
                   </div>
                 );
               })}
             </div>
           ) : (
-            <p className="ri-muted">
-              {loading ? "Loading active events…" : "No active events were returned by the API."}
-            </p>
+            <div className="ri-empty-inline">
+              <Calendar size={16} aria-hidden="true" />
+              <span>{loading ? "Loading events…" : "No active events returned."}</span>
+            </div>
           )}
         </section>
 
         <section className="ri-panel">
           <div className="ri-section-title">
             <div>
-              <h2><Crown size={17} aria-hidden="true" /> Your Encountered Meta</h2>
-              <p>Top opponent cards ({battles.length} battles).</p>
+              <h2><Swords size={17} aria-hidden="true" /> Opponent Meta</h2>
+              <p>Most-faced cards ({battles.length} {battles.length === 1 ? "battle" : "battles"}).</p>
             </div>
           </div>
           {encountered.length > 0 ? (
-            <div className="ri-revamp-facts">
-              {encountered.map(([cardName, count]) => (
-                <div className="ri-revamp-fact" key={cardName}>
-                  <span>{cardName}</span>
-                  <strong>{count}/{battles.length} games</strong>
-                </div>
-              ))}
+            <div className="ri-meta-freq-list">
+              {encountered.map(([cardName, count]) => {
+                const pct = battles.length > 0 ? Math.round((count / battles.length) * 100) : 0;
+                return (
+                  <div className="ri-meta-freq-row" key={cardName}>
+                    <div className="ri-meta-freq-head">
+                      <strong>{cardName}</strong>
+                      <span>{count}/{battles.length} ({pct}%)</span>
+                    </div>
+                    <div className="ri-meta-freq-bar" aria-hidden="true">
+                      <span style={{ width: `${Math.min(100, Math.max(4, pct))}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           ) : (
-            <p className="ri-muted">Load a player with recent battles to see opponent card frequency.</p>
+            <div className="ri-empty-inline">
+              <Swords size={16} aria-hidden="true" />
+              <span>Load a player with battles to track encountered cards.</span>
+            </div>
           )}
         </section>
       </div>

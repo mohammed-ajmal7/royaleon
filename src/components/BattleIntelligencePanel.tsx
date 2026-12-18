@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Activity, Crown, Flame, Swords, TrendingDown, TrendingUp } from "lucide-react";
+import { Activity, Crown, Flame, Swords, TrendingDown, TrendingUp, Trophy } from "lucide-react";
 import type { Battle, Card } from "../lib/model";
 import { analyzeBattleIntelligence } from "../lib/battleIntelligence";
 
@@ -68,8 +68,8 @@ export function BattleIntelligencePanel({
         <div>
           <h2><Activity size={18} aria-hidden="true" /> Personal Battle Intelligence</h2>
           <p>
-            Observed sample: {report.total} {report.total === 1 ? "battle" : "battles"}
-            {report.unknown > 0 ? ` · ${report.unknown} unknown excluded from win %` : ""}.
+            {report.total} {report.total === 1 ? "battle" : "battles"}
+            {report.unknown > 0 ? ` · ${report.unknown} uncounted` : ""}
           </p>
         </div>
         <div className="ri-ownership-toggle" role="group" aria-label="Battle sample window">
@@ -128,17 +128,26 @@ export function BattleIntelligencePanel({
               ? `${report.trend.recentWinRate.toFixed(0)}% (last ${report.trend.recentDecided})`
               : "—"}
           </strong>
-          <small>
-            {report.netTrophies != null
-              ? `${trendDeltaText} · Net ${report.netTrophies > 0 ? "+" : ""}${report.netTrophies}🏆 (n=${report.trophySampleSize})`
-              : trendDeltaText}
+          <small className="ri-bi-kpi-sub">
+            {report.netTrophies != null ? (
+              <>
+                {trendDeltaText} ·{" "}
+                <span className="ri-inline-metric">
+                  <Trophy size={11} aria-hidden="true" />
+                  {report.netTrophies > 0 ? "+" : ""}
+                  {report.netTrophies} (n={report.trophySampleSize})
+                </span>
+              </>
+            ) : (
+              trendDeltaText
+            )}
           </small>
         </div>
       </div>
 
       {report.trend.recentForm.length > 0 && (
         <div className="ri-bi-form-strip" aria-label="Latest 10 match form">
-          <span className="ri-tiny ri-muted">Latest form (newest first):</span>
+          <span className="ri-tiny ri-muted">Recent form</span>
           <div className="ri-bi-form-pills">
             {report.trend.recentForm.map((outcome, idx) => (
               <span
@@ -205,10 +214,28 @@ export function BattleIntelligencePanel({
                       {d.cards.map((c) => c.name).join(" · ")}
                     </small>
                     <small className="ri-bi-deck-stats">
-                      {d.wins}W–{d.losses}L (n={d.battles}) ·{" "}
-                      {d.winRate != null ? `${d.winRate.toFixed(0)}% win` : "No decided games"}
-                      {d.avgCrownsFor != null ? ` · ${d.avgCrownsFor.toFixed(1)}👑` : ""}
-                      {d.netTrophies != null ? ` · ${d.netTrophies > 0 ? "+" : ""}${d.netTrophies}🏆` : ""}
+                      <span
+                        className={
+                          "ri-bi-wr-pill " +
+                          (d.winRate == null ? "" : d.winRate >= 50 ? "is-win" : "is-loss")
+                        }
+                      >
+                        {d.winRate != null ? `${d.winRate.toFixed(0)}% win` : "—"}
+                      </span>
+                      <span>{d.wins}W–{d.losses}L (n={d.battles})</span>
+                      {d.avgCrownsFor != null && (
+                        <span className="ri-inline-metric">
+                          <Crown size={11} aria-hidden="true" />
+                          {d.avgCrownsFor.toFixed(1)}
+                        </span>
+                      )}
+                      {d.netTrophies != null && (
+                        <span className="ri-inline-metric">
+                          <Trophy size={11} aria-hidden="true" />
+                          {d.netTrophies > 0 ? "+" : ""}
+                          {d.netTrophies}
+                        </span>
+                      )}
                     </small>
                   </div>
                   {onUseDeck && (

@@ -8,6 +8,7 @@ import { assessStrategy } from "../lib/deckStrategy";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
 import { analyzeOpponentMatchups, classifyDeckArchetype } from "../lib/opponentIntelligence";
+import { readApiJson } from "../lib/safeFetchJson";
 import { ElixirIcon } from "./ElixirIcon";
 import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
 
@@ -93,9 +94,7 @@ export function MatchupPanel({
     setError("");
     try {
       const res = await fetch("/api/scout?tag=" + encodeURIComponent(rawTag.trim()));
-      const payload = await res.json();
-      if (!res.ok) throw new Error(payload.error ?? "Unable to load opponent deck.");
-      const scouted = payload as ScoutedPlayer;
+      const scouted = await readApiJson<ScoutedPlayer>(res, "Unable to load opponent deck.");
       if (scouted.deck.length !== 8) throw new Error("Opponent's 8-card selected deck is unavailable.");
       setEnemy(applySpecialSlotAssignments(scouted.deck));
       setEnemyLabel(
