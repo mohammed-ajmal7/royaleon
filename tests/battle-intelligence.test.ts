@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Battle, Card } from "../lib/model";
-import { analyzeBattleIntelligence } from "../lib/battleIntelligence";
-import { BattleIntelligencePanel } from "../components/BattleIntelligencePanel";
+import type { Battle, Card } from "../src/lib/model";
+import { analyzeBattleIntelligence } from "../src/lib/battleIntelligence";
+import { BattleIntelligencePanel } from "../src/components/BattleIntelligencePanel";
 
 function makeCard(id: number, name: string, roles: string[] = ["Support"]): Card {
   return {
