@@ -800,7 +800,7 @@ html[data-theme="light"] .royal-app .reasoned-micro,
 html[data-theme="light"] .royal-app .reasoned-comparison small,
 html[data-theme="light"] .royal-app .reasoned-ai-result-head small,
 html[data-theme="light"] .royal-app .live-meta small,
-html[data-theme="light"] .royal-app .live-meta-steps span,
+html[data-theme="light"] .royal-app .live-meta-steps:not(.is-compact) span,
 html[data-theme="light"] .royal-app .live-meta-replacement p,
 html[data-theme="light"] .royal-app .live-meta-replacement-facts,
 html[data-theme="light"] .royal-app .live-meta-replacement-pair span,
@@ -906,9 +906,9 @@ html[data-theme="light"] .royal-app .reasoned-card-grid > div { background:var(-
 html[data-theme="light"] .royal-app .reasoned-ai-error { background:var(--ri-danger-soft); border-color:var(--ri-danger); color:var(--ri-danger); }
 html[data-theme="light"] .royal-app .reasoned-ai-result { background:var(--ri-paper); border-color:var(--line); }
 html[data-theme="light"] .royal-app .reasoned-ai-play { background:var(--ri-surface-2); color:var(--ri-text); }
-html[data-theme="light"] .royal-app .live-meta-steps li { background:var(--ri-surface-2); border-color:var(--line); }
-html[data-theme="light"] .royal-app .live-meta-steps [data-active="true"] { background:var(--ri-accent-soft); border-color:var(--ri-accent); }
-html[data-theme="light"] .royal-app .live-meta-steps [data-done="true"] span { color:var(--ri-success); }
+html[data-theme="light"] .royal-app .live-meta-steps:not(.is-compact) li { background:var(--ri-surface-2); border-color:var(--line); }
+html[data-theme="light"] .royal-app .live-meta-steps:not(.is-compact) [data-active="true"] { background:var(--ri-accent-soft); border-color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .live-meta-steps:not(.is-compact) [data-done="true"] span { color:var(--ri-success); }
 html[data-theme="light"] .royal-app .live-meta th { background:var(--ri-surface-2); color:var(--ri-sub); }
 html[data-theme="light"] .royal-app .live-meta td { background:var(--ri-paper); color:var(--ri-text); border-color:var(--line); }
 html[data-theme="light"] .royal-app .live-meta-incomplete,
@@ -1053,8 +1053,8 @@ html[data-theme="dark"] .royal-app .detail-track { background:#0e1929; border-co
 html[data-theme="dark"] .royal-app .reasoned-status.strong { color:#78ddb4; }
 html[data-theme="dark"] .royal-app .reasoned-status.watch { color:#f0c56e; }
 html[data-theme="dark"] .royal-app .reasoned-status.weak { color:#f28c96; }
-html[data-theme="dark"] .royal-app .live-meta-steps li { background:var(--panel2); border-color:var(--line); }
-html[data-theme="dark"] .royal-app .live-meta-steps [data-active="true"] { background:#40351f; border-color:#81652e; }
+html[data-theme="dark"] .royal-app .live-meta-steps:not(.is-compact) li { background:var(--panel2); border-color:var(--line); }
+html[data-theme="dark"] .royal-app .live-meta-steps:not(.is-compact) [data-active="true"] { background:#40351f; border-color:#81652e; }
 html[data-theme="dark"] .royal-app .live-meta-incomplete,
 html[data-theme="dark"] .royal-app .live-meta-failed,
 html[data-theme="dark"] .royal-app .live-meta-partial { background:#342a29; border-color:#81652e; color:#f0d58e; }
@@ -1918,4 +1918,45 @@ html[data-theme="light"] .ri-main .live-meta-failed summary {
   .ri-topbar { padding-right:86px; }
   .ri-theme-toggle { width:auto; padding:0 9px; }
   .ri-theme-toggle span { display:inline; }
+}
+
+/* Graphical selectors and enriched chips in Dark Mode */
+html[data-theme="dark"] .ri-gs-trigger {
+  background: var(--ri-surface-2);
+  border-color: var(--ri-border);
+  color: var(--ri-text);
+}
+html[data-theme="dark"] .ri-gs-trigger:hover:not(:disabled) {
+  background: var(--ri-surface-3);
+  border-color: var(--ri-accent);
+}
+html[data-theme="dark"] .ri-gs-dropdown {
+  background: var(--ri-paper);
+  border-color: var(--ri-border);
+  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.65);
+}
+html[data-theme="dark"] .ri-gs-search {
+  background: var(--ri-surface-2);
+  border-color: var(--ri-border);
+}
+html[data-theme="dark"] .ri-gs-option:hover:not(:disabled) {
+  background: var(--ri-surface-2);
+  border-color: var(--ri-border);
+}
+html[data-theme="dark"] .ri-gs-option.is-selected {
+  background: var(--ri-accent-soft);
+  border-color: var(--ri-accent);
+}
+html[data-theme="dark"] .ri-gs-badge {
+  background: var(--ri-surface-3);
+  border-color: var(--ri-border);
+  color: var(--ri-sub);
+}
+html[data-theme="dark"] .ri-pref-chip {
+  background: var(--ri-surface-2);
+  color: var(--ri-text);
+}
+html[data-theme="dark"] .ri-recent-lvl {
+  background: var(--ri-accent-soft);
+  color: #93c5fd;
 }

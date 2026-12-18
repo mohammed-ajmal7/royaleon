@@ -176,13 +176,60 @@ function fmtCompact(n: number): string {
   return new Intl.NumberFormat("en-US", { notation: n >= 10000 ? "compact" : "standard" }).format(n);
 }
 
-/** Upgrade planner prioritizing owned cards and optional resource notes. */
+type PlayerInventorySummary = {
+  starPoints: number | null;
+  totalDonations: number | null;
+  totalCardCopies: number;
+  unlockedEvos: number;
+  unlockedHeroes: number;
+  copiesByCardId: Map<number, number>;
+};
+
+function extractPlayerInventory(
+  rawProfile: unknown,
+  ownedNonTower: Card[],
+): PlayerInventorySummary {
+  const rawObj =
+    rawProfile && typeof rawProfile === "object" && !Array.isArray(rawProfile)
+      ? (rawProfile as Record<string, unknown>)
+      : null;
+
+  const numOrNull = (val: unknown): number | null =>
+    typeof val === "number" && Number.isFinite(val) && val >= 0 ? val : null;
+
+  const copiesByCardId = new Map<number, number>();
+  let totalCardCopies = 0;
+  if (rawObj && Array.isArray(rawObj.cards)) {
+    for (const entry of rawObj.cards) {
+      if (!entry || typeof entry !== "object") continue;
+      const item = entry as Record<string, unknown>;
+      const id = numOrNull(item.id);
+      const count = numOrNull(item.count);
+      if (id != null && count != null) {
+        copiesByCardId.set(id, count);
+        totalCardCopies += count;
+      }
+    }
+  }
+
+  return {
+    starPoints: numOrNull(rawObj?.starPoints),
+    totalDonations: numOrNull(rawObj?.totalDonations),
+    totalCardCopies,
+    unlockedEvos: ownedNonTower.filter((c) => c.evo === true).length,
+    unlockedHeroes: ownedNonTower.filter((c) => c.hero === true).length,
+    copiesByCardId,
+  };
+}
+
+/** Upgrade planner prioritizing owned cards and live player inventory details. */
 export function UpgradePriorityPanel({
   playerTag,
   cards,
   deck,
   cap,
   battles = [],
+  rawProfile,
   onSelectCard,
 }: {
   playerTag: string;
@@ -190,6 +237,7 @@ export function UpgradePriorityPanel({
   deck: Card[];
   cap: number;
   battles?: Battle[];
+  rawProfile?: unknown;
   onSelectCard: (card: Card) => void;
 }) {
   const [resource, setResource] = useState<SavedResources>({ gold: 0, wildCards: 0, shards: 0 });
@@ -246,6 +294,7 @@ export function UpgradePriorityPanel({
   const maxedCount = ownedNonTower.filter((c) => (c.level ?? 0) >= cap).length;
   const deckNonTower = deck.filter((c) => !c.tower);
   const deckNeedCount = deckNonTower.filter((c) => c.level != null && c.level < cap).length;
+  const inventory = extractPlayerInventory(rawProfile, ownedNonTower);
 
   const availableRarities = [
     "All",
@@ -385,18 +434,64 @@ export function UpgradePriorityPanel({
             aria-expanded={resourcesOpen}
             onClick={() => setResourcesOpen((prev) => !prev)}
           >
-            <span className="ri-up-kpi-label"><Coins size={13} aria-hidden="true" /> Resource notes</span>
-            <strong>{hasVaultNotes ? `${fmtCompact(resource.gold)} Gold` : "Add budget"}</strong>
+            <span className="ri-up-kpi-label">
+              <img src="/game-icons/stats/star-level.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
+              Player inventory
+            </span>
+            <strong>
+              {inventory.starPoints != null
+                ? `${fmtCompact(inventory.starPoints)} Star Pts`
+                : inventory.totalCardCopies > 0
+                  ? `${fmtCompact(inventory.totalCardCopies)} copies`
+                  : hasVaultNotes
+                    ? `${fmtCompact(resource.gold)} Gold`
+                    : `${inventory.unlockedEvos} Evos`}
+            </strong>
             <small>
-              {hasVaultNotes
-                ? `${resource.wildCards} Wild · ${resource.shards} Shards`
-                : "Gold, wild cards & shards"}
+              {inventory.totalCardCopies > 0
+                ? `${fmtCompact(inventory.totalCardCopies)} card copies · ${inventory.unlockedEvos} Evos`
+                : hasVaultNotes
+                  ? `${resource.wildCards} Wild · ${resource.shards} Shards`
+                  : `${inventory.unlockedEvos} Evos · ${inventory.unlockedHeroes} Heroes · Budget notes`}
             </small>
           </button>
         </div>
 
         {resourcesOpen && (
           <div className="ri-up-vault">
+            <div className="ri-up-api-stats" aria-label="Fetched Clash Royale user details">
+              {inventory.starPoints != null && (
+                <span className="ri-up-api-pill">
+                  <img src="/game-icons/stats/star-level.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
+                  <span>Star Points: <strong>{fmtCompact(inventory.starPoints)}</strong></span>
+                </span>
+              )}
+              {inventory.totalCardCopies > 0 && (
+                <span className="ri-up-api-pill">
+                  <img src="/game-icons/stats/count.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
+                  <span>Card Copies: <strong>{fmtCompact(inventory.totalCardCopies)}</strong></span>
+                </span>
+              )}
+              <span className="ri-up-api-pill">
+                <CardFormIcon form="evolution" className="ri-up-inline-icon" decorative />
+                <span>Evos Unlocked: <strong>{inventory.unlockedEvos}</strong></span>
+              </span>
+              <span className="ri-up-api-pill">
+                <img src="/game-icons/card-forms/hero-coin.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
+                <span>Heroes Unlocked: <strong>{inventory.unlockedHeroes}</strong></span>
+              </span>
+              {inventory.totalDonations != null && (
+                <span className="ri-up-api-pill">
+                  <Trophy size={12} aria-hidden="true" />
+                  <span>Donations: <strong>{fmtCompact(inventory.totalDonations)}</strong></span>
+                </span>
+              )}
+            </div>
+
+            <p className="ri-up-api-note">
+              Gold, Wild Cards, and Evolution Shards are private account balances not exposed by Clash Royale&apos;s public API. Track them optionally on this device:
+            </p>
+
             <div className="ri-revamp-resource-bar">
               {(["gold", "wildCards", "shards"] as const).map((key) => (
                 <label key={key} className="ri-field ri-field-small">
@@ -404,9 +499,9 @@ export function UpgradePriorityPanel({
                     {key === "gold" ? (
                       <Coins size={12} aria-hidden="true" />
                     ) : key === "wildCards" ? (
-                      <Layers size={12} aria-hidden="true" />
+                      <img src="/game-icons/stats/count.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
                     ) : (
-                      <Sparkles size={12} aria-hidden="true" />
+                      <CardFormIcon form="evolution" className="ri-up-inline-icon" decorative />
                     )}
                     {key === "wildCards" ? "Wild cards" : key === "shards" ? "Evo shards" : "Gold"}
                   </span>
@@ -477,6 +572,7 @@ export function UpgradePriorityPanel({
             const level = item.card.level ?? 0;
             const pct = Math.min(100, Math.max(4, Math.round((level / safeCap) * 100)));
             const tags = item.reason.split(" · ").filter(Boolean);
+            const copyCount = inventory.copiesByCardId.get(item.card.id);
             return (
               <article
                 key={item.card.id}
@@ -502,7 +598,7 @@ export function UpgradePriorityPanel({
                 <div className="ri-up-spot-main">
                   <div className="ri-up-thumb">
                     {item.card.image ? (
-                      <img src={item.card.image} alt="" loading="lazy" />
+                      <img src={item.card.image} alt={item.card.name} className="ri-up-card-img" loading="lazy" />
                     ) : (
                       <span>{item.card.name.slice(0, 2)}</span>
                     )}
@@ -541,6 +637,12 @@ export function UpgradePriorityPanel({
                 </div>
 
                 <div className="ri-up-tags">
+                  {copyCount != null && (
+                    <span className="ri-up-tag is-copies">
+                      <img src="/game-icons/stats/count.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
+                      <span>{fmtCompact(copyCount)} copies</span>
+                    </span>
+                  )}
                   {tags.map((tag) => (
                     <span key={tag} className={"ri-up-tag " + classifyTagTone(tag)}>
                       <TagIcon tag={tag} />
@@ -594,6 +696,7 @@ export function UpgradePriorityPanel({
                     const level = item.card.level ?? 0;
                     const pct = Math.min(100, Math.max(4, Math.round((level / safeCap) * 100)));
                     const tags = item.reason.split(" · ").filter(Boolean);
+                    const copyCount = inventory.copiesByCardId.get(item.card.id);
 
                     return (
                       <div key={item.card.id} className="ri-up-row">
@@ -601,13 +704,13 @@ export function UpgradePriorityPanel({
 
                         <div className="ri-up-thumb is-sm">
                           {item.card.image ? (
-                            <img src={item.card.image} alt="" loading="lazy" />
+                            <img src={item.card.image} alt={item.card.name} className="ri-up-card-img" loading="lazy" />
                           ) : (
                             <span>{item.card.name.slice(0, 2)}</span>
                           )}
                           {!item.card.tower && (
                             <span className="ri-up-elixir">
-                              <ElixirIcon cost={item.card.elixir} size={16} decorative />
+                              <ElixirIcon cost={item.card.elixir} size={15} decorative />
                             </span>
                           )}
                         </div>
@@ -629,6 +732,12 @@ export function UpgradePriorityPanel({
                           </div>
 
                           <div className="ri-up-tags">
+                            {copyCount != null && (
+                              <span className="ri-up-tag is-copies">
+                                <img src="/game-icons/stats/count.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
+                                <span>{fmtCompact(copyCount)} copies</span>
+                              </span>
+                            )}
                             {tags.map((tag) => (
                               <span key={tag} className={"ri-up-tag " + classifyTagTone(tag)}>
                                 <TagIcon tag={tag} />

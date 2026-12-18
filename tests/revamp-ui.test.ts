@@ -7,6 +7,7 @@ import type { Battle, Card } from "../src/lib/model";
 import { rankUpgradePriorities, UpgradePriorityPanel } from "../src/components/UpgradePriorityPanel";
 import { summarizeEncounteredCards } from "../src/components/MetaPanel";
 import { buildMatchupAlerts, MatchupPanel } from "../src/components/MatchupPanel";
+import { LiveMetaPanel } from "../src/components/LiveMetaPanel";
 
 function makeCard(overrides: Partial<Card> = {}): Card {
   return {
@@ -30,6 +31,7 @@ test("main workspace removes top-right Advanced button and moves API Explorer to
   const page = readFileSync(new URL("../src/app/page.tsx", import.meta.url), "utf8");
   const adv = readFileSync(new URL("../src/app/advanced/page.tsx", import.meta.url), "utf8");
   const lab = readFileSync(new URL("../src/components/DeckLaboratory.tsx", import.meta.url), "utf8");
+  const analysis = readFileSync(new URL("../src/components/DeckAnalysisSection.tsx", import.meta.url), "utf8");
 
   assert.doesNotMatch(page, /ri-advanced/);
   assert.doesNotMatch(page, /\{name:"Explore"/);
@@ -37,8 +39,17 @@ test("main workspace removes top-right Advanced button and moves API Explorer to
   assert.match(page, /<ClanPanel /);
   assert.match(page, /<MetaPanel /);
   assert.match(page, /<UpgradePriorityPanel /);
+  assert.match(page, /<SavedDeckComparisonPanel /);
+  assert.match(page, /<DeckAnalysisSection /);
   assert.match(adv, /AdvancedRedirect/);
-  assert.match(lab, /Matchup Lab/);
+  assert.match(lab, /Global Deck Finder/);
+  assert.match(lab, /Collection Builder/);
+  assert.match(lab, /Favourite Card/);
+  assert.match(lab, /Event Builder/);
+  assert.doesNotMatch(lab, /Matchup Lab|Saved Decks/);
+  assert.match(analysis, /Strategy/);
+  assert.match(analysis, /Playbook/);
+  assert.match(analysis, /Matchup Lab/);
 });
 
 test("rankUpgradePriorities prioritizes active deck, win conditions, spells, and level gaps", () => {
@@ -128,4 +139,73 @@ test("UpgradePriorityPanel and MatchupPanel render cleanly", () => {
     }),
   );
   assert.match(matchupHtml, /Matchup Lab/);
+});
+
+test("LiveMetaPanel renders single-line circle stepper and activates progress bar on scan", () => {
+  const idleHtml = renderToStaticMarkup(
+    React.createElement(LiveMetaPanel, {
+      meta: null,
+      progress: null,
+      busy: false,
+      error: "",
+      failed: [],
+      cancel: () => {},
+      retry: () => {},
+      target: 200,
+    }),
+  );
+  assert.match(idleHtml, /live-meta-stepper/);
+  assert.match(idleHtml, /Global top 200/);
+  assert.match(idleHtml, /aria-valuenow="0"/);
+  assert.match(idleHtml, /width:0%/);
+
+  const runningHtml = renderToStaticMarkup(
+    React.createElement(LiveMetaPanel, {
+      meta: null,
+      progress: { stage: 2, completed: 50, total: 100, message: "Reading 50/100 decks" },
+      busy: true,
+      error: "",
+      failed: [],
+      cancel: () => {},
+      retry: () => {},
+      target: 100,
+    }),
+  );
+  assert.match(runningHtml, /Global top 100/);
+  assert.match(runningHtml, /aria-valuenow="50"/);
+  assert.match(runningHtml, /width:50%/);
+  assert.match(runningHtml, /live-meta-track-fill is-running/);
+  assert.match(runningHtml, /Cancel scan/);
+
+  const completedHtml = renderToStaticMarkup(
+    React.createElement(LiveMetaPanel, {
+      meta: {
+        id: "scan-1",
+        startedAt: "2026-12-18T12:00:00.000Z",
+        leaderboardAt: "2026-12-18T12:00:00.000Z",
+        completedAt: "2026-12-18T12:01:00.000Z",
+        source: "https://api.clashroyale.com/v1",
+        requestedCount: 100,
+        leaderboardCount: 100,
+        sampleSize: 100,
+        unavailable: [],
+        leaderboardWarning: null,
+        changedRanks: 0,
+        roleVersion: "2026-11-16.1",
+        players: [],
+        usage: [],
+        roleUsage: [],
+        warnings: [],
+      },
+      progress: null,
+      busy: false,
+      error: "",
+      failed: [],
+      cancel: () => {},
+      retry: () => {},
+      target: 100,
+    }),
+  );
+  assert.match(completedHtml, /live-meta-track-fill is-done/);
+  assert.doesNotMatch(completedHtml, /<details\b[^>]*\bopen\b/i);
 });

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Calendar, Check, RefreshCw, Sparkles } from "lucide-react";
+import { Calendar, Check, RefreshCw, Sparkles, Trophy } from "lucide-react";
 import type { Card } from "../lib/model";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import { key } from "../lib/engine";
@@ -14,6 +14,7 @@ import {
 } from "../lib/eventDeckBuilder";
 import { ElixirIcon } from "./ElixirIcon";
 import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
+import { GraphicalSelect, type GraphicalSelectOption } from "./GraphicalSelect";
 
 /**
  * Recommends decks tailored to active in-game events or standard challenge rules
@@ -78,6 +79,28 @@ export function EventDeckBuilderPanel({
     [ownedCards, currentDeck, activeRule, playerCap, mechanics],
   );
 
+  const eventOptions = useMemo<GraphicalSelectOption<string>[]>(
+    () => [
+      ...liveRulesets.map((r) => ({
+        value: r.id,
+        label: r.title,
+        subtitle: `Live event · Max ${r.maxElixir} elixir${r.constructible ? "" : " · Custom format"}`,
+        badge: `Lv ${r.levelCap}`,
+        group: `Live Events (${liveRulesets.length})`,
+        icon: <Trophy size={14} />,
+      })),
+      ...PRACTICE_EVENT_PRESETS.map((r) => ({
+        value: r.id,
+        label: r.title,
+        subtitle: r.rules[0] ?? `Max ${r.maxElixir} avg elixir`,
+        badge: `Lv ${r.levelCap}`,
+        group: "Challenge Rule Presets",
+        icon: <Calendar size={14} />,
+      })),
+    ],
+    [liveRulesets],
+  );
+
   const ownedCount = ownedCards.filter((c) => c.owned && !c.tower).length;
 
   return (
@@ -104,30 +127,16 @@ export function EventDeckBuilderPanel({
 
       <div className="ri-ev-top-grid">
         <div className="ri-ev-controls">
-          <label className="ri-field">
+          <div className="ri-field">
             <span>Target event / challenge rule</span>
-            <select
+            <GraphicalSelect
+              ariaLabel="Target event or challenge rule"
               value={activeRule.id}
-              onChange={(e) => setSelectedId(e.target.value)}
-            >
-              {liveRulesets.length > 0 && (
-                <optgroup label={`Live Events (${liveRulesets.length})`}>
-                  {liveRulesets.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.title} · Lv {r.levelCap}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-              <optgroup label="Challenge Rule Presets">
-                {PRACTICE_EVENT_PRESETS.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.title}
-                  </option>
-                ))}
-              </optgroup>
-            </select>
-          </label>
+              options={eventOptions}
+              searchable={eventOptions.length > 6}
+              onChange={(val) => setSelectedId(val)}
+            />
+          </div>
           <div className="ri-ev-meta-badges">
             <span className="ri-status">
               {activeRule.source === "live" ? "Live API Event" : "Practice Rule Preset"}

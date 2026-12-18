@@ -201,20 +201,30 @@ export function MatchupPanel({
       {recentOpponents.length > 0 && (
         <div className="ri-revamp-quick-picks">
           <span className="ri-tiny ri-muted">Recent battle decks:</span>
-          {recentOpponents.map((opp, idx) => (
-            <button
-              key={(opp.tag || opp.name) + "-" + idx}
-              type="button"
-              className="ri-chip"
-              onClick={() => {
-                setError("");
-                setEnemy(applySpecialSlotAssignments(opp.cards));
-                setEnemyLabel(`Recent opponent · ${opp.name}`);
-              }}
-            >
-              {opp.name}
-            </button>
-          ))}
+          {recentOpponents.map((opp, idx) => {
+            const costs = opp.cards.map((c) => c.elixir).filter((e): e is number => e != null);
+            const avg = costs.length ? (costs.reduce((s, n) => s + n, 0) / costs.length).toFixed(1) : null;
+            return (
+              <button
+                key={(opp.tag || opp.name) + "-" + idx}
+                type="button"
+                className="ri-chip ri-opp-chip"
+                onClick={() => {
+                  setError("");
+                  setEnemy(applySpecialSlotAssignments(opp.cards));
+                  setEnemyLabel(`Recent opponent · ${opp.name}`);
+                }}
+              >
+                <span className="ri-opp-thumbs" aria-hidden="true">
+                  {opp.cards.slice(0, 3).map((c, i) =>
+                    c.image ? <img key={c.id + "-" + i} src={c.image} alt="" /> : null,
+                  )}
+                </span>
+                <span>{opp.name}</span>
+                {avg && <small>{avg}⚡</small>}
+              </button>
+            );
+          })}
         </div>
       )}
 

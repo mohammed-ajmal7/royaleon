@@ -83,10 +83,10 @@ export function SavedDeckComparisonPanel({
   }
 
   return (
-    <div className="ri-stack ri-dc-panel">
+    <section className="ri-panel ri-stack ri-dc-panel" aria-label="Saved decks library">
       <div className="ri-section-title">
         <div>
-          <h3><Scale size={18} aria-hidden="true" /> Personal Deck Comparison</h3>
+          <h2><Scale size={18} aria-hidden="true" /> Saved Decks · Personal Deck Comparison</h2>
           <p>Save decks and compare win rate, battle sample size, crowns, modes, and weaknesses.</p>
         </div>
       </div>
@@ -255,6 +255,6 @@ export function SavedDeckComparisonPanel({
           )}
         </>
       )}
-    </div>
+    </section>
   );
 }

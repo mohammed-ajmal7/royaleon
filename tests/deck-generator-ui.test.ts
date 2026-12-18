@@ -59,9 +59,10 @@ test("Deck Laboratory removes Brutal Mode and parses live global deck events",()
   const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
   const css=readFileSync(new URL("../src/app/deck-generator.css",import.meta.url),"utf8");
   assert.doesNotMatch(lab,/Brutal Mode|generateBrutalDecks|BrutalDeckPanel|100% WIN/);
-  assert.match(lab,/useState<"global"\|"strategy"\|"playbook"\|"collection"\|"matchup">\("global"\)/);
+  assert.match(lab,/useState<"global"\|"collection"\|"favourite"\|"events">\("global"\)/);
   assert.match(lab,/Global Deck Finder/);
-  assert.match(lab,/<span>Playstyle<\/span><select value=\{focus\}/);
+  assert.match(lab,/<span>Playstyle<\/span><GraphicalSelect compact ariaLabel="Global deck playstyle" value=\{focus\}/);
+  assert.doesNotMatch(lab,/<select/);
   assert.match(lab,/buffer\.split\("\\n"\)/);
   assert.match(lab,/Maximum average elixir/);
   assert.match(lab,/Minimum card level/);

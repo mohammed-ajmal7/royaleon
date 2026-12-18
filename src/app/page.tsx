@@ -6,7 +6,7 @@ import { type Card, type Snapshot } from "../lib/model";
 import { defaults, deckLink, evaluate, stats } from "../lib/engine";
 import { type MechanicsCatalog } from "../lib/mechanics";
 import { generateSelfMadeDecks, type SelfMadeResult } from "../lib/selfMadeDeckLab";
-import { assessStrategy, focusChoices, type StrategyFocus } from "../lib/deckStrategy";
+import { assessStrategy, type StrategyFocus } from "../lib/deckStrategy";
 import { CollectionCardDetails } from "../components/CollectionCardDetails";
 import { CardSortControls } from "../components/CardSortControls";
 import { filterCollection, type CardOwnership, type FormStatusFilter, type CardTypeFilter } from "../lib/collectionFilter";
@@ -20,6 +20,8 @@ import { formatBattleDate, formatBattleMode } from "../lib/battlePresentation";
 import { CardFormIcon } from "../components/CardFormIcon";
 import { getCardFormBadges } from "../lib/cardFormBadges";
 import { DeckLaboratory } from "../components/DeckLaboratory";
+import { DeckAnalysisSection } from "../components/DeckAnalysisSection";
+import { SavedDeckComparisonPanel } from "../components/SavedDeckComparisonPanel";
 import { DeckGeneratorPreferences } from "../components/DeckGeneratorPreferences";
 import { ClanPanel } from "../components/ClanPanel";
 import { MetaPanel, summarizeEncounteredCards } from "../components/MetaPanel";
@@ -30,6 +32,12 @@ import { RecentPlayerTags } from "../components/RecentPlayerTags";
 import { PlayerProgressPanel } from "../components/PlayerProgressPanel";
 import { BattleIntelligencePanel } from "../components/BattleIntelligencePanel";
 import { OverviewCurrentDeck, OverviewDeckShareActions, OverviewSlotSummaryChips } from "../components/OverviewCurrentDeck";
+import {
+  GraphicalSelect,
+  maxElixirSelectOptions,
+  minLevelSelectOptions,
+  playstyleSelectOptions,
+} from "../components/GraphicalSelect";
 import { DeckSlotGrid } from "../components/DeckSlotUI";
 type Tab = "Profile" | "Cards" | "Decks" | "Battles" | "Clan" | "Meta" | "Explore";
 const NAV: {name:Exclude<Tab,"Explore">;Icon:typeof Trophy}[] = [
@@ -44,7 +52,6 @@ const fmt=(v:number|null|undefined)=>v==null?"—":v.toLocaleString("en-IN");
 const text=(v:unknown)=>typeof v==="string"||typeof v==="number"?String(v):"";
 const asObject=(v:unknown):Record<string,unknown> =>
   v&&typeof v==="object"&&!Array.isArray(v)?v as Record<string,unknown>:{};
-const digits=(v:number|null|undefined)=>v==null?"—":Number.isInteger(v)?fmt(v):v.toFixed(1);
 type CardPreviewForm = "base" | "evolution" | "hero";
 function CardFormBadges({card}:{card:Card}){
   const badges=getCardFormBadges(card);
@@ -224,7 +231,7 @@ export default function Home() {
     return ()=>window.removeEventListener("hashchange",syncTab);
   },[]);
   useEffect(()=>{
-    if((tab!=="Cards"&&tab!=="Decks")||mechanicsStatus!=="idle")return;
+    if((tab!=="Profile"&&tab!=="Cards"&&tab!=="Decks")||mechanicsStatus!=="idle")return;
     setMechanicsStatus("loading");
     fetch("/api/mechanics").then(r=>r.ok?r.json():null)
       .then(x=>{
@@ -261,7 +268,6 @@ export default function Home() {
   }
   const clanMeta=asObject(asObject(player?.raw).clan);
   const clanTag=text(clanMeta.tag);
-  const clanName=text(clanMeta.name);
   const battleCounters=useMemo(()=>summarizeEncounteredCards(localBattles,6),[localBattles]);
   function replaceDeckCard(card:Card) {
     if(!card.owned||deck.some(c=>c.id===card.id))return;
@@ -299,7 +305,7 @@ export default function Home() {
           {(loading||apiReady===false)&&<span className="ri-status">{loading?"Loading…":"API unavailable"}</span>}
         </div>
       </div>
-      <RecentPlayerTags activeTag={player?.tag} activeName={player?.name} onSelect={t=>{setTagInput(t.replace(/^#/,""));void loadPlayer(t);}}/>
+      <RecentPlayerTags activeTag={player?.tag} activeName={player?.name} activeLevel={player?.kingLevel} activeTrophies={player?.trophies} onSelect={t=>{setTagInput(t.replace(/^#/,""));void loadPlayer(t);}}/>
       {error&&<div className="ri-alert" role="alert">{error}</div>}
       {tab==="Explore"?<ApiExplorer playerTag={player?.tag??tagInput} clanTag={clanTag}/>:
       tab==="Meta"?<>
@@ -350,6 +356,7 @@ export default function Home() {
               </div>
               <MiniDeck cards={player.deck} variant="overview" cap={player.cap} select={c=>{setSelectedCardForm("base");setSelectedCard(c);chooseTab("Cards")}}/>
             </section>
+            <SavedDeckComparisonPanel playerTag={player.tag} currentDeck={deck} catalog={player.catalog} cap={player.cap} mechanics={mechanics} battles={localBattles} onUseDeck={c=>{setDeck(c);setSelf(null);setSelectedCard(null);chooseTab("Decks");}}/>
             <ProfileQuickActions
               player={player}
               deck={deck}
@@ -385,7 +392,7 @@ export default function Home() {
                 run: ()=>{replaceDeckCard(activeCard);setSelectedCard(null);chooseTab("Decks");},
               } : undefined}/>}
             {cardsMode==="upgrades" ? (
-              <UpgradePriorityPanel playerTag={player.tag} cards={player.cards} deck={deck} cap={player.cap} battles={localBattles}
+              <UpgradePriorityPanel playerTag={player.tag} cards={player.cards} deck={deck} cap={player.cap} battles={localBattles} rawProfile={player.raw}
                 onSelectCard={c=>{setSelectedCardForm("base");setSelectedCard(c);}}/>
             ) : <>
             <div className="ri-cards-toolbar">
@@ -473,22 +480,20 @@ export default function Home() {
                 </div>
               </div>
             </section>
+            <DeckAnalysisSection player={player} deck={deck} mechanics={mechanics} battles={localBattles}/>
             <DeckLaboratory player={player} deck={deck} onChoose={cards=>{setDeck(cards);setSelf(null);setSelectedCard(null);}} mechanics={mechanics} battles={localBattles} collectionBuilder={<section className="ri-panel"><div className="ri-section-title"><div><h2>Collection deck builder</h2><p>Build a balanced deck from your owned cards.</p></div></div>
               <div className="ri-generator-form">
                 <p className="ri-generator-hint">Ranks eligible owned cards by stats, roles, and playstyle.</p>
                 <div className="ri-generator-controls">
-                  <label className="ri-field ri-generator-control"><span><Swords size={15} aria-hidden="true"/> Playstyle</span>
-                    <select value={focus} onChange={e=>{setFocus(e.target.value as StrategyFocus);setSelf(null);}}>
-                      {focusChoices.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}</select>
-                  </label>
-                  <label className="ri-field ri-field-small ri-generator-control"><span><Flame size={15} aria-hidden="true"/> Max elixir</span>
-                    <select value={maxElixir} onChange={e=>{setMaxElixir(Number(e.target.value));setSelf(null);}}>
-                      {[3,3.5,4,4.5,5,5.5,6,7].map(n=><option key={n} value={n}>{n}</option>)}</select>
-                  </label>
-                  <label className="ri-field ri-field-small ri-generator-control"><span>Minimum card level</span>
-                    <select value={minDeckLevel} onChange={e=>{setMinDeckLevel(Number(e.target.value));setSelf(null);}}>
-                      {Array.from({length:16},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}</option>)}</select>
-                  </label>
+                  <div className="ri-field ri-generator-control"><span><Swords size={15} aria-hidden="true"/> Playstyle</span>
+                    <GraphicalSelect compact ariaLabel="Collection deck playstyle" value={focus} options={playstyleSelectOptions()} onChange={v=>{setFocus(v);setSelf(null);}}/>
+                  </div>
+                  <div className="ri-field ri-field-small ri-generator-control"><span><Flame size={15} aria-hidden="true"/> Max elixir</span>
+                    <GraphicalSelect compact ariaLabel="Collection max elixir" value={maxElixir} options={maxElixirSelectOptions()} onChange={v=>{setMaxElixir(v);setSelf(null);}}/>
+                  </div>
+                  <div className="ri-field ri-field-small ri-generator-control"><span>Minimum card level</span>
+                    <GraphicalSelect compact ariaLabel="Collection minimum card level" value={minDeckLevel} options={minLevelSelectOptions(player.cards)} onChange={v=>{setMinDeckLevel(v);setSelf(null);}}/>
+                  </div>
                   <button type="button" className="ri-button ri-generator-submit" disabled={mechanicsStatus==="loading"||mechanicsStatus==="idle"} onClick={()=>{
                     const res=generateSelfMadeDecks(player.cards,{...defaults,maxElixir,minLevel:minDeckLevel,include:includeCardIds,exclude:excludeCardIds,cap:player.cap},mechanics,focus,localBattles);
                     setSelf(res);if(res.candidates[0])setDeck(res.candidates[0].cards);

@@ -1,27 +1,30 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BookOpen, BrainCircuit, Calendar, Globe2, Heart, Layers, Scale, Swords, Trophy } from "lucide-react";
+import { Calendar, Globe2, Heart, Layers, Trophy } from "lucide-react";
 import type { Card, Snapshot } from "../lib/model";
 import { defaults, type Constraints, key } from "../lib/engine";
 import type { MechanicsCatalog } from "../lib/mechanics";
-import { assessStrategy, focusChoices, type StrategyFocus } from "../lib/deckStrategy";
-import { buildDeckPlaybook } from "../lib/deckPlaybook";
-import { DeckStrategyPanel } from "./DeckStrategyPanel";
-import { DeckPlaybookPanel } from "./DeckPlaybookPanel";
-import { MatchupPanel } from "./MatchupPanel";
+import type { StrategyFocus } from "../lib/deckStrategy";
 import { EventDeckBuilderPanel } from "./EventDeckBuilderPanel";
-import { SavedDeckComparisonPanel } from "./SavedDeckComparisonPanel";
 import { FavouriteCardBuilderPanel } from "./FavouriteCardBuilderPanel";
 import { recommendFromTop100, type LiveCandidate } from "../lib/liveDeckLab";
 import type { GlobalRankedLimit, LabEvent, LabProgress, LiveMeta } from "../lib/liveMeta";
 import { LiveMetaPanel, LiveCandidateEvidence } from "./LiveMetaPanel";
 import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
+import {
+  CardPreferenceChips,
+  GraphicalCardSelect,
+  GraphicalSelect,
+  maxElixirSelectOptions,
+  minLevelSelectOptions,
+  playstyleSelectOptions,
+  topSampleSelectOptions,
+} from "./GraphicalSelect";
 
 export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectionBuilder}:{player:Snapshot;deck:Card[];onChoose:(cards:Card[])=>void;mechanics:MechanicsCatalog|null;battles:Snapshot["battles"];collectionBuilder?:ReactNode}) {
   const [focus,setFocus]=useState<StrategyFocus>("balanced");
-  const [view,setView]=useState<"global"|"strategy"|"playbook"|"collection"|"matchup">("global");
-  const [extraView,setExtraView]=useState<"favourite"|"compare"|"events"|null>(null);
+  const [view,setView]=useState<"global"|"collection"|"favourite"|"events">("global");
   const [maxElixir,setMaxElixir]=useState(5);
   const [minLevel,setMinLevel]=useState(1);
   const [includeIds,setIncludeIds]=useState<number[]>([]);
@@ -38,8 +41,6 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
   const constraints=useMemo<Constraints>(()=>({...defaults,cap:player.cap,maxElixir,minLevel,include:includeIds,exclude:excludeIds}),[player.cap,maxElixir,minLevel,includeIds,excludeIds]);
   const preferenceCards=player.cards.filter(card=>card.owned&&!card.tower);
   useEffect(()=>{setIncludeIds([]);setExcludeIds([]);setCandidates([]);},[player.tag]);
-  const strategy=deck.length===8?assessStrategy(deck,mechanics,{focus,battles}):null;
-  const playbook=deck.length===8?buildDeckPlaybook(deck,mechanics,focus):null;
   const selectedGlobal=candidates.find(c=>key(c.cards)===key(deck));
   function cancel(){
     run.current++;abort.current?.abort();abort.current=null;setBusy(false);setProgress(null);
@@ -90,44 +91,33 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
     }
   }
   return <section className="ri-panel ri-deck-laboratory">
-    <div className="ri-section-title"><div><h2><Trophy size={19}/> Deck Laboratory</h2><p>Find Ranked decks, test matchups, and build around your cards.</p></div></div>
-    <div className="ri-lab-tabs" role="tablist" aria-label="Deck laboratory tools">
-      <button type="button" role="tab" aria-selected={!extraView&&view==="global"} className={!extraView&&view==="global"?"is-active":""} onClick={()=>{setExtraView(null);setView("global");}}><Globe2 size={15}/> <span>Global Deck Finder</span></button>
-      <button type="button" role="tab" aria-selected={!extraView&&view==="strategy"} className={!extraView&&view==="strategy"?"is-active":""} onClick={()=>{setExtraView(null);setView("strategy");}}><BrainCircuit size={15}/> <span>Strategy</span></button>
-      <button type="button" role="tab" aria-selected={!extraView&&view==="playbook"} className={!extraView&&view==="playbook"?"is-active":""} onClick={()=>{setExtraView(null);setView("playbook");}}><BookOpen size={15}/> <span>Playbook</span></button>
-      <button type="button" role="tab" aria-selected={!extraView&&view==="collection"} className={!extraView&&view==="collection"?"is-active":""} onClick={()=>{setExtraView(null);setView("collection");}}><Layers size={15}/> <span>Collection Builder</span></button>
-      <button type="button" role="tab" aria-selected={!extraView&&view==="matchup"} className={!extraView&&view==="matchup"?"is-active":""} onClick={()=>{setExtraView(null);setView("matchup");}}><Swords size={15}/> <span>Matchup Lab</span></button>
-      <button type="button" role="tab" aria-selected={extraView==="favourite"} className={extraView==="favourite"?"is-active":""} onClick={()=>setExtraView("favourite")}><Heart size={15}/> <span>Favourite Card</span></button>
-      <button type="button" role="tab" aria-selected={extraView==="compare"} className={extraView==="compare"?"is-active":""} onClick={()=>setExtraView("compare")}><Scale size={15}/> <span>Saved Decks</span></button>
-      <button type="button" role="tab" aria-selected={extraView==="events"} className={extraView==="events"?"is-active":""} onClick={()=>setExtraView("events")}><Calendar size={15}/> <span>Event Builder</span></button>
+    <div className="ri-section-title"><div><h2><Trophy size={19}/> Deck Builders</h2><p>Build 8-card decks from global Ranked meta, your collection, favourite cards, or events.</p></div></div>
+    <div className="ri-lab-tabs" role="tablist" aria-label="Deck builders">
+      <button type="button" role="tab" aria-selected={view==="global"} className={view==="global"?"is-active":""} onClick={()=>setView("global")}><Globe2 size={15}/> <span>Global Deck Finder</span></button>
+      <button type="button" role="tab" aria-selected={view==="collection"} className={view==="collection"?"is-active":""} onClick={()=>setView("collection")}><Layers size={15}/> <span>Collection Builder</span></button>
+      <button type="button" role="tab" aria-selected={view==="favourite"} className={view==="favourite"?"is-active":""} onClick={()=>setView("favourite")}><Heart size={15}/> <span>Favourite Card</span></button>
+      <button type="button" role="tab" aria-selected={view==="events"} className={view==="events"?"is-active":""} onClick={()=>setView("events")}><Calendar size={15}/> <span>Event Builder</span></button>
     </div>
-    {deck.length===8&&<div className="ri-lab-context" aria-label="Active deck context">
-      <span className="ri-lab-context-title">
-        <strong>{playbook?.title??"Active 8-card deck"}</strong>
-        {playbook?.winConditions?.length?<small>· {playbook.winConditions.join(" + ")}</small>:null}
-      </span>
-      <div className="ri-lab-context-pills">
-        {playbook?.averageElixir!=null&&<span>Avg {playbook.averageElixir.toFixed(2)} elixir</span>}
-        {strategy&&<span>Coverage {strategy.score.toFixed(0)}/100</span>}
-        <span>{deck.filter(c=>c.specialSlot).length}/3 special slots</span>
-      </div>
-    </div>}
-    {!extraView&&view==="global"&&<div className="ri-lab-global">
+    {view==="global"&&<div className="ri-lab-global">
       <div className="ri-section-title"><div><h3><Globe2 size={18}/> Global Deck Finder</h3><p>Adapt global Ranked decks to your owned cards and levels.</p></div></div>
       <div className="ri-generator-controls ri-lab-global-controls">
-        <label className="ri-field ri-field-small"><span>Playstyle</span><select value={focus} onChange={e=>{setFocus(e.target.value as StrategyFocus);setCandidates([]);}} disabled={busy}>{focusChoices.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-        <label className="ri-field ri-field-small"><span>Global leaderboard sample</span><select value={top} onChange={e=>setTop(Number(e.target.value) as GlobalRankedLimit)} disabled={busy}><option value={100}>Top 100</option><option value={200}>Top 200</option><option value={300}>Top 300</option></select></label>
-        <label className="ri-field ri-field-small"><span>Maximum average elixir</span><select value={maxElixir} onChange={e=>setMaxElixir(Number(e.target.value))} disabled={busy}>{[3,3.5,4,4.5,5,5.5,6,7].map(x=><option key={x} value={x}>{x}</option>)}</select></label>
-        <label className="ri-field ri-field-small"><span>Minimum card level</span><select value={minLevel} onChange={e=>setMinLevel(Number(e.target.value))} disabled={busy}>{Array.from({length:16},(_,i)=>i+1).map(x=><option key={x} value={x}>{x}</option>)}</select></label>
-        <label className="ri-field ri-field-small"><span>Must include</span><select value="" onChange={e=>{const id=Number(e.target.value);if(id&&!includeIds.includes(id)&&includeIds.length<8){setIncludeIds(v=>[...v,id]);setExcludeIds(v=>v.filter(x=>x!==id));setCandidates([]);}}} disabled={busy}><option value="">Any owned card</option>{preferenceCards.filter(card=>!includeIds.includes(card.id)&&!excludeIds.includes(card.id)).map(card=><option key={card.id} value={card.id}>{card.name}</option>)}</select></label>
-        <label className="ri-field ri-field-small"><span>Avoid</span><select value="" onChange={e=>{const id=Number(e.target.value);if(id&&!excludeIds.includes(id)){setExcludeIds(v=>[...v,id]);setIncludeIds(v=>v.filter(x=>x!==id));setCandidates([]);}}} disabled={busy}><option value="">No exclusions</option>{preferenceCards.filter(card=>!excludeIds.includes(card.id)&&!includeIds.includes(card.id)).map(card=><option key={card.id} value={card.id}>{card.name}</option>)}</select></label>
+        <div className="ri-field ri-field-small"><span>Playstyle</span><GraphicalSelect compact ariaLabel="Global deck playstyle" value={focus} options={playstyleSelectOptions()} disabled={busy} onChange={v=>{setFocus(v);setCandidates([]);}}/></div>
+        <div className="ri-field ri-field-small"><span>Global sample</span><GraphicalSelect compact ariaLabel="Global leaderboard sample" value={top} options={topSampleSelectOptions()} disabled={busy} onChange={v=>setTop(v)}/></div>
+        <div className="ri-field ri-field-small"><span>Max average elixir</span><GraphicalSelect compact ariaLabel="Maximum average elixir" value={maxElixir} options={maxElixirSelectOptions()} disabled={busy} onChange={v=>setMaxElixir(v)}/></div>
+        <div className="ri-field ri-field-small"><span>Minimum card level</span><GraphicalSelect compact ariaLabel="Minimum card level" value={minLevel} options={minLevelSelectOptions(player.cards)} disabled={busy} onChange={v=>setMinLevel(v)}/></div>
+        <div className="ri-field ri-field-small"><span>Must include</span><GraphicalCardSelect compact ariaLabel="Must include card" tone="include" placeholder="Any owned card" placeholderSubtitle="Tap to pick card" cards={preferenceCards.filter(card=>!includeIds.includes(card.id)&&!excludeIds.includes(card.id))} disabled={busy||includeIds.length>=8} onSelect={card=>{if(!includeIds.includes(card.id)&&includeIds.length<8){setIncludeIds(v=>[...v,card.id]);setExcludeIds(v=>v.filter(x=>x!==card.id));setCandidates([]);}}}/></div>
+        <div className="ri-field ri-field-small"><span>Avoid</span><GraphicalCardSelect compact ariaLabel="Avoid card" tone="avoid" placeholder="No exclusions" placeholderSubtitle="Tap to exclude card" cards={preferenceCards.filter(card=>!excludeIds.includes(card.id)&&!includeIds.includes(card.id))} disabled={busy} onSelect={card=>{if(!excludeIds.includes(card.id)){setExcludeIds(v=>[...v,card.id]);setIncludeIds(v=>v.filter(x=>x!==card.id));setCandidates([]);}}}/></div>
         <button type="button" className="ri-button" disabled={busy||player.mode!=="live"} onClick={()=>void scanGlobal()}>{busy?"Scanning global players…":"Find global decks"}</button>
         {busy&&<button type="button" className="ri-button-secondary" onClick={cancel}>Cancel</button>}
       </div>
-      {(includeIds.length>0||excludeIds.length>0)&&<div className="ri-preference-chips" aria-label="Global deck preferences">
-        {includeIds.map(id=>{const card=preferenceCards.find(x=>x.id===id);return card?<button type="button" className="is-include" key={id} onClick={()=>{setIncludeIds(v=>v.filter(x=>x!==id));setCandidates([]);}}>+ {card.name} <span>×</span></button>:null;})}
-        {excludeIds.map(id=>{const card=preferenceCards.find(x=>x.id===id);return card?<button type="button" className="is-exclude" key={id} onClick={()=>{setExcludeIds(v=>v.filter(x=>x!==id));setCandidates([]);}}>− {card.name} <span>×</span></button>:null;})}
-      </div>}
+      <CardPreferenceChips
+        cards={preferenceCards}
+        includeIds={includeIds}
+        excludeIds={excludeIds}
+        ariaLabel="Global deck preferences"
+        onRemoveInclude={id=>{setIncludeIds(v=>v.filter(x=>x!==id));setCandidates([]);}}
+        onRemoveExclude={id=>{setExcludeIds(v=>v.filter(x=>x!==id));setCandidates([]);}}
+      />
       {player.mode!=="live"&&<p className="ri-alert">Load a live player profile to use global Ranked research.</p>}
       <LiveMetaPanel meta={meta} progress={progress} busy={busy} error={error} failed={failed} cancel={cancel} retry={()=>void scanGlobal()} target={top}/>
       {candidates.map((candidate,index)=><article className="ri-candidate" key={candidate.evidence.scanId+":"+candidate.evidence.sourceRank+":"+index}>
@@ -137,13 +127,9 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
         <LiveCandidateEvidence candidate={candidate}/>
       </article>)}
     </div>}
-    {!extraView&&view==="strategy"&&<div className="ri-lab-analysis"><h3>Selected deck strategy</h3>{strategy?<DeckStrategyPanel report={strategy} showCards/>:<p className="ri-muted">Choose eight cards to see a strategy assessment.</p>}</div>}
-    {!extraView&&view==="playbook"&&<div className="ri-lab-analysis"><h3>How to play the selected deck</h3><DeckPlaybookPanel guide={playbook}/></div>}
-    {!extraView&&view==="collection"&&<div className="ri-lab-collection">{collectionBuilder??<p className="ri-muted">Collection builder is unavailable.</p>}</div>}
-    {!extraView&&view==="matchup"&&<div className="ri-lab-analysis"><MatchupPanel deck={deck} catalog={player.catalog} cap={player.cap} mechanics={mechanics} battles={battles}/></div>}
-    {extraView==="favourite"&&<div className="ri-lab-analysis"><FavouriteCardBuilderPanel ownedCards={player.cards} currentDeck={deck} playerCap={player.cap} playerName={player.name} mechanics={mechanics} onUseDeck={onChoose}/></div>}
-    {extraView==="compare"&&<div className="ri-lab-analysis"><SavedDeckComparisonPanel playerTag={player.tag} currentDeck={deck} catalog={player.catalog} cap={player.cap} mechanics={mechanics} battles={battles} onUseDeck={onChoose}/></div>}
-    {extraView==="events"&&<div className="ri-lab-analysis"><EventDeckBuilderPanel ownedCards={player.cards} currentDeck={deck} playerCap={player.cap} mechanics={mechanics} onUseDeck={onChoose}/></div>}
+    {view==="collection"&&<div className="ri-lab-collection">{collectionBuilder??<p className="ri-muted">Collection builder is unavailable.</p>}</div>}
+    {view==="favourite"&&<div className="ri-lab-analysis"><FavouriteCardBuilderPanel ownedCards={player.cards} currentDeck={deck} playerCap={player.cap} playerName={player.name} mechanics={mechanics} onUseDeck={onChoose}/></div>}
+    {view==="events"&&<div className="ri-lab-analysis"><EventDeckBuilderPanel ownedCards={player.cards} currentDeck={deck} playerCap={player.cap} mechanics={mechanics} onUseDeck={onChoose}/></div>}
     <p className="ri-muted ri-tiny">Scores are estimates, not win odds. Missing data is excluded.</p>
   </section>;
 }

@@ -235,17 +235,22 @@ export function FavouriteCardBuilderPanel({
           <span className="ri-tiny ri-muted">Active deck:</span>
           {currentDeck
             .filter((c) => c.owned && !c.tower)
-            .map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={"ri-chip " + (activeAnchorId === c.id ? "is-active" : "")}
-                aria-pressed={activeAnchorId === c.id}
-                onClick={() => chooseFavourite(c)}
-              >
-                {c.name} · Lv {c.level ?? "?"}
-              </button>
-            ))}
+            .map((c) => {
+              const art = activeCardArt(c);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={"ri-chip ri-card-chip " + (activeAnchorId === c.id ? "is-active" : "")}
+                  aria-pressed={activeAnchorId === c.id}
+                  onClick={() => chooseFavourite(c)}
+                >
+                  {art && <img src={art} alt="" loading="lazy" />}
+                  <span>{c.name}</span>
+                  <small>Lv {c.level ?? "?"}</small>
+                </button>
+              );
+            })}
         </div>
       )}
 
