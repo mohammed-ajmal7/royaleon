@@ -180,8 +180,8 @@ export function UpgradePriorityPanel({
             <h2><Sparkles size={17} aria-hidden="true" /> Upgrade Priority</h2>
             <p>
               {scope === "deck"
-                ? "Ranks under-cap cards in your active deck by level, usage, battle performance, and role."
-                : "Ranks your owned under-cap collection by level, usage, battle performance, and role."}
+                ? "Ranks under-cap deck cards by level, usage & role."
+                : "Ranks owned under-cap cards by level, usage & role."}
               {battles.length > 0 && useBattleSignals ? ` (Sample: n=${battles.length} battles)` : ""}
             </p>
           </div>

@@ -7,15 +7,36 @@ export type TrackedChoice = {
   mode: string;
   score: number;
 };
+export type ProgressPoint = {
+  fetchedAt: string;
+  trophies: number | null;
+  bestTrophies: number | null;
+  kingLevel: number | null;
+  ownedCards: number;
+  totalCatalog: number;
+  avgCardLevel: number | null;
+  atCapCount: number;
+  evoCount: number;
+  heroCount: number;
+  rankedLeague: number | null;
+  rankedTrophies: number | null;
+  rankedRank: number | null;
+  totalWins: number | null;
+  totalLosses: number | null;
+  battleWinRate: number | null;
+  battleSample: number;
+};
 export type PlayerHistory = {
   snapshots: Snapshot[];
   battles: Battle[];
   choices: TrackedChoice[];
+  progress?: ProgressPoint[];
 };
 export const emptyHistory = (): PlayerHistory => ({
   snapshots: [],
   battles: [],
   choices: [],
+  progress: [],
 });
 const storageKey = (playerTag: string) =>
   "ri-player-history-v1:" + playerTag.replace(/^#/, "").toUpperCase();
@@ -35,6 +56,45 @@ function compact(s: Snapshot): Snapshot {
     warnings: [],
   };
 }
+function numField(obj: unknown, key: string): number | null {
+  if (!obj || typeof obj !== "object") return null;
+  const val = (obj as Record<string, unknown>)[key];
+  return typeof val === "number" && Number.isFinite(val) ? val : null;
+}
+
+/** Extracts compact progression metrics without storing private/heavy snapshot payloads. */
+export function extractProgressPoint(s: Snapshot): ProgressPoint {
+  const owned = s.cards.filter((c) => !c.tower && c.owned);
+  const leveled = owned.filter((c) => typeof c.level === "number" && Number.isFinite(c.level));
+  const avgCardLevel = leveled.length
+    ? leveled.reduce((sum, c) => sum + (c.level as number), 0) / leveled.length
+    : null;
+  const rawObj = s.raw && typeof s.raw === "object" ? (s.raw as Record<string, unknown>) : null;
+  const pol = rawObj?.currentPathOfLegendSeasonResult;
+  const decided = s.battles.filter((b) => b.outcome === "win" || b.outcome === "loss");
+  const battleWins = decided.filter((b) => b.outcome === "win").length;
+
+  return {
+    fetchedAt: s.fetchedAt,
+    trophies: s.trophies,
+    bestTrophies: s.bestTrophies,
+    kingLevel: s.kingLevel,
+    ownedCards: owned.length,
+    totalCatalog: s.catalog.filter((c) => !c.tower).length,
+    avgCardLevel: avgCardLevel != null ? Number(avgCardLevel.toFixed(2)) : null,
+    atCapCount: leveled.filter((c) => (c.level as number) >= s.cap).length,
+    evoCount: owned.filter((c) => c.evo === true).length,
+    heroCount: owned.filter((c) => c.hero === true).length,
+    rankedLeague: numField(pol, "leagueNumber"),
+    rankedTrophies: numField(pol, "trophies"),
+    rankedRank: numField(pol, "rank"),
+    totalWins: numField(rawObj, "wins"),
+    totalLosses: numField(rawObj, "losses"),
+    battleWinRate: decided.length ? Number(((battleWins / decided.length) * 100).toFixed(1)) : null,
+    battleSample: decided.length,
+  };
+}
+
 export function mergeHistory(
   first: PlayerHistory,
   second: PlayerHistory,
@@ -54,6 +114,11 @@ export function mergeHistory(
     if (c && typeof c.id === "string" && Array.isArray(c.cards))
       choices.set(c.id, c);
   }
+  const progressMap = new Map<string, ProgressPoint>();
+  for (const p of [...(first.progress ?? []), ...(second.progress ?? [])]) {
+    if (p && typeof p.fetchedAt === "string")
+      progressMap.set(p.fetchedAt, p);
+  }
   return {
     snapshots: [...snapshots.values()]
       .sort((a, b) => b.fetchedAt.localeCompare(a.fetchedAt))
@@ -64,6 +129,9 @@ export function mergeHistory(
     choices: [...choices.values()]
       .sort((a, b) => b.observed.localeCompare(a.observed))
       .slice(0, 100),
+    progress: [...progressMap.values()]
+      .sort((a, b) => b.fetchedAt.localeCompare(a.fetchedAt))
+      .slice(0, 90),
   };
 }
 export function withSnapshot(
@@ -74,6 +142,7 @@ export function withSnapshot(
     snapshots: snapshot.mode === "live" ? [snapshot] : [],
     battles: snapshot.mode === "live" ? snapshot.battles : [],
     choices: [],
+    progress: snapshot.mode === "live" ? [extractProgressPoint(snapshot)] : [],
   });
 }
 export function readLocalHistory(playerTag: string): PlayerHistory {
@@ -91,6 +160,7 @@ export function readLocalHistory(playerTag: string): PlayerHistory {
       snapshots: Array.isArray(data?.snapshots) ? data.snapshots : [],
       battles: Array.isArray(data?.battles) ? data.battles : [],
       choices: Array.isArray(data?.choices) ? data.choices : [],
+      progress: Array.isArray(data?.progress) ? data.progress : [],
     });
   } catch {
     return emptyHistory();
