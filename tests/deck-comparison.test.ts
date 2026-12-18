@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Battle, Card } from "../lib/model";
-import { compareSavedDecks, detectBattleDecks, upsertSavedDeck } from "../lib/deckComparison";
-import { SavedDeckComparisonPanel } from "../components/SavedDeckComparisonPanel";
+import type { Battle, Card } from "../src/lib/model";
+import { compareSavedDecks, detectBattleDecks, upsertSavedDeck } from "../src/lib/deckComparison";
+import { SavedDeckComparisonPanel } from "../src/components/SavedDeckComparisonPanel";
 
 function makeCard(id: number, name: string, roles: string[] = ["Support"], elixir = 3): Card {
   return {
