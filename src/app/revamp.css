@@ -909,3 +909,100 @@
     word-break: normal;
   }
 }
+
+/* Opponent Matchup Intelligence */
+.ri-om-intel {
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--ri-border);
+  display: grid;
+  gap: 12px;
+}
+
+.ri-om-intel h4,
+.ri-om-intel h5 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ri-text);
+  font-size: 14px;
+}
+
+.ri-om-subpanel {
+  background: var(--ri-surface-2);
+  border: 1px solid var(--ri-border);
+  border-radius: 12px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.ri-om-table-wrap {
+  overflow-x: auto;
+}
+
+.ri-om-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ri-om-table th,
+.ri-om-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--ri-border);
+  text-align: left;
+  color: var(--ri-text);
+  white-space: nowrap;
+}
+
+.ri-om-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ri-sub);
+}
+
+.ri-om-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ri-om-problem-list {
+  display: grid;
+  gap: 7px;
+}
+
+.ri-om-problem-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--ri-paper);
+  border: 1px solid var(--ri-border);
+  font-size: 13px;
+}
+
+.ri-om-difficult-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ri-om-rec-detail {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: var(--ri-sub);
+}
+
+@media (max-width: 480px) {
+  .ri-deck-tile strong {
+    font-size: 11px;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}

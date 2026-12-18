@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { AlertTriangle, CheckCircle2, Link2, Search, Swords } from "lucide-react";
+import { useMemo, useState } from "react";
+import { AlertTriangle, CheckCircle2, Link2, Search, ShieldAlert, Swords } from "lucide-react";
 import type { Battle, Card } from "../lib/model";
 import { defaults, evaluate, importLink } from "../lib/engine";
 import { assessStrategy } from "../lib/deckStrategy";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
+import { analyzeOpponentMatchups, classifyDeckArchetype } from "../lib/opponentIntelligence";
 import { ElixirIcon } from "./ElixirIcon";
 
 type ScoutedPlayer = {
@@ -127,6 +128,12 @@ export function MatchupPanel({
       ? buildMatchupAlerts(deck, enemy, cap, mechanics)
       : null;
 
+  const enemyArchetype = enemy.length === 8 ? classifyDeckArchetype(enemy) : null;
+  const matchupReport = useMemo(
+    () => analyzeOpponentMatchups(battles, deck, cap, mechanics),
+    [battles, deck, cap, mechanics],
+  );
+
   return (
     <div className="ri-stack">
       <div className="ri-section-title">
@@ -210,7 +217,12 @@ export function MatchupPanel({
 
       {enemy.length === 8 && (
         <>
-          {enemyLabel && <p className="ri-tiny ri-muted">Comparing against: <strong>{enemyLabel}</strong></p>}
+          {enemyLabel && (
+            <p className="ri-tiny ri-muted">
+              Comparing against: <strong>{enemyLabel}</strong>
+              {enemyArchetype ? <> · Archetype: <strong>{enemyArchetype}</strong></> : null}
+            </p>
+          )}
           <div className="ri-deck-grid">
             {enemy.map((c) => (
               <div className="ri-deck-tile" key={c.id}>
@@ -268,6 +280,117 @@ export function MatchupPanel({
           Load an opponent deck above alongside your 8-card deck to compare cycle and threats.
         </p>
       )}
+
+      <section className="ri-om-intel" aria-label="Historical Opponent Matchup Intelligence">
+        <div className="ri-section-title">
+          <div>
+            <h4><ShieldAlert size={16} aria-hidden="true" /> Opponent Matchup Intelligence</h4>
+            <p>
+              Archetypes, difficult matchups, problematic cards, and defense tips from {matchupReport.analyzedBattles} full opponent battle{" "}
+              {matchupReport.analyzedBattles === 1 ? "log" : "logs"}
+              {matchupReport.skippedBattles > 0 ? ` (${matchupReport.skippedBattles} incomplete skipped)` : ""}.
+            </p>
+          </div>
+        </div>
+
+        {matchupReport.analyzedBattles === 0 ? (
+          <p className="ri-muted ri-tiny">Load a player with completed 8-card opponent battles to analyze matchup history.</p>
+        ) : (
+          <div className="ri-stack">
+            <div className="ri-revamp-two-col">
+              <div className="ri-om-subpanel">
+                <h5>Opponent archetypes &amp; difficult matchups</h5>
+                <div className="ri-om-table-wrap">
+                  <table className="ri-om-table">
+                    <thead>
+                      <tr>
+                        <th>Archetype</th>
+                        <th>Record</th>
+                        <th>Win %</th>
+                        <th>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {matchupReport.archetypes.slice(0, 7).map((row) => (
+                        <tr key={row.archetype}>
+                          <td>
+                            <strong>{row.archetype}</strong>
+                            {row.lowSample && <small className="ri-muted"> · small sample</small>}
+                          </td>
+                          <td>{row.wins}W–{row.losses}L <span className="ri-muted">(n={row.battles})</span></td>
+                          <td>{row.winRate != null ? `${row.winRate.toFixed(0)}%` : "—"}</td>
+                          <td>
+                            {row.sampleOpponentCards && (
+                              <button
+                                type="button"
+                                className="ri-text-button"
+                                onClick={() => {
+                                  setError("");
+                                  setEnemy(applySpecialSlotAssignments(row.sampleOpponentCards!));
+                                  setEnemyLabel(row.sampleOpponentLabel);
+                                }}
+                              >
+                                Inspect
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <div className="ri-om-subpanel">
+                <h5>Problematic opponent cards</h5>
+                {matchupReport.problematicCards.length > 0 ? (
+                  <div className="ri-om-problem-list">
+                    {matchupReport.problematicCards.map((c) => (
+                      <div className="ri-om-problem-row" key={c.name}>
+                        <strong>{c.name}</strong>
+                        <small className="ri-muted">
+                          {c.lossesAgainst}L – {c.winsAgainst}W ({c.lossRate.toFixed(0)}% loss rate · n={c.totalSeen})
+                        </small>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="ri-muted ri-tiny">No recurring opponent cards in losses yet.</p>
+                )}
+              </div>
+            </div>
+
+            {matchupReport.difficultMatchups.length > 0 && (
+              <div className="ri-om-difficult-bar">
+                <span className="ri-tiny ri-muted">Hardest matchups:</span>
+                <div className="ri-revamp-counter-chips">
+                  {matchupReport.difficultMatchups.map((d) => (
+                    <span className="ri-status" key={d.archetype}>
+                      {d.archetype} · {d.winRate?.toFixed(0) ?? "—"}% ({d.wins}W-{d.losses}L)
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="ri-revamp-alerts">
+              {matchupReport.recommendations.map((rec) => (
+                <div
+                  key={rec.id}
+                  className={"ri-revamp-matchup-note " + (rec.priority === "ok" ? "is-ok" : "is-warn")}
+                >
+                  {rec.priority === "ok" ? <CheckCircle2 size={15} /> : <AlertTriangle size={15} />}
+                  <div>
+                    <strong>{rec.title}</strong>{" "}
+                    <small className="ri-muted">({rec.evidence})</small>
+                    <p className="ri-om-rec-detail">{rec.detail}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
