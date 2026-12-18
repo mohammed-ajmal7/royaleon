@@ -17,7 +17,8 @@ import { LiveMetaPanel, LiveCandidateEvidence } from "./LiveMetaPanel";
 
 export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectionBuilder}:{player:Snapshot;deck:Card[];onChoose:(cards:Card[])=>void;mechanics:MechanicsCatalog|null;battles:Snapshot["battles"];collectionBuilder?:ReactNode}) {
   const [focus,setFocus]=useState<StrategyFocus>("balanced");
-  const [view,setView]=useState<"global"|"strategy"|"playbook"|"collection"|"matchup"|"events">("global");
+  const [view,setView]=useState<"global"|"strategy"|"playbook"|"collection"|"matchup">("global");
+  const [extraView,setExtraView]=useState<"events"|null>(null);
   const [maxElixir,setMaxElixir]=useState(5);
   const [minLevel,setMinLevel]=useState(1);
   const [includeIds,setIncludeIds]=useState<number[]>([]);
@@ -88,14 +89,14 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
   return <section className="ri-panel ri-deck-laboratory">
     <div className="ri-section-title"><div><h2><Trophy size={19}/> Deck Laboratory</h2><p>Find verified global Ranked decks, adapt them to your collection, and study strategy and playbooks.</p></div></div>
     <div className="ri-lab-tabs" role="tablist" aria-label="Deck laboratory tools">
-      <button type="button" role="tab" aria-selected={view==="global"} className={view==="global"?"is-active":""} onClick={()=>setView("global")}><Globe2 size={15}/> Global Deck Finder</button>
-      <button type="button" role="tab" aria-selected={view==="strategy"} className={view==="strategy"?"is-active":""} onClick={()=>setView("strategy")}><Swords size={15}/> Strategy</button>
-      <button type="button" role="tab" aria-selected={view==="playbook"} className={view==="playbook"?"is-active":""} onClick={()=>setView("playbook")}><BookOpen size={15}/> Playbook</button>
-      <button type="button" role="tab" aria-selected={view==="collection"} className={view==="collection"?"is-active":""} onClick={()=>setView("collection")}><Swords size={15}/> Collection Builder</button>
-      <button type="button" role="tab" aria-selected={view==="matchup"} className={view==="matchup"?"is-active":""} onClick={()=>setView("matchup")}><Swords size={15}/> Matchup Lab</button>
-      <button type="button" role="tab" aria-selected={view==="events"} className={view==="events"?"is-active":""} onClick={()=>setView("events")}><Calendar size={15}/> Event Builder</button>
+      <button type="button" role="tab" aria-selected={!extraView&&view==="global"} className={!extraView&&view==="global"?"is-active":""} onClick={()=>{setExtraView(null);setView("global");}}><Globe2 size={15}/> Global Deck Finder</button>
+      <button type="button" role="tab" aria-selected={!extraView&&view==="strategy"} className={!extraView&&view==="strategy"?"is-active":""} onClick={()=>{setExtraView(null);setView("strategy");}}><Swords size={15}/> Strategy</button>
+      <button type="button" role="tab" aria-selected={!extraView&&view==="playbook"} className={!extraView&&view==="playbook"?"is-active":""} onClick={()=>{setExtraView(null);setView("playbook");}}><BookOpen size={15}/> Playbook</button>
+      <button type="button" role="tab" aria-selected={!extraView&&view==="collection"} className={!extraView&&view==="collection"?"is-active":""} onClick={()=>{setExtraView(null);setView("collection");}}><Swords size={15}/> Collection Builder</button>
+      <button type="button" role="tab" aria-selected={!extraView&&view==="matchup"} className={!extraView&&view==="matchup"?"is-active":""} onClick={()=>{setExtraView(null);setView("matchup");}}><Swords size={15}/> Matchup Lab</button>
+      <button type="button" role="tab" aria-selected={extraView==="events"} className={extraView==="events"?"is-active":""} onClick={()=>setExtraView("events")}><Calendar size={15}/> Event Builder</button>
     </div>
-    {view==="global"&&<div className="ri-lab-global">
+    {!extraView&&view==="global"&&<div className="ri-lab-global">
       <div className="ri-section-title"><div><h3><Globe2 size={18}/> Global Deck Finder</h3><p>Search fresh global Ranked battle data, then adapt verified decks to your owned cards and levels.</p></div></div>
       <div className="ri-generator-controls ri-lab-global-controls">
         <label className="ri-field ri-field-small"><span>Playstyle</span><select value={focus} onChange={e=>{setFocus(e.target.value as StrategyFocus);setCandidates([]);}} disabled={busy}>{focusChoices.map(option=><option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
@@ -120,11 +121,11 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
         <LiveCandidateEvidence candidate={candidate}/>
       </article>)}
     </div>}
-    {view==="strategy"&&<div className="ri-lab-analysis"><h3>Selected deck strategy</h3>{strategy?<DeckStrategyPanel report={strategy} showCards/>:<p className="ri-muted">Choose eight cards to see a strategy assessment.</p>}</div>}
-    {view==="playbook"&&<div className="ri-lab-analysis"><h3>How to play the selected deck</h3><DeckPlaybookPanel guide={playbook}/></div>}
-    {view==="collection"&&<div className="ri-lab-collection">{collectionBuilder??<p className="ri-muted">Collection builder is unavailable.</p>}</div>}
-    {view==="matchup"&&<div className="ri-lab-analysis"><MatchupPanel deck={deck} catalog={player.catalog} cap={player.cap} mechanics={mechanics} battles={battles}/></div>}
-    {view==="events"&&<div className="ri-lab-analysis"><EventDeckBuilderPanel ownedCards={player.cards} currentDeck={deck} playerCap={player.cap} mechanics={mechanics} onUseDeck={onChoose}/></div>}
+    {!extraView&&view==="strategy"&&<div className="ri-lab-analysis"><h3>Selected deck strategy</h3>{strategy?<DeckStrategyPanel report={strategy} showCards/>:<p className="ri-muted">Choose eight cards to see a strategy assessment.</p>}</div>}
+    {!extraView&&view==="playbook"&&<div className="ri-lab-analysis"><h3>How to play the selected deck</h3><DeckPlaybookPanel guide={playbook}/></div>}
+    {!extraView&&view==="collection"&&<div className="ri-lab-collection">{collectionBuilder??<p className="ri-muted">Collection builder is unavailable.</p>}</div>}
+    {!extraView&&view==="matchup"&&<div className="ri-lab-analysis"><MatchupPanel deck={deck} catalog={player.catalog} cap={player.cap} mechanics={mechanics} battles={battles}/></div>}
+    {extraView==="events"&&<div className="ri-lab-analysis"><EventDeckBuilderPanel ownedCards={player.cards} currentDeck={deck} playerCap={player.cap} mechanics={mechanics} onUseDeck={onChoose}/></div>}
     <p className="ri-muted ri-tiny">Suitability scores are estimates, not win probabilities. Missing player data is excluded rather than invented.</p>
   </section>;
 }
