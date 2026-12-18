@@ -328,7 +328,7 @@ export default function Home() {
               <div className="ri-section-title ri-overview-deck-heading">
                 <div className="ri-overview-deck-title">
                   <div className="ri-overview-deck-title-line">
-                    <h2 id="ri-overview-deck-heading">Current deck</h2>
+                    <h2 id="ri-overview-deck-heading"><Layers3 size={17} aria-hidden="true"/> Current deck</h2>
                     <span className="ri-overview-deck-count">{player.deck.length}/8 CARDS</span>
                   </div>
                   <div className="ri-overview-deck-meta">
@@ -336,7 +336,7 @@ export default function Home() {
                       <svg className="ri-overview-elixir-icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 2.5C9.2 6.3 5.3 10.3 5.3 14.5a6.7 6.7 0 0 0 13.4 0C18.7 10.3 14.8 6.3 12 2.5Z" fill="currentColor"/></svg>
                       <span>{currentDeck?.avg?.toFixed(2)??"—"} average elixir</span>
                     </span>}
-                    {player.deck.length===8&&<span className="ri-overview-deck-chip">{currentWinCondition}</span>}
+                    {player.deck.length===8&&<span className="ri-overview-deck-chip"><Swords size={13} aria-hidden="true"/> {currentWinCondition}</span>}
                     <OverviewSlotSummaryChips cards={player.deck}/>
                     {player.deck.length!==8&&<span className="ri-overview-deck-empty">A complete deck has 8 cards</span>}
                   </div>

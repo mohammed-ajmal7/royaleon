@@ -183,6 +183,7 @@
 .ri-pqa-chip {
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   max-width: 100%;
   padding: 3px 8px;
   border: 1px solid var(--ri-border);
@@ -240,6 +241,9 @@
 }
 
 .ri-pqa-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   min-width: 0;
   color: var(--ri-muted);
   font-size: 11.5px;

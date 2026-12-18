@@ -1065,12 +1065,21 @@
 }
 
 .ri-pt-pills span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   font-size: 12px;
   padding: 3px 8px;
   border-radius: 999px;
   background: var(--ri-paper);
   border: 1px solid var(--ri-border);
   color: var(--ri-text);
+}
+
+.ri-pt-form-icon {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
 }
 
 .ri-pt-subpanel {
@@ -1085,8 +1094,30 @@
 
 .ri-pt-subpanel h3 {
   margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   font-size: 14px;
   color: var(--ri-text);
+}
+
+.ri-pt-rarity-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ri-pt-rarity-dot.is-common { color: var(--ri-sub); }
+.ri-pt-rarity-dot.is-rare { color: #d97706; }
+.ri-pt-rarity-dot.is-epic { color: #7c3aed; }
+.ri-pt-rarity-dot.is-legendary { color: #0284c7; }
+.ri-pt-rarity-dot.is-champion { color: #ca8a04; }
+
+.ri-pt-career {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .ri-pt-table-wrap {

@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, Copy, ExternalLink, Sparkles } from "lucide-react";
 import { deckLink } from "../lib/engine";
 import type { Card } from "../lib/model";
+import { CardFormIcon } from "./CardFormIcon";
 
 export type OverviewCardForm = "base" | "evolution" | "hero";
 
@@ -20,6 +21,19 @@ export function overviewSlotLabel(slot?: Card["specialSlot"]): string {
   return slot ?? "";
 }
 
+function SlotBadgeIcon({ slot }: { slot?: Card["specialSlot"] }) {
+  if (slot === "Evolution" || slot === "Evolved Champion") {
+    return <CardFormIcon form="evolution" className="ri-overview-slot-icon" decorative />;
+  }
+  if (slot === "Hero") {
+    return <CardFormIcon form="hero" className="ri-overview-slot-icon" decorative />;
+  }
+  if (slot === "Wild") {
+    return <Sparkles size={11} aria-hidden="true" />;
+  }
+  return null;
+}
+
 export function OverviewSlotSummaryChips({ cards }: { cards: Card[] }) {
   return (
     <>
@@ -30,7 +44,8 @@ export function OverviewSlotSummaryChips({ cards }: { cards: Card[] }) {
             key={c.id}
             className={"ri-overview-deck-chip ri-overview-slot-summary is-" + overviewSlotKind(c.specialSlot)}
           >
-            {overviewSlotLabel(c.specialSlot)}: {c.name}
+            <SlotBadgeIcon slot={c.specialSlot} />
+            <span>{overviewSlotLabel(c.specialSlot)}: {c.name}</span>
           </span>
         ))}
     </>
@@ -117,7 +132,10 @@ export function OverviewCurrentDeck({
           >
             <div className="ri-overview-deck-card-head">
               {slotLabel ? (
-                <span className={"ri-overview-slot-pill is-" + slotKind}>{slotLabel}</span>
+                <span className={"ri-overview-slot-pill is-" + slotKind}>
+                  <SlotBadgeIcon slot={c.specialSlot} />
+                  <span>{slotLabel}</span>
+                </span>
               ) : (
                 <span className="ri-overview-slot-spacer" aria-hidden="true" />
               )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { MapPin, Shield } from "lucide-react";
+import { Crown, History, Layers3, MapPin, Percent, Shield, Trophy } from "lucide-react";
 import type { Snapshot } from "../lib/model";
 import { ProfileAvatar } from "./ProfileAvatar";
 
@@ -104,12 +104,19 @@ type ProfileMetrics = {
 function ProfileStat({
   label,
   value,
+  Icon,
 }: {
   label: string;
   value: string | number;
+  Icon?: typeof Trophy;
 }) {
   return (
     <div className="ri-profile-stat">
+      {Icon && (
+        <span className="ri-profile-stat-icon" aria-hidden="true">
+          <Icon size={12} strokeWidth={2.3} />
+        </span>
+      )}
       <span className="ri-profile-stat-label">{label}</span>
       <strong>{value}</strong>
     </div>
@@ -175,14 +182,18 @@ export function PlayerProfileHeader({
       <div className="ri-profile-heading">
         <div className="ri-profile-title-row">
           <h2>{player.name}</h2>
-          {player.stale && <span className="ri-profile-saved">Saved profile</span>}
+          {player.stale && (
+            <span className="ri-profile-saved">
+              <History size={11} aria-hidden="true" /> Saved profile
+            </span>
+          )}
         </div>
 
         <div className="ri-profile-stats" aria-label="Player statistics">
-          <ProfileStat label="Trophies" value={metrics.trophies}/>
-          <ProfileStat label="Personal best" value={metrics.personalBest}/>
-          <ProfileStat label="Cards" value={metrics.cardsOwned + " / " + metrics.cardsTotal}/>
-          <ProfileStat label="Win rate" value={metrics.winRate}/>
+          <ProfileStat label="Trophies" value={metrics.trophies} Icon={Trophy}/>
+          <ProfileStat label="Personal best" value={metrics.personalBest} Icon={Crown}/>
+          <ProfileStat label="Cards" value={metrics.cardsOwned + " / " + metrics.cardsTotal} Icon={Layers3}/>
+          <ProfileStat label="Win rate" value={metrics.winRate} Icon={Percent}/>
         </div>
       </div>
 

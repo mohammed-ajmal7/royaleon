@@ -82,9 +82,22 @@
 }
 .ri-overview-deck-title-line h2{
   margin:0;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
   font-size:17px;
   font-weight:750;
   letter-spacing:-.3px;
+}
+.ri-overview-slot-icon{
+  width:13px;
+  height:13px;
+  flex:0 0 auto;
+}
+.ri-overview-slot-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
 }
 .ri-overview-deck-count{
   padding:3px 8px;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { ArrowRight, ArrowUpCircle, Flame, Shield } from "lucide-react";
+import { ArrowRight, ArrowUpCircle, Flame, Globe2, Shield, Sparkles, Swords, TrendingUp, Users } from "lucide-react";
 import type { Card, Snapshot } from "../lib/model";
 import { rankUpgradePriorities } from "./UpgradePriorityPanel";
 
@@ -27,6 +27,7 @@ type QuickActionItem = {
   chips: string[];
   progress?: { label: string; percent: number };
   footerMeta: string;
+  FooterIcon: typeof Users;
   cta: string;
   Icon: typeof Shield;
   onClick: () => void;
@@ -124,6 +125,7 @@ export function ProfileQuickActions({
           : "Search any clan tag for war standings & roster.",
         chips: clanChips,
         footerMeta: hasClan ? "River Race & members" : "Clan directory",
+        FooterIcon: Users,
         cta: hasClan ? "Open Clan" : "Scout Clans",
         Icon: Shield,
         onClick: onOpenClan,
@@ -147,6 +149,7 @@ export function ProfileQuickActions({
           rankedUpgrades.length > 0
             ? `${rankedUpgrades.length} card${rankedUpgrades.length === 1 ? "" : "s"} ranked`
             : "Upgrade planner ready",
+        FooterIcon: TrendingUp,
         cta: "Plan Upgrades",
         Icon: ArrowUpCircle,
         onClick: onOpenUpgrades,
@@ -165,6 +168,7 @@ export function ProfileQuickActions({
           battleSummary && decidedMatches > 0
             ? `${battleSummary.wins}W–${battleSummary.losses}L recent`
             : "Global leaderboards",
+        FooterIcon: Globe2,
         cta: "Explore Meta",
         Icon: Flame,
         onClick: onOpenMeta,
@@ -183,7 +187,7 @@ export function ProfileQuickActions({
 
   return (
     <section className="ri-pqa-grid" aria-label="Quick navigation actions">
-      {items.map(({ id, eyebrow, status, title, description, chips, progress, footerMeta, cta, Icon, onClick }) => (
+      {items.map(({ id, eyebrow, status, title, description, chips, progress, footerMeta, FooterIcon, cta, Icon, onClick }) => (
         <button key={id} type="button" className={`ri-panel ri-pqa-card is-${id}`} onClick={onClick}>
           <div className="ri-pqa-top">
             <div className="ri-pqa-head">
@@ -205,7 +209,12 @@ export function ProfileQuickActions({
                   <div className="ri-pqa-chips">
                     {chips.map((chip) => (
                       <span key={chip} className="ri-pqa-chip">
-                        {chip}
+                        {id === "meta" ? (
+                          <Swords size={11} aria-hidden="true" />
+                        ) : id === "upgrades" ? (
+                          <Sparkles size={11} aria-hidden="true" />
+                        ) : null}
+                        <span>{chip}</span>
                       </span>
                     ))}
                   </div>
@@ -223,7 +232,10 @@ export function ProfileQuickActions({
           </div>
 
           <div className="ri-pqa-footer">
-            <span className="ri-pqa-meta">{footerMeta}</span>
+            <span className="ri-pqa-meta">
+              <FooterIcon size={13} aria-hidden="true" />
+              <span>{footerMeta}</span>
+            </span>
             <span className="ri-pqa-cta">
               <span>{cta}</span>
               <ArrowRight size={15} className="ri-pqa-arrow" aria-hidden="true" />
