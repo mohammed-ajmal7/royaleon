@@ -29,7 +29,7 @@ export const FAVOURITE_STRATEGIES: FavouriteStrategyOption[] = [
   {
     id: "balanced",
     label: "Balanced",
-    description: "Well-rounded defense, dual spells, reliable anti-air, and steady counterpush.",
+    description: "Balanced defense, dual spells & counterpush",
     focus: "balanced",
     engineMode: "Best overall",
     maxElixir: 4.5,
@@ -37,7 +37,7 @@ export const FAVOURITE_STRATEGIES: FavouriteStrategyOption[] = [
   {
     id: "aggressive",
     label: "Aggressive",
-    description: "Strong offensive pressure, win-condition support, and punishing counterpushes.",
+    description: "High pressure & tower push support",
     focus: "heavy-push",
     engineMode: "Maximum offense",
     maxElixir: 5.2,
@@ -45,7 +45,7 @@ export const FAVOURITE_STRATEGIES: FavouriteStrategyOption[] = [
   {
     id: "defensive",
     label: "Defensive",
-    description: "Layered air/ground stops, tank counters, and control spells.",
+    description: "Layered air/ground defense & buildings",
     focus: "defend-counterattack",
     engineMode: "Maximum defense",
     maxElixir: 4.5,
@@ -53,7 +53,7 @@ export const FAVOURITE_STRATEGIES: FavouriteStrategyOption[] = [
   {
     id: "fast-cycle",
     label: "Fast Cycle",
-    description: "Low-cost card rotation to out-cycle opponent counters quickly.",
+    description: "Low-cost rotation to out-cycle counters",
     focus: "fast-attack",
     engineMode: "Fast cycle",
     maxElixir: 3.5,
@@ -364,23 +364,21 @@ function describeSupportCard(
   else if (hasRole(card, "Cycle")) primaryRole = "Cycle utility";
   else if (hasRole(card, "Ground defense")) primaryRole = "Ground defense";
 
-  const parts: string[] = [];
+  let note = `Covers ${primaryRole.toLowerCase()} role`;
   if (hasRole(card, "Win condition") && !hasRole(anchor, "Win condition")) {
-    parts.push(`Supplies reliable tower pressure alongside ${anchor.name}.`);
+    note = `Tower win condition paired with ${anchor.name}`;
   } else if (hasRole(anchor, "Win condition") && (SMALL_SPELLS.has(card.name) || HEAVY_SPELLS.has(card.name))) {
-    parts.push(`Clears defenders and chips towers to help ${anchor.name} break through.`);
+    note = `Clears defenders & chips towers for ${anchor.name}`;
   } else if (canHitAir(card, mechanics) && !canHitAir(anchor, mechanics)) {
-    parts.push(`Covers anti-air defense that ${anchor.name} cannot target directly.`);
+    note = `Covers anti-air defense for ${anchor.name}`;
   } else if (hasRole(card, "Tank killer")) {
-    parts.push("Anchors defense against high-HP tanks and converts stops into counterpushes.");
+    note = "Stops heavy tanks & fuels counterpush";
   } else if (hasRole(card, "Mini tank")) {
-    parts.push(`Absorbs tower/support damage to protect ${anchor.name} and fragile backline troops.`);
+    note = `Absorbs damage to shield ${anchor.name}`;
   } else if (hasRole(card, "Cycle")) {
-    parts.push(`Keeps the 4-card rotation fast to cycle back to ${anchor.name} and key answers.`);
+    note = `Speeds 4-card rotation back to ${anchor.name}`;
   } else if (hasRole(card, "Building")) {
-    parts.push("Pulls building-targeting win conditions toward the center away from crown towers.");
-  } else {
-    parts.push(`Fills ${primaryRole.toLowerCase()} duties to keep all 8 slots balanced.`);
+    note = "Pulls enemy win conditions to center";
   }
 
   const m = resolveMechanics(card, mechanics);
@@ -395,7 +393,7 @@ function describeSupportCard(
   return {
     card,
     primaryRole,
-    reason: parts[0] + extra,
+    reason: note + extra,
   };
 }
 

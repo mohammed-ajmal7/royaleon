@@ -160,9 +160,9 @@ test("FavouriteCardBuilderPanel renders unified search combobox, character previ
     }),
   );
   assert.match(html, /Build Around Your Favourite Card/);
-  assert.match(html, /Search &amp; lock favourite card/);
+  assert.match(html, /Favourite card/);
   assert.match(html, /Locked/);
   assert.match(html, /Fast Cycle/);
-  assert.match(html, /Why each of the 7 supporting cards was selected/);
-  assert.match(html, /How-to-play guide for this deck/);
+  assert.match(html, /Why these 7 supporting cards/);
+  assert.match(html, /How to play/);
 });

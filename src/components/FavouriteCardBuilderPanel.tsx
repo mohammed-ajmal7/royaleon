@@ -117,8 +117,7 @@ export function FavouriteCardBuilderPanel({
         <div>
           <h3><Sparkles size={18} aria-hidden="true" /> Build Around Your Favourite Card</h3>
           <p>
-            {playerName ? `${playerName} · ` : ""}Lock one owned card into all 8-card recommendations
-            and adapt the other 7 cards by strategy.
+            {playerName ? `${playerName} · ` : ""}Lock one owned card and tune the other 7 by strategy.
           </p>
         </div>
       </div>
@@ -153,7 +152,7 @@ export function FavouriteCardBuilderPanel({
 
         <div className="ri-fav-combobox" ref={pickerRef}>
           <label className="ri-field">
-            <span>Search &amp; lock favourite card</span>
+            <span>Favourite card</span>
             <div className="ri-fav-search-shell">
               <Search size={15} aria-hidden="true" />
               <input
@@ -161,11 +160,7 @@ export function FavouriteCardBuilderPanel({
                 aria-label="Search owned cards to pick favourite"
                 aria-expanded={dropdownOpen}
                 aria-controls="ri-fav-card-listbox"
-                placeholder={
-                  activeAnchor
-                    ? `Change from ${activeAnchor.name}… (search name or role)`
-                    : "Search owned cards…"
-                }
+                placeholder="Search owned card…"
                 value={searchQuery}
                 onFocus={() => setDropdownOpen(true)}
                 onChange={(e) => {
@@ -231,7 +226,7 @@ export function FavouriteCardBuilderPanel({
 
       {currentDeck.some((c) => c.owned && !c.tower) && (
         <div className="ri-revamp-quick-picks">
-          <span className="ri-tiny ri-muted">Active deck cards:</span>
+          <span className="ri-tiny ri-muted">Active deck:</span>
           {currentDeck
             .filter((c) => c.owned && !c.tower)
             .map((c) => (
@@ -267,7 +262,7 @@ export function FavouriteCardBuilderPanel({
 
       {result.issues.length > 0 && (
         <div className="ri-alert" role="alert">
-          <strong>Unable to build viable decks with current selection:</strong>
+          <strong>Missing requirements:</strong>
           <ul className="ri-fav-issues">
             {result.issues.map((issue) => (
               <li key={issue}>{issue}</li>
@@ -384,7 +379,7 @@ export function FavouriteCardBuilderPanel({
                 </div>
 
                 <details className="ri-disclosure">
-                  <summary>Why each of the 7 supporting cards was selected</summary>
+                  <summary>Why these 7 supporting cards</summary>
                   <div className="ri-fav-support-list">
                     {rec.supportingCards.map((item) => (
                       <div className="ri-fav-support-row" key={item.card.id}>
@@ -399,7 +394,7 @@ export function FavouriteCardBuilderPanel({
                 </details>
 
                 <details className="ri-disclosure">
-                  <summary>How-to-play guide for this deck</summary>
+                  <summary>How to play</summary>
                   <DeckPlaybookPanel guide={rec.playbook} />
                 </details>
               </article>

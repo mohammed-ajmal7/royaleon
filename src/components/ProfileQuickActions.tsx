@@ -120,8 +120,8 @@ export function ProfileQuickActions({
         status: hasClan ? roleLabel || "Active clan" : "No clan",
         title: hasClan ? clanName : "No clan joined",
         description: hasClan
-          ? "View River Race progress, war fame, and member roster."
-          : "Search any clan tag to inspect war standings and roster.",
+          ? "River Race, war fame & clan roster."
+          : "Search any clan tag for war standings & roster.",
         chips: clanChips,
         footerMeta: hasClan ? "River Race & members" : "Clan directory",
         cta: hasClan ? "Open Clan" : "Scout Clans",
@@ -158,8 +158,8 @@ export function ProfileQuickActions({
         title: "Top Ranked & Events",
         description:
           topFoes.length > 0
-            ? `Most faced: ${topFoes.map(([name, count]) => `${name} (${count}×)`).join(" · ")}`
-            : "Inspect global Ranked & Trophy Road leaders and active events.",
+            ? `Top foes: ${topFoes.map(([name, count]) => `${name} (${count}×)`).join(" · ")}`
+            : "Global Ranked, Trophy Road & active events.",
         chips: metaChips,
         footerMeta:
           battleSummary && decidedMatches > 0

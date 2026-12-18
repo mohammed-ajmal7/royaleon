@@ -467,9 +467,9 @@ export default function Home() {
                 </div>
               </div>
             </section>
-            <DeckLaboratory player={player} deck={deck} onChoose={cards=>{setDeck(cards);setSelf(null);setSelectedCard(null);}} mechanics={mechanics} battles={localBattles} collectionBuilder={<section className="ri-panel"><div className="ri-section-title"><div><h2>Collection deck builder</h2><p>Build a role-balanced deck from your owned cards and current levels.</p></div></div>
+            <DeckLaboratory player={player} deck={deck} onChoose={cards=>{setDeck(cards);setSelf(null);setSelectedCard(null);}} mechanics={mechanics} battles={localBattles} collectionBuilder={<section className="ri-panel"><div className="ri-section-title"><div><h2>Collection deck builder</h2><p>Build a balanced deck from your owned cards.</p></div></div>
               <div className="ri-generator-form">
-                <p className="ri-generator-hint">Scores every eligible card you own, then ranks complete decks for the selected archetype.</p>
+                <p className="ri-generator-hint">Ranks eligible owned cards by stats, roles, and playstyle.</p>
                 <div className="ri-generator-controls">
                   <label className="ri-field ri-generator-control"><span><Swords size={15} aria-hidden="true"/> Playstyle</span>
                     <select value={focus} onChange={e=>{setFocus(e.target.value as StrategyFocus);setSelf(null);}}>
@@ -500,8 +500,8 @@ export default function Home() {
               />
               {mechanicsStatus==="unavailable"&&<p className="ri-alert">The external combat reference is unavailable. Only your owned level, costs and classified roles can be compared.</p>}
               <details className="ri-disclosure"><summary>How recommendations work</summary>
-                <p>Every eligible card you own is compared at its current owned level. Role rankings use available HP, damage, DPS, attack interval, range, splash, targeting and elixir efficiency. The selected playstyle changes candidate roles, search ranking and full-deck scoring. Recent battle logs influence personal threat checks only when at least five relevant 1v1 results exist. Scores are evidence-based suitability estimates, not win probabilities or a battle simulator.</p>
-                {mechanics&&<p className="ri-muted ri-tiny">Combat reference: {mechanics.source} · reference updated {mechanics.sourceUpdatedAt??mechanics.fetchedAt}. The reference may lag a live balance patch.</p>}
+                <p>Ranks eligible owned cards at current levels using HP, damage, DPS, range, splash, roles, and elixir efficiency. Scores are estimates, not win odds.</p>
+                {mechanics&&<p className="ri-muted ri-tiny">Combat source: {mechanics.source} · {mechanics.sourceUpdatedAt??mechanics.fetchedAt}</p>}
               </details>
               {self&&<div className="ri-generated">
                 {self.issues.map((s,i)=><div className="ri-alert" key={i}>{s}</div>)}
