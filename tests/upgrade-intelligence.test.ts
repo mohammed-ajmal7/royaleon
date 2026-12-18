@@ -2,8 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Battle, Card } from "../lib/model";
-import { rankUpgradePriorities, UpgradePriorityPanel } from "../components/UpgradePriorityPanel";
+import type { Battle, Card } from "../src/lib/model";
+import { rankUpgradePriorities, UpgradePriorityPanel } from "../src/components/UpgradePriorityPanel";
 
 function makeCard(id: number, name: string, level: number, roles: string[]): Card {
   return {
