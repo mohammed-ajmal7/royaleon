@@ -14,7 +14,7 @@ import { sortCardsByStat, type CardStatSortMetric, type CardStatSortMode } from 
 import { PlayerProfileHeader } from "../components/PlayerProfileHeader";
 import { DeckCandidateAnalysis } from "../components/DeckCandidateAnalysis";
 import { ApiExplorer } from "../components/ApiExplorer";
-import { readLocalHistory, withSnapshot, writeLocalHistory } from "../lib/localHistory";
+import { readLocalHistory, withSnapshot, writeLocalHistory, emptyHistory, type PlayerHistory } from "../lib/localHistory";
 import { ElixirIcon } from "../components/ElixirIcon";
 import { formatBattleDate, formatBattleMode } from "../lib/battlePresentation";
 import { CardFormIcon } from "../components/CardFormIcon";
@@ -25,6 +25,7 @@ import { ClanPanel } from "../components/ClanPanel";
 import { MetaPanel, summarizeEncounteredCards } from "../components/MetaPanel";
 import { UpgradePriorityPanel } from "../components/UpgradePriorityPanel";
 import { ProfileQuickActions } from "../components/ProfileQuickActions";
+import { PlayerProgressPanel } from "../components/PlayerProgressPanel";
 import { OverviewCurrentDeck, OverviewDeckShareActions, OverviewSlotSummaryChips } from "../components/OverviewCurrentDeck";
 type Tab = "Profile" | "Cards" | "Decks" | "Battles" | "Clan" | "Meta" | "Explore";
 const NAV: {name:Exclude<Tab,"Explore">;Icon:typeof Trophy}[] = [
@@ -178,6 +179,7 @@ export default function Home() {
   const [battleFilter,setBattleFilter]=useState("All");
   const [cardsMode,setCardsMode]=useState<"catalog"|"upgrades">("catalog");
   const [localBattles,setLocalBattles]=useState<Snapshot["battles"]>([]);
+  const [localHistory,setLocalHistory]=useState<PlayerHistory>(emptyHistory);
   const [apiReady,setApiReady]=useState<boolean|null>(null);
   const [battleLimit,setBattleLimit]=useState(20);
   async function loadPlayer(raw:string){
@@ -198,8 +200,9 @@ export default function Home() {
         window.history.replaceState(null,"",url);
         const h=withSnapshot(readLocalHistory(snap.tag),snap);
         writeLocalHistory(snap.tag,h);
+        setLocalHistory(h);
         setLocalBattles(h.battles);
-      }catch{setLocalBattles(snap.battles)}
+      }catch{setLocalHistory(emptyHistory());setLocalBattles(snap.battles)}
     }catch(e){setError((e as Error).message)}
     finally{setLoading(false)}
   }
@@ -355,6 +358,7 @@ export default function Home() {
               onOpenUpgrades={()=>{setCardsMode("upgrades");chooseTab("Cards");}}
               onOpenMeta={()=>chooseTab("Meta")}
             />
+            <PlayerProgressPanel player={player} history={localHistory} battles={localBattles}/>
             {player.warnings.length>0&&<details className="ri-muted ri-tiny"><summary>Data notes ({player.warnings.length})</summary><ul>{player.warnings.map((w,i)=><li key={i}>{w}</li>)}</ul></details>}
           </div>}
           {tab==="Cards"&&<div className="ri-stack">
