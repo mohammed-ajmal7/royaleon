@@ -384,7 +384,7 @@ export default function Home() {
                 run: ()=>{replaceDeckCard(activeCard);setSelectedCard(null);chooseTab("Decks");},
               } : undefined}/>}
             {cardsMode==="upgrades" ? (
-              <UpgradePriorityPanel playerTag={player.tag} cards={player.cards} deck={deck} cap={player.cap}
+              <UpgradePriorityPanel playerTag={player.tag} cards={player.cards} deck={deck} cap={player.cap} battles={localBattles}
                 onSelectCard={c=>{setSelectedCardForm("base");setSelectedCard(c);}}/>
             ) : <>
             <div className="ri-cards-toolbar">
