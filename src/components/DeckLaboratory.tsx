@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { BookOpen, Globe2, Swords, Trophy } from "lucide-react";
+import { BookOpen, Calendar, Globe2, Swords, Trophy } from "lucide-react";
 import type { Card, Snapshot } from "../lib/model";
 import { defaults, type Constraints, key } from "../lib/engine";
 import type { MechanicsCatalog } from "../lib/mechanics";
@@ -10,13 +10,14 @@ import { buildDeckPlaybook } from "../lib/deckPlaybook";
 import { DeckStrategyPanel } from "./DeckStrategyPanel";
 import { DeckPlaybookPanel } from "./DeckPlaybookPanel";
 import { MatchupPanel } from "./MatchupPanel";
+import { EventDeckBuilderPanel } from "./EventDeckBuilderPanel";
 import { recommendFromTop100, type LiveCandidate } from "../lib/liveDeckLab";
 import type { GlobalRankedLimit, LabEvent, LabProgress, LiveMeta } from "../lib/liveMeta";
 import { LiveMetaPanel, LiveCandidateEvidence } from "./LiveMetaPanel";
 
 export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectionBuilder}:{player:Snapshot;deck:Card[];onChoose:(cards:Card[])=>void;mechanics:MechanicsCatalog|null;battles:Snapshot["battles"];collectionBuilder?:ReactNode}) {
   const [focus,setFocus]=useState<StrategyFocus>("balanced");
-  const [view,setView]=useState<"global"|"strategy"|"playbook"|"collection"|"matchup">("global");
+  const [view,setView]=useState<"global"|"strategy"|"playbook"|"collection"|"matchup"|"events">("global");
   const [maxElixir,setMaxElixir]=useState(5);
   const [minLevel,setMinLevel]=useState(1);
   const [includeIds,setIncludeIds]=useState<number[]>([]);
@@ -92,6 +93,7 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
       <button type="button" role="tab" aria-selected={view==="playbook"} className={view==="playbook"?"is-active":""} onClick={()=>setView("playbook")}><BookOpen size={15}/> Playbook</button>
       <button type="button" role="tab" aria-selected={view==="collection"} className={view==="collection"?"is-active":""} onClick={()=>setView("collection")}><Swords size={15}/> Collection Builder</button>
       <button type="button" role="tab" aria-selected={view==="matchup"} className={view==="matchup"?"is-active":""} onClick={()=>setView("matchup")}><Swords size={15}/> Matchup Lab</button>
+      <button type="button" role="tab" aria-selected={view==="events"} className={view==="events"?"is-active":""} onClick={()=>setView("events")}><Calendar size={15}/> Event Builder</button>
     </div>
     {view==="global"&&<div className="ri-lab-global">
       <div className="ri-section-title"><div><h3><Globe2 size={18}/> Global Deck Finder</h3><p>Search fresh global Ranked battle data, then adapt verified decks to your owned cards and levels.</p></div></div>
@@ -122,6 +124,7 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
     {view==="playbook"&&<div className="ri-lab-analysis"><h3>How to play the selected deck</h3><DeckPlaybookPanel guide={playbook}/></div>}
     {view==="collection"&&<div className="ri-lab-collection">{collectionBuilder??<p className="ri-muted">Collection builder is unavailable.</p>}</div>}
     {view==="matchup"&&<div className="ri-lab-analysis"><MatchupPanel deck={deck} catalog={player.catalog} cap={player.cap} mechanics={mechanics} battles={battles}/></div>}
+    {view==="events"&&<div className="ri-lab-analysis"><EventDeckBuilderPanel ownedCards={player.cards} currentDeck={deck} playerCap={player.cap} mechanics={mechanics} onUseDeck={onChoose}/></div>}
     <p className="ri-muted ri-tiny">Suitability scores are estimates, not win probabilities. Missing player data is excluded rather than invented.</p>
   </section>;
 }

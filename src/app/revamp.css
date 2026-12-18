@@ -327,7 +327,7 @@
 
 @media (min-width: 981px) {
   .ri-deck-laboratory .ri-lab-tabs {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 
   .ri-deck-laboratory .ri-lab-tabs button {
@@ -416,6 +416,50 @@
     min-height: 36px;
     padding-left: 0;
   }
+}
+
+/* Event Deck Builder */
+.ri-ev-panel {
+  display: grid;
+  gap: 12px;
+}
+
+.ri-ev-controls {
+  display: grid;
+  gap: 10px;
+}
+
+.ri-ev-meta-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ri-ev-rules-box {
+  background: var(--ri-surface-2);
+  border: 1px solid var(--ri-border);
+  border-radius: 12px;
+  padding: 11px 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.ri-ev-rules-box strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--ri-text);
+}
+
+.ri-ev-rules-box ul,
+.ri-ev-fit-notes {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12px;
+  color: var(--ri-sub);
+  display: grid;
+  gap: 3px;
 }
 
 @media (max-width: 480px) {
