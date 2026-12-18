@@ -388,10 +388,15 @@
   justify-content: space-between;
 }
 
-@media (max-width: 960px) {
+/* Keep all 8-card deck grids in the Clash Royale 4x2 (2-row) layout across viewports. */
+.ri-deck-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+}
+
+@media (max-width: 560px) {
   .ri-deck-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 9px;
+    gap: 6px;
   }
 }
 
