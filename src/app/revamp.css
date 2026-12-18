@@ -418,6 +418,11 @@
   }
 }
 
+.ri-up-controls {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 @media (max-width: 480px) {
   .ri-deck-tile strong {
     font-size: 11px;
