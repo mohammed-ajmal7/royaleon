@@ -276,9 +276,9 @@
 
 .ri-pqa-card:hover .ri-pqa-cta,
 .ri-pqa-card:focus-visible .ri-pqa-cta {
-  background: var(--pqa-accent);
+  background: color-mix(in srgb, var(--pqa-accent) 24%, transparent);
   border-color: var(--pqa-accent);
-  color: #ffffff;
+  color: var(--pqa-accent);
 }
 
 .ri-pqa-card:hover .ri-pqa-arrow,
