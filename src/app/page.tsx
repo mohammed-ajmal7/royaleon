@@ -38,6 +38,7 @@ import {
   minLevelSelectOptions,
   playstyleSelectOptions,
 } from "../components/GraphicalSelect";
+import { readApiJson, safeParseJson } from "../lib/safeFetchJson";
 import { DeckSlotGrid } from "../components/DeckSlotUI";
 type Tab = "Profile" | "Cards" | "Decks" | "Battles" | "Clan" | "Meta" | "Explore";
 const NAV: {name:Exclude<Tab,"Explore">;Icon:typeof Trophy}[] = [
@@ -143,15 +144,6 @@ function SpecialFormEmptyState({
     </button>
   </section>;
 }
-function Stat({label,value,hint,Icon}:{label:string;value:string|number;hint?:string;Icon?:typeof Trophy}){
-  return <div className="ri-stat">
-    <div className="ri-stat-head">
-      {Icon&&<span className="ri-stat-icon"><Icon size={15} strokeWidth={2.2}/></span>}
-      <div className="ri-muted ri-tiny">{label}</div>
-    </div>
-    <strong>{value}</strong>{hint&&<small>{hint}</small>}
-  </div>;
-}
 function MiniDeck({cards,select,active,variant,cap}:{cards:Card[];select?:(card:Card)=>void;active?:number;variant?:"default"|"overview";cap?:number}){
   if(variant==="overview"&&select){
     return <OverviewCurrentDeck cards={cards} cap={cap} select={select} renderArt={(c,form)=><CardArt card={c} form={form}/>}/>;
@@ -193,9 +185,7 @@ export default function Home() {
     setLoading(true);setError("");
     try{
       const r=await fetch("/api/player?tag="+encodeURIComponent(raw.trim()));
-      const payload=await r.json();
-      if(!r.ok)throw new Error(payload.error??"Unable to load the player.");
-      const snap=payload as Snapshot;
+      const snap=await readApiJson<Snapshot>(r,"Unable to load player.");
       if(snap.mode!=="live")throw new Error("The official player profile is unavailable.");
       const equippedSnapshot={...snap,deck:applySpecialSlotAssignments(snap.deck)};setPlayer(equippedSnapshot);setDeck(equippedSnapshot.deck);setSelf(null);setSelectedCard(null);setReplaceId(null);setIncludeCardIds([]);setExcludeCardIds([]);setMinDeckLevel(1);
       setTagInput(snap.tag.replace(/^#/,""));
@@ -222,7 +212,7 @@ export default function Home() {
     }
     syncTab();
     window.addEventListener("hashchange",syncTab);
-    fetch("/api/status").then(r=>r.json()).then(x=>setApiReady(!!x.live)).catch(()=>setApiReady(false));
+    fetch("/api/status").then(r=>safeParseJson<{live?:boolean}>(r)).then(x=>setApiReady(!!x?.live)).catch(()=>setApiReady(false));
     try{
       const url=new URL(window.location.href);
       const input=url.searchParams.get("tag")||localStorage.getItem("ri-last-player-tag");
@@ -233,7 +223,7 @@ export default function Home() {
   useEffect(()=>{
     if((tab!=="Profile"&&tab!=="Cards"&&tab!=="Decks")||mechanicsStatus!=="idle")return;
     setMechanicsStatus("loading");
-    fetch("/api/mechanics").then(r=>r.ok?r.json():null)
+    fetch("/api/mechanics").then(r=>r.ok?safeParseJson<MechanicsCatalog>(r):null)
       .then(x=>{
         if(x&&Array.isArray(x.cards)){setMechanics(x);setMechanicsStatus("ready");}
         else setMechanicsStatus("unavailable");
@@ -534,21 +524,24 @@ export default function Home() {
             </section>}/>
           </div>}
           {tab==="Battles"&&<div className="ri-stack">
-            <div className="ri-stat-grid ri-stat-grid-small"><Stat label="Wins" value={battleSummary?.wins??0}/><Stat label="Losses" value={battleSummary?.losses??0}/>
-              <Stat label="Observed matches" value={localBattles.length}/></div>
             <BattleIntelligencePanel battles={localBattles} playerTag={player.tag} onUseDeck={cards=>{setDeck(cards);chooseTab("Decks");}}/>
             {battleCounters.length>0&&<section className="ri-panel ri-revamp-encounters">
               <div className="ri-revamp-encounters-head">
-                <strong>Most faced opponent cards</strong>
-                <button type="button" className="ri-text-button" onClick={()=>chooseTab("Meta")}>Full Meta view <ChevronRight size={14}/></button>
+                <strong><Swords size={15} aria-hidden="true"/> Opponent threats</strong>
+                <button type="button" className="ri-text-button" onClick={()=>chooseTab("Meta")}>Meta leaderboards <ChevronRight size={14}/></button>
               </div>
               <div className="ri-revamp-counter-chips">
                 {battleCounters.map(([name,count])=><span className="ri-status" key={name}>{name} · {count}</span>)}
               </div>
             </section>}
-            <div className="ri-chip-row">{["All","Wins","Losses"].map(x=>
-              <button key={x} className={"ri-chip "+(battleFilter===x?"is-active":"")} aria-pressed={battleFilter===x} onClick={()=>{setBattleFilter(x);setBattleLimit(20);}}>{x}</button>)}</div>
-            <div className="ri-battles">{recent.map(b=>{
+            <section className="ri-panel ri-battle-log-panel" aria-label="Match log">
+              <div className="ri-section-title ri-battle-log-head">
+                <div><h2><History size={17} aria-hidden="true"/> Match log <span className="ri-count-pill">{matches.length}</span></h2>
+                  <p>Tap any match to inspect decks and card levels.</p></div>
+                <div className="ri-ownership-toggle" role="group" aria-label="Outcome filter">{["All","Wins","Losses"].map(x=>
+                  <button key={x} type="button" className={battleFilter===x?"is-active":""} aria-pressed={battleFilter===x} onClick={()=>{setBattleFilter(x);setBattleLimit(20);}}>{x}</button>)}</div>
+              </div>
+              <div className="ri-battles">{recent.map(b=>{
               const isTwoVTwo=b.team.length===2&&b.opponent.length===2;
               const ownTeamIndex=b.team.findIndex(person=>person.tag===player?.tag);
               const yourTeamNames=b.team.map((person,index)=>
@@ -558,23 +551,25 @@ export default function Home() {
               ).join(" + ");
               const opponentNames=b.opponent.map(person=>person.name).join(" + ");
               const singleOpponentName=b.opponent[0]?.name??"Unknown opponent";
+              const ownCrowns=b.team[0]?.crowns,oppCrowns=b.opponent[0]?.crowns;
               const playerDeck=(person:Snapshot["battles"][number]["team"][number],index:number,side:"team"|"opponent")=>
                 <article className="ri-battle-player" key={(person.tag||person.name)+"-"+index}>
                   <header className="ri-battle-player-heading">
                     <strong>{side==="team"
                       ? (person.tag===player?.tag || (ownTeamIndex<0&&index===0))?"You · "+person.name:"Teammate · "+person.name
                       : person.name}</strong>
-                    <small>{person.tag||"Player tag unavailable"} · {person.cards.length}/8 cards</small>
+                    <small>{person.tag||"Tag unavailable"} · {person.cards.length}/8</small>
                   </header>
                   {person.cards.length
                     ? <MiniDeck cards={person.cards}/>
-                    : <p className="ri-battle-no-deck">No deck cards were returned for this player.</p>}
+                    : <p className="ri-battle-no-deck">No deck cards returned.</p>}
                 </article>;
               return <details className={"ri-battle"+(isTwoVTwo?" ri-battle-2v2":"")} key={b.id}>
                 <summary>
                   <span className="ri-battle-name"><strong>{isTwoVTwo
                     ? yourTeamNames+" vs "+opponentNames
                     : singleOpponentName}</strong><small>{formatBattleMode(b.mode,isTwoVTwo)} · {formatBattleDate(b.time)}</small></span>
+                  {ownCrowns!=null&&oppCrowns!=null&&<span className="ri-battle-crowns"><Crown size={12} aria-hidden="true"/>{ownCrowns}–{oppCrowns}</span>}
                   <span className={"ri-battle-result "+(b.outcome==="win"?"is-win":b.outcome==="loss"?"is-loss":"is-unknown")}>
                     {b.outcome==="win" ? <Smile size={14} strokeWidth={2.2} aria-hidden="true"/> :
                       b.outcome==="loss" ? <Frown size={14} strokeWidth={2.2} aria-hidden="true"/> :
@@ -613,9 +608,10 @@ export default function Home() {
                       </>}
                 </div>
               </details>;
-            })}</div>
-            {!recent.length&&<div className="ri-empty">No battles match this filter or the game API has not returned them.</div>}
-            {matches.length>recent.length&&<button className="ri-button-secondary" onClick={()=>setBattleLimit(n=>n+20)}>Show more matches ({recent.length} of {matches.length})</button>}
+              })}</div>
+              {!recent.length&&<div className="ri-empty">No battles match this filter.</div>}
+              {matches.length>recent.length&&<button type="button" className="ri-button-secondary" onClick={()=>setBattleLimit(n=>n+20)}>Show more matches ({recent.length} of {matches.length})</button>}
+            </section>
           </div>}
           {tab==="Clan"&&<ClanPanel clanTag={clanTag} onInspectPlayer={inspectPlayerTag}/>}
         </>}

@@ -12,6 +12,7 @@ import {
   type EventRuleset,
   type RawEventItem,
 } from "../lib/eventDeckBuilder";
+import { readApiJson } from "../lib/safeFetchJson";
 import { ElixirIcon } from "./ElixirIcon";
 import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
 import { GraphicalSelect, type GraphicalSelectOption } from "./GraphicalSelect";
@@ -45,8 +46,7 @@ export function EventDeckBuilderPanel({
     setError("");
     try {
       const res = await fetch("/api/rankings");
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Unable to fetch live events.");
+      const data = await readApiJson<{ events?: unknown }>(res, "Unable to fetch live events.");
       const list = Array.isArray(data.events) ? (data.events as RawEventItem[]) : [];
       setLiveEvents(list);
     } catch (err) {

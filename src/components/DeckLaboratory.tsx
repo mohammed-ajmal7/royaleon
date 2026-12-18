@@ -11,6 +11,7 @@ import { FavouriteCardBuilderPanel } from "./FavouriteCardBuilderPanel";
 import { recommendFromTop100, type LiveCandidate } from "../lib/liveDeckLab";
 import type { GlobalRankedLimit, LabEvent, LabProgress, LiveMeta } from "../lib/liveMeta";
 import { LiveMetaPanel, LiveCandidateEvidence } from "./LiveMetaPanel";
+import { safeParseJson } from "../lib/safeFetchJson";
 import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
 import {
   CardPreferenceChips,
@@ -55,12 +56,13 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
     try{
       const response=await fetch("/api/deck-lab",{method:"POST",cache:"no-store",signal:controller.signal,
         headers:{"Content-Type":"application/json"},body:JSON.stringify({tag:player.tag,top})});
-      if(!response.ok){const data=await response.json();throw new Error(data.error??"Global Ranked scan failed.");}
+      if(!response.ok){const data=await safeParseJson<{error?:string}>(response);throw new Error(data?.error??`Global Ranked scan failed (HTTP ${response.status}).`);}
       if(!response.body)throw new Error("Streaming response unavailable; no offline result was substituted.");
       reader=response.body.getReader();const decoder=new TextDecoder();let buffer="";
       const consume=async(line:string)=>{
         if(!line.trim()||id!==run.current)return;
-        const event=JSON.parse(line) as LabEvent;
+        let event:LabEvent;
+        try{event=JSON.parse(line) as LabEvent;}catch{throw new Error("Received an incomplete scan update.");}
         if(event.type==="progress")setProgress(event.progress);
         if(event.type==="error"){setFailed(event.failed??[]);throw new Error(event.error);}
         if(event.type==="complete"){

@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Crown, History, Layers3, MapPin, Percent, Shield, Trophy } from "lucide-react";
 import type { Snapshot } from "../lib/model";
+import { readApiJson } from "../lib/safeFetchJson";
 import { ProfileAvatar } from "./ProfileAvatar";
 
 type RawProfile = {
@@ -25,8 +26,7 @@ let badgeDataPromise: Promise<BadgeConstant[]> | undefined;
 
 function readConstantList<T>(url: string): Promise<T[]> {
   return fetch(url, { cache: "force-cache" }).then(async response => {
-    if (!response.ok) throw new Error("Unable to load Clash Royale visual constants");
-    const value: unknown = await response.json();
+    const value = await readApiJson<unknown>(response, "Unable to load Clash Royale visual constants");
     if (!Array.isArray(value)) throw new Error("Invalid Clash Royale visual constants");
     return value as T[];
   });

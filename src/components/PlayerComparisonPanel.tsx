@@ -10,6 +10,7 @@ import {
   type PublicPlayerProfile,
 } from "../lib/playerComparison";
 import { ElixirIcon } from "./ElixirIcon";
+import { readApiJson } from "../lib/safeFetchJson";
 import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
 
 type CardFilterMode = "all" | "deck" | "a-ahead" | "b-ahead";
@@ -24,6 +25,13 @@ function formatRanked(ranked: PublicPlayerProfile["ranked"]): string {
   else if (ranked.leagueNumber != null) parts.push(`League ${ranked.leagueNumber}`);
   if (ranked.rank != null) parts.push(`#${ranked.rank.toLocaleString("en-IN")}`);
   return parts.length ? parts.join(" · ") : "Unranked";
+}
+
+function deltaToneClass(delta: number | null | undefined): string {
+  if (delta == null) return "";
+  if (delta > 0) return "is-ahead";
+  if (delta < 0) return "is-behind";
+  return "is-even";
 }
 
 /**
@@ -62,9 +70,7 @@ export function PlayerComparisonPanel({
 
   async function fetchScout(rawTag: string): Promise<PublicPlayerProfile> {
     const res = await fetch("/api/scout?tag=" + encodeURIComponent(rawTag.trim()));
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.error ?? "Unable to load player profile.");
-    return data as PublicPlayerProfile;
+    return readApiJson<PublicPlayerProfile>(res, "Unable to load player profile.");
   }
 
   async function handleCompare() {
@@ -109,13 +115,13 @@ export function PlayerComparisonPanel({
       <div className="ri-section-title">
         <div>
           <h2><GitCompareArrows size={18} aria-hidden="true" /> Player Comparison</h2>
-          <p>Compare any two public players’ trophies, ranked placement, decks, and card levels.</p>
+          <p>Compare trophies, ranked medals, decks &amp; card levels.</p>
         </div>
       </div>
 
       <div className="ri-pc-form">
         <label className="ri-field">
-          <span>Player A tag</span>
+          <span>Player A</span>
           <input
             aria-label="Player A tag"
             placeholder="#PLAYER_A"
@@ -124,7 +130,7 @@ export function PlayerComparisonPanel({
           />
         </label>
         <label className="ri-field">
-          <span>Player B tag</span>
+          <span>Player B</span>
           <input
             aria-label="Player B tag"
             placeholder="#PLAYER_B"
@@ -140,21 +146,22 @@ export function PlayerComparisonPanel({
         </label>
         <button
           type="button"
-          className="ri-button"
+          className="ri-button ri-pc-submit"
           disabled={loading || !tagB.trim() || (!tagA.trim() && !profileA)}
           onClick={() => void handleCompare()}
         >
           <Search size={14} aria-hidden="true" />
-          {loading ? "Comparing…" : "Compare players"}
+          {loading ? "Comparing…" : "Compare"}
         </button>
       </div>
 
       {error && <div className="ri-alert" role="alert">{error}</div>}
 
       {!report ? (
-        <p className="ri-muted ri-tiny">
-          Enter a second public player tag above to compare trophies, ranked progress, active decks, and card levels.
-        </p>
+        <div className="ri-empty-inline">
+          <GitCompareArrows size={16} aria-hidden="true" />
+          <span>Enter a second player tag above to compare stats, active decks, and card levels.</span>
+        </div>
       ) : (
         <div className="ri-stack">
           <div className="ri-pc-table-wrap">
@@ -185,19 +192,37 @@ export function PlayerComparisonPanel({
                   <td>Trophies</td>
                   <td>{fmtNum(report.playerA.trophies)}</td>
                   <td>{fmtNum(report.playerB.trophies)}</td>
-                  <td>{report.trophiesDelta != null ? (report.trophiesDelta > 0 ? `+${report.trophiesDelta}` : report.trophiesDelta) : "—"}</td>
+                  <td>
+                    {report.trophiesDelta != null ? (
+                      <span className={"ri-delta-pill " + deltaToneClass(report.trophiesDelta)}>
+                        {report.trophiesDelta > 0 ? `+${report.trophiesDelta}` : report.trophiesDelta}
+                      </span>
+                    ) : "—"}
+                  </td>
                 </tr>
                 <tr>
                   <td>Personal Best</td>
                   <td>{fmtNum(report.playerA.bestTrophies)}</td>
                   <td>{fmtNum(report.playerB.bestTrophies)}</td>
-                  <td>{report.bestTrophiesDelta != null ? (report.bestTrophiesDelta > 0 ? `+${report.bestTrophiesDelta}` : report.bestTrophiesDelta) : "—"}</td>
+                  <td>
+                    {report.bestTrophiesDelta != null ? (
+                      <span className={"ri-delta-pill " + deltaToneClass(report.bestTrophiesDelta)}>
+                        {report.bestTrophiesDelta > 0 ? `+${report.bestTrophiesDelta}` : report.bestTrophiesDelta}
+                      </span>
+                    ) : "—"}
+                  </td>
                 </tr>
                 <tr>
                   <td>Ranked Position</td>
                   <td>{formatRanked(report.playerA.ranked)}</td>
                   <td>{formatRanked(report.playerB.ranked)}</td>
-                  <td>{report.rankedRatingDelta != null ? `${report.rankedRatingDelta > 0 ? "+" : ""}${report.rankedRatingDelta} medals` : "—"}</td>
+                  <td>
+                    {report.rankedRatingDelta != null ? (
+                      <span className={"ri-delta-pill " + deltaToneClass(report.rankedRatingDelta)}>
+                        {report.rankedRatingDelta > 0 ? `+${report.rankedRatingDelta}` : report.rankedRatingDelta} medals
+                      </span>
+                    ) : "—"}
+                  </td>
                 </tr>
                 <tr>
                   <td>King Level &amp; Clan</td>
@@ -209,13 +234,23 @@ export function PlayerComparisonPanel({
                   <td>Owned Collection</td>
                   <td>{report.collectionA.ownedCount}/{report.collectionA.catalogCount}</td>
                   <td>{report.collectionB.ownedCount}/{report.collectionB.catalogCount}</td>
-                  <td>{report.ownedCardsDelta > 0 ? `+${report.ownedCardsDelta}` : report.ownedCardsDelta} cards</td>
+                  <td>
+                    <span className={"ri-delta-pill " + deltaToneClass(report.ownedCardsDelta)}>
+                      {report.ownedCardsDelta > 0 ? `+${report.ownedCardsDelta}` : report.ownedCardsDelta} cards
+                    </span>
+                  </td>
                 </tr>
                 <tr>
                   <td>Avg Card Level</td>
                   <td>Lv {report.collectionA.avgLevel?.toFixed(2) ?? "—"} ({report.collectionA.atCapCount} maxed)</td>
                   <td>Lv {report.collectionB.avgLevel?.toFixed(2) ?? "—"} ({report.collectionB.atCapCount} maxed)</td>
-                  <td>{report.avgLevelDelta != null ? `${report.avgLevelDelta > 0 ? "+" : ""}${report.avgLevelDelta}` : "—"}</td>
+                  <td>
+                    {report.avgLevelDelta != null ? (
+                      <span className={"ri-delta-pill " + deltaToneClass(report.avgLevelDelta)}>
+                        {report.avgLevelDelta > 0 ? `+${report.avgLevelDelta}` : report.avgLevelDelta}
+                      </span>
+                    ) : "—"}
+                  </td>
                 </tr>
                 <tr>
                   <td>Evo / Hero Unlocked</td>
@@ -327,11 +362,13 @@ export function PlayerComparisonPanel({
                       <td>{row.levelA != null ? `Lv ${row.levelA}` : "Unowned"}</td>
                       <td>{row.levelB != null ? `Lv ${row.levelB}` : "Unowned"}</td>
                       <td>
-                        {row.delta != null
-                          ? row.delta === 0
-                            ? "Even"
-                            : `${row.delta > 0 ? "+" : ""}${row.delta}`
-                          : "—"}
+                        {row.delta != null ? (
+                          <span className={"ri-delta-pill " + deltaToneClass(row.delta)}>
+                            {row.delta === 0 ? "Even" : `${row.delta > 0 ? "+" : ""}${row.delta}`}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
                       </td>
                     </tr>
                   ))}
