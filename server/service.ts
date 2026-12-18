@@ -124,7 +124,17 @@ export async function load(
   return s;
 }
 
-/** Fetch a player's public selected deck without requesting their battles or chests. */
+function publicRanked(value: unknown) {
+  if (!value || typeof value !== "object") return null;
+  const obj = value as Record<string, unknown>;
+  const leagueNumber = typeof obj.leagueNumber === "number" ? obj.leagueNumber : null;
+  const trophies = typeof obj.trophies === "number" ? obj.trophies : null;
+  const rank = typeof obj.rank === "number" ? obj.rank : null;
+  if (leagueNumber == null && trophies == null && rank == null) return null;
+  return { leagueNumber, trophies, rank };
+}
+
+/** Fetch a player's public profile, ranked summary, deck, and owned card levels without battles or chests. */
 export async function scout(
   tagInput: string,
   env: Env,
@@ -145,7 +155,25 @@ export async function scout(
     new Date(profile.at).toISOString(),
     Number.isInteger(cap) && cap > 0 && cap <= 30 ? cap : 16,
   );
-  return { tag: s.tag, name: s.name, trophies: s.trophies, deck: s.deck };
+  const raw = s.raw && typeof s.raw === "object" ? (s.raw as Record<string, unknown>) : null;
+  return {
+    tag: s.tag,
+    name: s.name,
+    trophies: s.trophies,
+    bestTrophies: s.bestTrophies,
+    kingLevel: s.kingLevel,
+    arena: s.arena,
+    clan: s.clan,
+    cap: s.cap,
+    wins: typeof raw?.wins === "number" ? raw.wins : null,
+    losses: typeof raw?.losses === "number" ? raw.losses : null,
+    threeCrownWins: typeof raw?.threeCrownWins === "number" ? raw.threeCrownWins : null,
+    ranked: publicRanked(raw?.currentPathOfLegendSeasonResult),
+    bestRanked: publicRanked(raw?.bestPathOfLegendSeasonResult),
+    deck: s.deck,
+    cards: s.cards.filter((c) => !c.tower),
+    catalogCount: s.catalog.filter((c) => !c.tower).length,
+  };
 }
 
 /** Public clan and roster information. A roster failure must not hide clan facts. */
