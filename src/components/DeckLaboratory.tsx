@@ -125,7 +125,7 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
     {!extraView&&view==="playbook"&&<div className="ri-lab-analysis"><h3>How to play the selected deck</h3><DeckPlaybookPanel guide={playbook}/></div>}
     {!extraView&&view==="collection"&&<div className="ri-lab-collection">{collectionBuilder??<p className="ri-muted">Collection builder is unavailable.</p>}</div>}
     {!extraView&&view==="matchup"&&<div className="ri-lab-analysis"><MatchupPanel deck={deck} catalog={player.catalog} cap={player.cap} mechanics={mechanics} battles={battles}/></div>}
-    {extraView==="favourite"&&<div className="ri-lab-analysis"><FavouriteCardBuilderPanel ownedCards={player.cards} currentDeck={deck} playerCap={player.cap} mechanics={mechanics} onUseDeck={onChoose}/></div>}
+    {extraView==="favourite"&&<div className="ri-lab-analysis"><FavouriteCardBuilderPanel ownedCards={player.cards} currentDeck={deck} playerCap={player.cap} playerName={player.name} mechanics={mechanics} onUseDeck={onChoose}/></div>}
     <p className="ri-muted ri-tiny">Suitability scores are estimates, not win probabilities. Missing player data is excluded rather than invented.</p>
   </section>;
 }

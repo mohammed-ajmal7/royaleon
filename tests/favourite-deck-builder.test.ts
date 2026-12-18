@@ -122,18 +122,46 @@ test("strategy options apply Fast Cycle cap and explain missing requirements whe
   assert.ok(blocked.issues.some((msg) => msg.includes("Fast Cycle")));
 });
 
-test("FavouriteCardBuilderPanel renders anchor selector, strategies, support explanations and playbook", () => {
+test("switching strategies keeps favourite card locked while adapting supporting cards", () => {
+  const sample = demo();
+  const anchor = sample.cards.find((c) => c.name === "Skeleton Army" && c.owned) ?? sample.cards[0];
+
+  const byStrategy = FAVOURITE_STRATEGIES.map((s) =>
+    buildAroundFavouriteCard(sample.catalog, anchor.id, {
+      strategy: s.id,
+      cap: sample.cap,
+      currentDeck: sample.deck,
+    }),
+  );
+
+  for (const res of byStrategy) {
+    assert.equal(res.anchor?.id, anchor.id);
+    assert.ok(res.recommendations.length >= 1);
+    for (const rec of res.recommendations) {
+      assert.equal(rec.anchor.id, anchor.id);
+      assert.ok(rec.cards.some((c) => c.id === anchor.id));
+    }
+  }
+
+  const topDeckKeys = new Set(byStrategy.map((r) => key(r.recommendations[0].cards)));
+  assert.ok(topDeckKeys.size >= 2, "Strategies should reasonably vary supporting cards around the locked favourite");
+});
+
+test("FavouriteCardBuilderPanel renders unified search combobox, character preview, strategies and playbook", () => {
   const sample = demo();
   const html = renderToStaticMarkup(
     React.createElement(FavouriteCardBuilderPanel, {
       ownedCards: sample.cards,
       currentDeck: sample.deck,
       playerCap: sample.cap,
+      playerName: sample.name,
       mechanics: null,
       onUseDeck: () => {},
     }),
   );
   assert.match(html, /Build Around Your Favourite Card/);
+  assert.match(html, /Search &amp; lock favourite card/);
+  assert.match(html, /Locked/);
   assert.match(html, /Fast Cycle/);
   assert.match(html, /Why each of the 7 supporting cards was selected/);
   assert.match(html, /How-to-play guide for this deck/);

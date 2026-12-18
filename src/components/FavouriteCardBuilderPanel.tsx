@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Check, Lock, Search, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronDown, Lock, Search, Sparkles } from "lucide-react";
 import type { Card } from "../lib/model";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import { key } from "../lib/engine";
@@ -14,19 +14,21 @@ import { DeckPlaybookPanel } from "./DeckPlaybookPanel";
 import { ElixirIcon } from "./ElixirIcon";
 
 /**
- * Lets players lock any owned card as their primary anchor and generates up to 5
- * complete, composition-balanced 8-card decks with supporting-card reasoning and playbooks.
+ * Lets players search and lock one owned card with artwork, name, level, and elixir,
+ * then builds up to 5 complete 8-card decks tailored to the chosen strategy.
  */
 export function FavouriteCardBuilderPanel({
   ownedCards,
   currentDeck,
   playerCap,
+  playerName,
   mechanics,
   onUseDeck,
 }: {
   ownedCards: Card[];
   currentDeck: Card[];
   playerCap: number;
+  playerName?: string;
   mechanics: MechanicsCatalog | null;
   onUseDeck: (cards: Card[]) => void;
 }) {
@@ -38,25 +40,59 @@ export function FavouriteCardBuilderPanel({
     [ownedCards],
   );
 
-  const defaultCardId = useMemo(() => {
-    const winFromDeck = currentDeck.find((c) => c.owned && !c.tower && c.roles.includes("Win condition"));
-    return winFromDeck?.id ?? currentDeck.find((c) => c.owned && !c.tower)?.id ?? selectableCards[0]?.id ?? 0;
-  }, [currentDeck, selectableCards]);
-
-  const [selectedId, setSelectedId] = useState<number>(defaultCardId);
+  const [selectedId, setSelectedId] = useState<number>(() => {
+    const winFromDeck = currentDeck.find(
+      (c) => c.owned && !c.tower && c.roles.includes("Win condition"),
+    );
+    return (
+      winFromDeck?.id ??
+      currentDeck.find((c) => c.owned && !c.tower)?.id ??
+      selectableCards[0]?.id ??
+      0
+    );
+  });
   const [strategyId, setStrategyId] = useState<FavouriteStrategyId>("balanced");
   const [searchQuery, setSearchQuery] = useState("");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const pickerRef = useRef<HTMLDivElement | null>(null);
 
   const activeAnchorId = useMemo(() => {
     if (selectableCards.some((c) => c.id === selectedId)) return selectedId;
-    return defaultCardId;
-  }, [selectableCards, selectedId, defaultCardId]);
+    const winFromDeck = currentDeck.find(
+      (c) => c.owned && !c.tower && c.roles.includes("Win condition"),
+    );
+    return (
+      winFromDeck?.id ??
+      currentDeck.find((c) => c.owned && !c.tower)?.id ??
+      selectableCards[0]?.id ??
+      0
+    );
+  }, [selectableCards, selectedId, currentDeck]);
 
-  const filteredOptions = useMemo(() => {
+  const activeAnchor = useMemo(
+    () => selectableCards.find((c) => c.id === activeAnchorId) ?? null,
+    [selectableCards, activeAnchorId],
+  );
+
+  const matchingCards = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return selectableCards;
-    return selectableCards.filter((c) => c.name.toLowerCase().includes(q));
+    return selectableCards.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        c.roles.some((r) => r.toLowerCase().includes(q)),
+    );
   }, [selectableCards, searchQuery]);
+
+  useEffect(() => {
+    function handleOutside(event: MouseEvent) {
+      if (pickerRef.current && !pickerRef.current.contains(event.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, []);
 
   const result = useMemo(
     () =>
@@ -69,54 +105,133 @@ export function FavouriteCardBuilderPanel({
     [ownedCards, activeAnchorId, strategyId, playerCap, mechanics, currentDeck],
   );
 
+  function chooseFavourite(card: Card) {
+    setSelectedId(card.id);
+    setSearchQuery("");
+    setDropdownOpen(false);
+  }
+
   return (
     <div className="ri-stack ri-fav-panel">
       <div className="ri-section-title">
         <div>
           <h3><Sparkles size={18} aria-hidden="true" /> Build Around Your Favourite Card</h3>
           <p>
-            Lock any owned card into all 8-card recommendations and score complete synergy, defense,
-            tank answers, spells, cycle, and real combat stats.
+            {playerName ? `${playerName} · ` : ""}Lock one owned card into all 8-card recommendations
+            and adapt the other 7 cards by strategy.
           </p>
         </div>
       </div>
 
-      <div className="ri-fav-controls">
-        <label className="ri-field">
-          <span>Filter owned cards</span>
-          <div className="ri-revamp-input-row">
-            <input
-              aria-label="Filter owned cards"
-              placeholder="Search owned card name…"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
+      <div className="ri-fav-picker-grid">
+        {activeAnchor && (
+          <div className="ri-fav-selected-card" aria-label="Locked favourite card">
+            <div className="ri-fav-selected-thumb">
+              {activeAnchor.image ? (
+                <img src={activeAnchor.image} alt={activeAnchor.name} />
+              ) : (
+                <span className="ri-fav-fallback-icon">{activeAnchor.name.slice(0, 2)}</span>
+              )}
+              <span className="ri-cost">
+                <ElixirIcon cost={activeAnchor.elixir} size={22} decorative />
+              </span>
+            </div>
+            <div className="ri-fav-selected-meta">
+              <div className="ri-fav-selected-title">
+                <strong>{activeAnchor.name}</strong>
+                <span className="ri-fav-locked-pill">
+                  <Lock size={11} aria-hidden="true" /> Locked
+                </span>
+              </div>
+              <small>
+                Level {activeAnchor.level ?? "?"} · {activeAnchor.elixir ?? "?"} elixir ·{" "}
+                {activeAnchor.roles.slice(0, 2).join(" / ") || activeAnchor.rarity}
+              </small>
+            </div>
           </div>
-        </label>
+        )}
 
-        <label className="ri-field">
-          <span>Favourite card (locked in all decks)</span>
-          <select
-            aria-label="Favourite owned card"
-            value={activeAnchorId || ""}
-            onChange={(e) => setSelectedId(Number(e.target.value))}
-          >
-            {filteredOptions.length === 0 ? (
-              <option value="">No owned cards match filter</option>
-            ) : (
-              filteredOptions.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} (Lv {c.level ?? "?"} · {c.elixir ?? "?"} elixir)
-                </option>
-              ))
-            )}
-          </select>
-        </label>
+        <div className="ri-fav-combobox" ref={pickerRef}>
+          <label className="ri-field">
+            <span>Search &amp; lock favourite card</span>
+            <div className="ri-fav-search-shell">
+              <Search size={15} aria-hidden="true" />
+              <input
+                role="combobox"
+                aria-label="Search owned cards to pick favourite"
+                aria-expanded={dropdownOpen}
+                aria-controls="ri-fav-card-listbox"
+                placeholder={
+                  activeAnchor
+                    ? `Change from ${activeAnchor.name}… (search name or role)`
+                    : "Search owned cards…"
+                }
+                value={searchQuery}
+                onFocus={() => setDropdownOpen(true)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setDropdownOpen(true);
+                }}
+              />
+              <button
+                type="button"
+                className="ri-fav-toggle-btn"
+                aria-label="Toggle card list"
+                onClick={() => setDropdownOpen((o) => !o)}
+              >
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
+            </div>
+          </label>
+
+          {dropdownOpen && (
+            <div
+              id="ri-fav-card-listbox"
+              className="ri-fav-dropdown"
+              role="listbox"
+              aria-label="Owned cards"
+            >
+              {matchingCards.length === 0 ? (
+                <p className="ri-muted ri-tiny ri-fav-empty-msg">
+                  No owned cards match “{searchQuery}”.
+                </p>
+              ) : (
+                matchingCards.slice(0, 40).map((c) => {
+                  const isCurrent = c.id === activeAnchorId;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      role="option"
+                      aria-selected={isCurrent}
+                      className={"ri-fav-option " + (isCurrent ? "is-selected" : "")}
+                      onClick={() => chooseFavourite(c)}
+                    >
+                      {c.image ? (
+                        <img src={c.image} alt="" loading="lazy" />
+                      ) : (
+                        <span className="ri-fav-option-placeholder">{c.name.slice(0, 2)}</span>
+                      )}
+                      <span className="ri-fav-option-copy">
+                        <strong>{c.name}</strong>
+                        <small>
+                          Lv {c.level ?? "?"} · {c.elixir ?? "?"} elixir ·{" "}
+                          {c.roles[0] ?? c.rarity}
+                        </small>
+                      </span>
+                      {isCurrent && <Lock size={13} aria-hidden="true" />}
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
       </div>
 
       {currentDeck.some((c) => c.owned && !c.tower) && (
         <div className="ri-revamp-quick-picks">
-          <span className="ri-tiny ri-muted"><Search size={12} aria-hidden="true" /> Quick pick from active deck:</span>
+          <span className="ri-tiny ri-muted">Active deck cards:</span>
           {currentDeck
             .filter((c) => c.owned && !c.tower)
             .map((c) => (
@@ -125,12 +240,9 @@ export function FavouriteCardBuilderPanel({
                 type="button"
                 className={"ri-chip " + (activeAnchorId === c.id ? "is-active" : "")}
                 aria-pressed={activeAnchorId === c.id}
-                onClick={() => {
-                  setSelectedId(c.id);
-                  setSearchQuery("");
-                }}
+                onClick={() => chooseFavourite(c)}
               >
-                {c.name}
+                {c.name} · Lv {c.level ?? "?"}
               </button>
             ))}
         </div>
@@ -168,6 +280,11 @@ export function FavouriteCardBuilderPanel({
         <div className="ri-stack">
           {result.recommendations.map((rec) => {
             const isSelected = key(rec.cards) === key(currentDeck);
+            // Keep locked favourite card pinned first visually so it never hops slots across strategies.
+            const orderedCards = [
+              rec.anchor,
+              ...rec.cards.filter((c) => c.id !== rec.anchor.id),
+            ];
             return (
               <article className="ri-candidate ri-fav-candidate" key={key(rec.cards)}>
                 <div className="ri-row ri-space">
@@ -199,7 +316,7 @@ export function FavouriteCardBuilderPanel({
                 </div>
 
                 <div className="ri-deck-grid">
-                  {rec.cards.map((card) => {
+                  {orderedCards.map((card) => {
                     const isAnchor = card.id === rec.anchor.id;
                     return (
                       <div

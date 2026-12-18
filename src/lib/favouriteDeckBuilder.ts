@@ -243,20 +243,53 @@ function evaluateComposition(
 
   const avg = evalResult.avg;
   const targetAvg =
-    strategy.id === "fast-cycle" ? 3.2 : strategy.id === "aggressive" ? 3.9 : 3.7;
+    strategy.id === "fast-cycle"
+      ? 3.1
+      : strategy.id === "aggressive"
+        ? 3.95
+        : strategy.id === "defensive"
+          ? 3.7
+          : 3.6;
   const elixirFit =
     avg == null
       ? 30
       : clamp(
           100 -
-            Math.max(0, avg - (strategy.maxElixir - 0.1)) * 35 -
-            Math.abs(avg - targetAvg) * 14,
+            Math.max(0, avg - (strategy.maxElixir - 0.1)) * 38 -
+            Math.abs(avg - targetAvg) * (strategy.id === "fast-cycle" ? 26 : 14),
         );
-  const elixirCycle = round1(elixirFit * 0.55 + rotationScenario * 0.45);
+  const cheapCycleCount = cards.filter((c) => c.id !== anchor.id && (c.elixir ?? 99) <= 2).length;
+  const cycleBonus =
+    strategy.id === "fast-cycle"
+      ? Math.min(18, cheapCycleCount * 6) - cards.filter((c) => c.id !== anchor.id && (c.elixir ?? 0) >= 6).length * 14
+      : 0;
+  const elixirCycle = round1(clamp(elixirFit * 0.55 + rotationScenario * 0.45 + cycleBonus));
 
   const anchorSynergy = evaluateAnchorSynergy(cards, anchor, mechanics);
+  const pressureScenario = strategyReport.scenarios.find((s) => s.id === "pressure")?.score ?? 0;
+  const defensiveBuildings = cards.filter(
+    (c) => hasRole(c, "Building") && c.name !== "Elixir Collector",
+  ).length;
+  const aggressiveSupport = cards.filter(
+    (c) => c.id !== anchor.id && (hasRole(c, "Pressure") || hasRole(c, "Support")),
+  ).length;
+
+  let strategyAffinity = 0;
+  if (strategy.id === "aggressive") {
+    strategyAffinity =
+      pressureScenario * 0.2 +
+      Math.min(12, aggressiveSupport * 4) -
+      (defensiveBuildings >= 2 ? 12 : 0);
+  } else if (strategy.id === "defensive") {
+    strategyAffinity =
+      (defensiveBuildings >= 1 ? 10 : -8) +
+      Math.min(10, cards.filter((c) => hasRole(c, "Tank killer")).length * 5);
+  } else if (strategy.id === "fast-cycle") {
+    strategyAffinity = Math.min(14, cheapCycleCount * 5);
+  }
+
   const synergy = round1(
-    anchorSynergy * 0.45 + strategyReport.score * 0.3 + playstyle.score * 0.25,
+    clamp(anchorSynergy * 0.42 + strategyReport.score * 0.3 + playstyle.score * 0.28 + strategyAffinity * 0.25),
   );
 
   // Actual combat-stat verification coverage via mechanics + real level readiness + legal slots
@@ -282,14 +315,23 @@ function evaluateComposition(
     levelsAndStats,
   };
 
+  const weights =
+    strategy.id === "aggressive"
+      ? { synergy: 0.28, defense: 0.12, tank: 0.1, win: 0.22, spell: 0.11, cycle: 0.09, lvl: 0.08 }
+      : strategy.id === "defensive"
+        ? { synergy: 0.2, defense: 0.27, tank: 0.21, win: 0.11, spell: 0.1, cycle: 0.05, lvl: 0.06 }
+        : strategy.id === "fast-cycle"
+          ? { synergy: 0.21, defense: 0.14, tank: 0.11, win: 0.14, spell: 0.1, cycle: 0.24, lvl: 0.06 }
+          : { synergy: 0.24, defense: 0.18, tank: 0.14, win: 0.15, spell: 0.1, cycle: 0.11, lvl: 0.08 };
+
   const weighted =
-    composition.synergy * 0.24 +
-    composition.defense * 0.18 +
-    composition.tankCounters * 0.14 +
-    composition.winSupport * 0.15 +
-    composition.spellCoverage * 0.1 +
-    composition.elixirCycle * 0.11 +
-    composition.levelsAndStats * 0.08;
+    composition.synergy * weights.synergy +
+    composition.defense * weights.defense +
+    composition.tankCounters * weights.tank +
+    composition.winSupport * weights.win +
+    composition.spellCoverage * weights.spell +
+    composition.elixirCycle * weights.cycle +
+    composition.levelsAndStats * weights.lvl;
 
   const totalScore = round1(clamp(weighted - auditPenalty));
 
@@ -405,7 +447,13 @@ function buildSeedDecks(
     const m = resolveMechanics(c, mechanics);
     const statBonus = m && (m.dps != null || m.hitpoints != null) ? 3 : 0;
     const costAdj = preferLowCost ? -(c.elixir ?? 4) * 2.5 : (c.roles.length * 1.2);
-    return levelPart + statBonus + costAdj;
+    const styleBias =
+      strategy.id === "aggressive" && (hasRole(c, "Pressure") || hasRole(c, "Support"))
+        ? 5
+        : strategy.id === "defensive" && (hasRole(c, "Building") || hasRole(c, "Tank killer"))
+          ? 5
+          : 0;
+    return levelPart + statBonus + costAdj + styleBias;
   };
 
   const winOptions = hasRole(anchor, "Win condition")
