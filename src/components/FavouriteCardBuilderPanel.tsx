@@ -12,6 +12,7 @@ import {
 } from "../lib/favouriteDeckBuilder";
 import { DeckPlaybookPanel } from "./DeckPlaybookPanel";
 import { ElixirIcon } from "./ElixirIcon";
+import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
 
 /**
  * Lets players search and lock one owned card with artwork, name, level, and elixir,
@@ -163,6 +164,11 @@ export function FavouriteCardBuilderPanel({
                 placeholder="Search owned card…"
                 value={searchQuery}
                 onFocus={() => setDropdownOpen(true)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setDropdownOpen(false);
+                  }
+                }}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
                   setDropdownOpen(true);
@@ -229,17 +235,22 @@ export function FavouriteCardBuilderPanel({
           <span className="ri-tiny ri-muted">Active deck:</span>
           {currentDeck
             .filter((c) => c.owned && !c.tower)
-            .map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                className={"ri-chip " + (activeAnchorId === c.id ? "is-active" : "")}
-                aria-pressed={activeAnchorId === c.id}
-                onClick={() => chooseFavourite(c)}
-              >
-                {c.name} · Lv {c.level ?? "?"}
-              </button>
-            ))}
+            .map((c) => {
+              const art = activeCardArt(c);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  className={"ri-chip ri-card-chip " + (activeAnchorId === c.id ? "is-active" : "")}
+                  aria-pressed={activeAnchorId === c.id}
+                  onClick={() => chooseFavourite(c)}
+                >
+                  {art && <img src={art} alt="" loading="lazy" />}
+                  <span>{c.name}</span>
+                  <small>Lv {c.level ?? "?"}</small>
+                </button>
+              );
+            })}
         </div>
       )}
 
@@ -275,22 +286,18 @@ export function FavouriteCardBuilderPanel({
         <div className="ri-stack">
           {result.recommendations.map((rec) => {
             const isSelected = key(rec.cards) === key(currentDeck);
-            // Keep locked favourite card pinned first visually so it never hops slots across strategies.
-            const orderedCards = [
-              rec.anchor,
-              ...rec.cards.filter((c) => c.id !== rec.anchor.id),
-            ];
+            const hasEvoChamp = rec.cards.some((c) => c.specialSlot === "Evolved Champion");
             return (
               <article className="ri-candidate ri-fav-candidate" key={key(rec.cards)}>
-                <div className="ri-row ri-space">
-                  <div>
+                <div className="ri-row ri-space ri-fav-cand-head">
+                  <div className="ri-fav-cand-copy">
                     <strong>
                       Option #{rec.rank} · {rec.score.toFixed(1)}/100 · {rec.playstyle.archetype}
                     </strong>
                     <div className="ri-tiny ri-muted">
                       Avg elixir {rec.avgElixir?.toFixed(2) ?? "—"} · 4-card cycle {rec.fourCardCycle ?? "—"}
                       {rec.specialSlots.length > 0
-                        ? " · Slots: " + rec.specialSlots.map((s) => `${s.slot} (${s.card})`).join(", ")
+                        ? " · " + rec.specialSlots.map((s) => `${s.slot}: ${s.card}`).join(" · ")
                         : ""}
                     </div>
                   </div>
@@ -311,15 +318,27 @@ export function FavouriteCardBuilderPanel({
                 </div>
 
                 <div className="ri-deck-grid">
-                  {orderedCards.map((card) => {
+                  {rec.cards.map((card, index) => {
                     const isAnchor = card.id === rec.anchor.id;
+                    const slotInfo = resolveDeckSlot(card, index, hasEvoChamp);
+                    const art = activeCardArt(card);
                     return (
                       <div
-                        className={"ri-deck-tile " + (isAnchor ? "is-fav-anchor" : "")}
+                        className={
+                          "ri-deck-tile" +
+                          deckSlotStateClasses(slotInfo) +
+                          (isAnchor ? " is-fav-anchor" : "")
+                        }
+                        title={slotInfo.tooltip || undefined}
                         key={card.id}
                       >
+                        <DeckTileHead
+                          slotInfo={slotInfo}
+                          levelLabel={"Lv " + (card.level ?? "?")}
+                          capped={card.level != null && card.level >= playerCap}
+                        />
                         <div className="ri-art">
-                          {card.image && <img src={card.image} alt="" loading="lazy" />}
+                          {art && <img src={art} alt="" loading="lazy" />}
                           {!card.tower && (
                             <span className="ri-cost">
                               <ElixirIcon cost={card.elixir} size={24} decorative />
@@ -327,28 +346,25 @@ export function FavouriteCardBuilderPanel({
                           )}
                           {isAnchor && (
                             <span className="ri-fav-lock-badge" title="Locked favourite card">
-                              <Lock size={11} aria-hidden="true" /> Locked
+                              <Lock size={10} aria-hidden="true" /> Locked
                             </span>
                           )}
                         </div>
                         <strong>{card.name}</strong>
-                        <small>
-                          Lv {card.level ?? "?"}
-                          {card.specialSlot ? ` · ${card.specialSlot} slot` : ""}
-                        </small>
+                        <small>{slotInfo.subLabel}</small>
                       </div>
                     );
                   })}
                 </div>
 
                 <div className="ri-fav-metrics" aria-label="Deck composition scores">
-                  <span>Synergy {rec.composition.synergy.toFixed(0)}</span>
-                  <span>Defense {rec.composition.defense.toFixed(0)}</span>
-                  <span>Tank stops {rec.composition.tankCounters.toFixed(0)}</span>
-                  <span>Win support {rec.composition.winSupport.toFixed(0)}</span>
-                  <span>Spells {rec.composition.spellCoverage.toFixed(0)}</span>
-                  <span>Cycle {rec.composition.elixirCycle.toFixed(0)}</span>
-                  <span>Stats/Lv {rec.composition.levelsAndStats.toFixed(0)}</span>
+                  <span><small>Synergy</small><b>{rec.composition.synergy.toFixed(0)}</b></span>
+                  <span><small>Defense</small><b>{rec.composition.defense.toFixed(0)}</b></span>
+                  <span><small>Tank stops</small><b>{rec.composition.tankCounters.toFixed(0)}</b></span>
+                  <span><small>Win support</small><b>{rec.composition.winSupport.toFixed(0)}</b></span>
+                  <span><small>Spells</small><b>{rec.composition.spellCoverage.toFixed(0)}</b></span>
+                  <span><small>Cycle</small><b>{rec.composition.elixirCycle.toFixed(0)}</b></span>
+                  <span><small>Levels</small><b>{rec.composition.levelsAndStats.toFixed(0)}</b></span>
                 </div>
 
                 <div className="ri-revamp-two-col">

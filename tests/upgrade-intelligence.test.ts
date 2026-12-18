@@ -66,14 +66,23 @@ test("UpgradePriorityPanel surfaces battle intelligence selector and telemetry c
   const html = renderToStaticMarkup(
     React.createElement(UpgradePriorityPanel, {
       playerTag: "#YOU",
-      cards: [musk],
+      cards: [{ ...musk, image: "https://api-assets.clashroyale.com/cards/300/musk.png" }],
       deck: [musk],
       cap: 16,
       battles,
+      rawProfile: {
+        starPoints: 4200,
+        totalDonations: 1850,
+        cards: [{ id: 1, count: 145 }],
+      },
       onSelectCard: () => {},
     }),
   );
   assert.match(html, /Battle Intelligence/);
   assert.match(html, /Sample: n=1 battles/);
   assert.match(html, /Used 1×/);
+  assert.match(html, /4,200 Star Pts/);
+  assert.match(html, /145 card copies/);
+  assert.match(html, /145 copies/);
+  assert.match(html, /ri-up-card-img/);
 });

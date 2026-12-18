@@ -9,6 +9,7 @@ import type { MechanicsCatalog } from "../lib/mechanics";
 import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
 import { analyzeOpponentMatchups, classifyDeckArchetype } from "../lib/opponentIntelligence";
 import { ElixirIcon } from "./ElixirIcon";
+import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
 
 type ScoutedPlayer = {
   tag: string;
@@ -144,51 +145,55 @@ export function MatchupPanel({
       </div>
 
       <div className="ri-revamp-two-col">
-        <div className="ri-field">
-          <span>Load opponent by player tag</span>
-          <div className="ri-revamp-input-row">
-            <input
-              aria-label="Opponent player tag"
-              placeholder="#PLAYER_TAG"
-              value={opponentTag}
-              onChange={(e) => setOpponentTag(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  e.preventDefault();
-                  void scoutOpponent(opponentTag);
-                }
-              }}
-            />
-            <button
-              type="button"
-              className="ri-button"
-              disabled={loading || !opponentTag.trim()}
-              onClick={() => void scoutOpponent(opponentTag)}
-            >
-              <Search size={14} aria-hidden="true" />
-              {loading ? "Loading…" : "Load"}
-            </button>
+        <div className="ri-om-input-card">
+          <div className="ri-field">
+            <span>Load opponent by player tag</span>
+            <div className="ri-revamp-input-row">
+              <input
+                aria-label="Opponent player tag"
+                placeholder="#PLAYER_TAG"
+                value={opponentTag}
+                onChange={(e) => setOpponentTag(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    void scoutOpponent(opponentTag);
+                  }
+                }}
+              />
+              <button
+                type="button"
+                className="ri-button"
+                disabled={loading || !opponentTag.trim()}
+                onClick={() => void scoutOpponent(opponentTag)}
+              >
+                <Search size={14} aria-hidden="true" />
+                {loading ? "Loading…" : "Load"}
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="ri-field">
-          <span>Or import official deck link</span>
-          <div className="ri-revamp-input-row">
-            <input
-              aria-label="Official Clash Royale deck link"
-              placeholder="https://link.clashroyale.com/deck/en?deck=…"
-              value={deckLinkInput}
-              onChange={(e) => setDeckLinkInput(e.target.value)}
-            />
-            <button
-              type="button"
-              className="ri-button-secondary"
-              disabled={!deckLinkInput.trim() || !catalog.length}
-              onClick={handleImportLink}
-            >
-              <Link2 size={14} aria-hidden="true" />
-              Import
-            </button>
+        <div className="ri-om-input-card">
+          <div className="ri-field">
+            <span>Or import official deck link</span>
+            <div className="ri-revamp-input-row">
+              <input
+                aria-label="Official Clash Royale deck link"
+                placeholder="https://link.clashroyale.com/deck/en?deck=…"
+                value={deckLinkInput}
+                onChange={(e) => setDeckLinkInput(e.target.value)}
+              />
+              <button
+                type="button"
+                className="ri-button-secondary"
+                disabled={!deckLinkInput.trim() || !catalog.length}
+                onClick={handleImportLink}
+              >
+                <Link2 size={14} aria-hidden="true" />
+                Import
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -196,20 +201,30 @@ export function MatchupPanel({
       {recentOpponents.length > 0 && (
         <div className="ri-revamp-quick-picks">
           <span className="ri-tiny ri-muted">Recent battle decks:</span>
-          {recentOpponents.map((opp, idx) => (
-            <button
-              key={(opp.tag || opp.name) + "-" + idx}
-              type="button"
-              className="ri-chip"
-              onClick={() => {
-                setError("");
-                setEnemy(applySpecialSlotAssignments(opp.cards));
-                setEnemyLabel(`Recent opponent · ${opp.name}`);
-              }}
-            >
-              {opp.name}
-            </button>
-          ))}
+          {recentOpponents.map((opp, idx) => {
+            const costs = opp.cards.map((c) => c.elixir).filter((e): e is number => e != null);
+            const avg = costs.length ? (costs.reduce((s, n) => s + n, 0) / costs.length).toFixed(1) : null;
+            return (
+              <button
+                key={(opp.tag || opp.name) + "-" + idx}
+                type="button"
+                className="ri-chip ri-opp-chip"
+                onClick={() => {
+                  setError("");
+                  setEnemy(applySpecialSlotAssignments(opp.cards));
+                  setEnemyLabel(`Recent opponent · ${opp.name}`);
+                }}
+              >
+                <span className="ri-opp-thumbs" aria-hidden="true">
+                  {opp.cards.slice(0, 3).map((c, i) =>
+                    c.image ? <img key={c.id + "-" + i} src={c.image} alt="" /> : null,
+                  )}
+                </span>
+                <span>{opp.name}</span>
+                {avg && <small>{avg}⚡</small>}
+              </button>
+            );
+          })}
         </div>
       )}
 
@@ -224,20 +239,32 @@ export function MatchupPanel({
             </p>
           )}
           <div className="ri-deck-grid">
-            {enemy.map((c) => (
-              <div className="ri-deck-tile" key={c.id}>
-                <div className="ri-art">
-                  {c.image && <img src={c.image} alt="" loading="lazy" />}
-                  {!c.tower && (
-                    <span className="ri-cost">
-                      <ElixirIcon cost={c.elixir} size={24} decorative />
-                    </span>
-                  )}
-                </div>
-                <strong>{c.name}</strong>
-                <small>{c.roles[0] ?? "Card"}</small>
-              </div>
-            ))}
+            {(() => {
+              const hasEvoChamp = enemy.some((c) => c.specialSlot === "Evolved Champion");
+              return enemy.map((c, index) => {
+                const slotInfo = resolveDeckSlot(c, index, hasEvoChamp);
+                const art = activeCardArt(c);
+                return (
+                  <div
+                    className={"ri-deck-tile" + deckSlotStateClasses(slotInfo)}
+                    title={slotInfo.tooltip || undefined}
+                    key={c.id}
+                  >
+                    <DeckTileHead slotInfo={slotInfo} levelLabel={"Lv " + (c.level ?? "?")} />
+                    <div className="ri-art">
+                      {art && <img src={art} alt="" loading="lazy" />}
+                      {!c.tower && (
+                        <span className="ri-cost">
+                          <ElixirIcon cost={c.elixir} size={24} decorative />
+                        </span>
+                      )}
+                    </div>
+                    <strong>{c.name}</strong>
+                    <small>{c.specialSlot ? slotInfo.subLabel : (c.roles[0] ?? slotInfo.subLabel)}</small>
+                  </div>
+                );
+              });
+            })()}
           </div>
         </>
       )}
@@ -318,7 +345,16 @@ export function MatchupPanel({
                             {row.lowSample && <small className="ri-muted"> · small sample</small>}
                           </td>
                           <td>{row.wins}W–{row.losses}L <span className="ri-muted">(n={row.battles})</span></td>
-                          <td>{row.winRate != null ? `${row.winRate.toFixed(0)}%` : "—"}</td>
+                          <td>
+                            <span
+                              className={
+                                "ri-om-rate-pill" +
+                                (row.winRate == null ? "" : row.winRate >= 55 ? " is-good" : row.winRate < 45 ? " is-warn" : "")
+                              }
+                            >
+                              {row.winRate != null ? `${row.winRate.toFixed(0)}%` : "—"}
+                            </span>
+                          </td>
                           <td>
                             {row.sampleOpponentCards && (
                               <button

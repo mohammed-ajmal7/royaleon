@@ -10,6 +10,7 @@ import {
   type PublicPlayerProfile,
 } from "../lib/playerComparison";
 import { ElixirIcon } from "./ElixirIcon";
+import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
 
 type CardFilterMode = "all" | "deck" | "a-ahead" | "b-ahead";
 
@@ -241,20 +242,34 @@ export function PlayerComparisonPanel({
                 </div>
                 {side.summary.cards.length ? (
                   <div className="ri-deck-grid">
-                    {side.summary.cards.map((c) => (
-                      <div className="ri-deck-tile" key={c.id}>
-                        <div className="ri-art">
-                          {c.image && <img src={c.image} alt="" loading="lazy" />}
-                          {!c.tower && (
-                            <span className="ri-cost">
-                              <ElixirIcon cost={c.elixir} size={24} decorative />
-                            </span>
-                          )}
-                        </div>
-                        <strong>{c.name}</strong>
-                        <small>Lv {c.level ?? "?"}</small>
-                      </div>
-                    ))}
+                    {(() => {
+                      const hasEvoChamp = side.summary.cards.some(
+                        (c) => c.specialSlot === "Evolved Champion",
+                      );
+                      return side.summary.cards.map((c, index) => {
+                        const slotInfo = resolveDeckSlot(c, index, hasEvoChamp);
+                        const art = activeCardArt(c);
+                        return (
+                          <div
+                            className={"ri-deck-tile" + deckSlotStateClasses(slotInfo)}
+                            title={slotInfo.tooltip || undefined}
+                            key={c.id}
+                          >
+                            <DeckTileHead slotInfo={slotInfo} levelLabel={"Lv " + (c.level ?? "?")} />
+                            <div className="ri-art">
+                              {art && <img src={art} alt="" loading="lazy" />}
+                              {!c.tower && (
+                                <span className="ri-cost">
+                                  <ElixirIcon cost={c.elixir} size={24} decorative />
+                                </span>
+                              )}
+                            </div>
+                            <strong>{c.name}</strong>
+                            <small>{slotInfo.subLabel}</small>
+                          </div>
+                        );
+                      });
+                    })()}
                   </div>
                 ) : (
                   <p className="ri-muted ri-tiny">Active deck cards are unavailable.</p>

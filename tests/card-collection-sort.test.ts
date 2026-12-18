@@ -92,9 +92,11 @@ test("Default order preserves the input order and Cards UI exposes all three sor
     ["Sort Fixture B","Sort Fixture A"]);
   assert.match(page,/useState<CardStatSortMetric>\("none"\)/);
   assert.match(page,/useState<CardStatSortMode>\("current"\)/);
-  assert.match(controls,/<option value="hitpoints">Highest Hitpoints<\/option>/);
-  assert.match(controls,/<option value="damage">Highest Damage<\/option>/);
-  assert.match(controls,/<option value="dps">Highest Damage\/Sec<\/option>/);
+  assert.doesNotMatch(controls,/<select/);
+  assert.match(controls,/ariaLabel="Sort cards by"/);
+  assert.match(controls,/Highest Hitpoints/);
+  assert.match(controls,/Highest Damage/);
+  assert.match(controls,/Highest Damage\/Sec/);
   assert.match(controls,/aria-label="Card stat level"/);
   assert.match(controls,/value === "current" \? "Current" : "Max"/);
   assert.match(page,/sortCardsByStat\(visible,cardsSort,cardsSortMode,mechanics\)/);

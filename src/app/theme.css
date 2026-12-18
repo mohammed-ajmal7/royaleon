@@ -800,7 +800,7 @@ html[data-theme="light"] .royal-app .reasoned-micro,
 html[data-theme="light"] .royal-app .reasoned-comparison small,
 html[data-theme="light"] .royal-app .reasoned-ai-result-head small,
 html[data-theme="light"] .royal-app .live-meta small,
-html[data-theme="light"] .royal-app .live-meta-steps span,
+html[data-theme="light"] .royal-app .live-meta-steps:not(.is-compact) span,
 html[data-theme="light"] .royal-app .live-meta-replacement p,
 html[data-theme="light"] .royal-app .live-meta-replacement-facts,
 html[data-theme="light"] .royal-app .live-meta-replacement-pair span,
@@ -906,9 +906,9 @@ html[data-theme="light"] .royal-app .reasoned-card-grid > div { background:var(-
 html[data-theme="light"] .royal-app .reasoned-ai-error { background:var(--ri-danger-soft); border-color:var(--ri-danger); color:var(--ri-danger); }
 html[data-theme="light"] .royal-app .reasoned-ai-result { background:var(--ri-paper); border-color:var(--line); }
 html[data-theme="light"] .royal-app .reasoned-ai-play { background:var(--ri-surface-2); color:var(--ri-text); }
-html[data-theme="light"] .royal-app .live-meta-steps li { background:var(--ri-surface-2); border-color:var(--line); }
-html[data-theme="light"] .royal-app .live-meta-steps [data-active="true"] { background:var(--ri-accent-soft); border-color:var(--ri-accent); }
-html[data-theme="light"] .royal-app .live-meta-steps [data-done="true"] span { color:var(--ri-success); }
+html[data-theme="light"] .royal-app .live-meta-steps:not(.is-compact) li { background:var(--ri-surface-2); border-color:var(--line); }
+html[data-theme="light"] .royal-app .live-meta-steps:not(.is-compact) [data-active="true"] { background:var(--ri-accent-soft); border-color:var(--ri-accent); }
+html[data-theme="light"] .royal-app .live-meta-steps:not(.is-compact) [data-done="true"] span { color:var(--ri-success); }
 html[data-theme="light"] .royal-app .live-meta th { background:var(--ri-surface-2); color:var(--ri-sub); }
 html[data-theme="light"] .royal-app .live-meta td { background:var(--ri-paper); color:var(--ri-text); border-color:var(--line); }
 html[data-theme="light"] .royal-app .live-meta-incomplete,
@@ -1053,8 +1053,8 @@ html[data-theme="dark"] .royal-app .detail-track { background:#0e1929; border-co
 html[data-theme="dark"] .royal-app .reasoned-status.strong { color:#78ddb4; }
 html[data-theme="dark"] .royal-app .reasoned-status.watch { color:#f0c56e; }
 html[data-theme="dark"] .royal-app .reasoned-status.weak { color:#f28c96; }
-html[data-theme="dark"] .royal-app .live-meta-steps li { background:var(--panel2); border-color:var(--line); }
-html[data-theme="dark"] .royal-app .live-meta-steps [data-active="true"] { background:#40351f; border-color:#81652e; }
+html[data-theme="dark"] .royal-app .live-meta-steps:not(.is-compact) li { background:var(--panel2); border-color:var(--line); }
+html[data-theme="dark"] .royal-app .live-meta-steps:not(.is-compact) [data-active="true"] { background:#40351f; border-color:#81652e; }
 html[data-theme="dark"] .royal-app .live-meta-incomplete,
 html[data-theme="dark"] .royal-app .live-meta-failed,
 html[data-theme="dark"] .royal-app .live-meta-partial { background:#342a29; border-color:#81652e; color:#f0d58e; }
@@ -1397,20 +1397,20 @@ html[data-theme="dark"] .ri-overview-level-pill.is-capped {
 html[data-theme="dark"] .ri-overview-slot-summary.is-evolution,
 html[data-theme="dark"] .ri-overview-slot-pill.is-evolution {
   background:#2d2247;
-  border-color:#684da8;
-  color:#d3befc;
+  border-color:#6e50b8;
+  color:#d8c4ff;
 }
 html[data-theme="dark"] .ri-overview-slot-summary.is-hero,
 html[data-theme="dark"] .ri-overview-slot-pill.is-hero {
   background:#3b2f17;
-  border-color:#8a6a2a;
-  color:#f5cf74;
+  border-color:#967228;
+  color:#f7d277;
 }
 html[data-theme="dark"] .ri-overview-slot-summary.is-wild,
 html[data-theme="dark"] .ri-overview-slot-pill.is-wild {
-  background:#17353f;
-  border-color:#2c7b8c;
-  color:#79dbe8;
+  background:linear-gradient(135deg,#17353f 0%,#1f2f4d 100%);
+  border-color:#2f889c;
+  color:#7ee2ef;
 }
 html[data-theme="dark"] .ri-overview-slot-summary.is-evolved-champion,
 html[data-theme="dark"] .ri-overview-slot-pill.is-evolved-champion {
@@ -1418,37 +1418,128 @@ html[data-theme="dark"] .ri-overview-slot-pill.is-evolved-champion {
   border-color:#7458b8;
   color:#e4d3ff;
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolution {
-  border-color:#6c51ab;
-  background:linear-gradient(180deg,#241c3c 0%,var(--ri-surface-2) 100%);
+html[data-theme="dark"] .ri-overview-slot-summary.is-open,
+html[data-theme="dark"] .ri-overview-slot-pill.is-open {
+  background:transparent;
+  border-style:dashed;
+  opacity:.85;
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolution:not(:disabled):hover {
-  border-color:#9b7be6;
-  box-shadow:0 10px 24px rgba(38,20,74,.5);
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolution,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-evolution {
+  border-color:#7456bc;
+  background:linear-gradient(180deg,#261d40 0%,var(--ri-surface-2) 100%);
+  box-shadow:0 4px 16px rgba(88,48,168,.24);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-hero {
-  border-color:#8c6c2b;
-  background:linear-gradient(180deg,#2c2416 0%,var(--ri-surface-2) 100%);
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolution:not(:disabled):hover,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-evolution:not(:disabled):hover {
+  border-color:#a284eb;
+  box-shadow:0 10px 24px rgba(56,28,112,.52);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-hero:not(:disabled):hover {
-  border-color:#d5a744;
-  box-shadow:0 10px 24px rgba(66,46,12,.5);
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-hero,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-hero {
+  border-color:#98742a;
+  background:linear-gradient(180deg,#2e2514 0%,var(--ri-surface-2) 100%);
+  box-shadow:0 4px 16px rgba(168,120,24,.22);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-wild {
-  border-color:#2c7b8c;
-  background:linear-gradient(180deg,#162f3a 0%,var(--ri-surface-2) 100%);
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-hero:not(:disabled):hover,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-hero:not(:disabled):hover {
+  border-color:#e0b043;
+  box-shadow:0 10px 24px rgba(78,54,14,.52);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-wild:not(:disabled):hover {
-  border-color:#56bdd0;
-  box-shadow:0 10px 24px rgba(10,48,58,.5);
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-wild,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-wild {
+  border-color:#2e8497;
+  background:linear-gradient(180deg,#152f3a 0%,var(--ri-surface-2) 100%);
+  box-shadow:0 4px 16px rgba(16,138,162,.22);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolved-champion {
-  border-color:#6f54b0;
-  background:linear-gradient(160deg,#241c3c 0%,#2c2416 100%);
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-wild:not(:disabled):hover,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-wild:not(:disabled):hover {
+  border-color:#5bc4d7;
+  box-shadow:0 10px 24px rgba(10,56,68,.52);
 }
-html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolved-champion:not(:disabled):hover {
-  border-color:#9b7be6;
-  box-shadow:0 10px 24px rgba(38,20,74,.5);
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolved-champion,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-evolved-champion {
+  border-color:#7456bc;
+  background:linear-gradient(160deg,#261d40 0%,#2e2514 100%);
+  box-shadow:0 4px 16px rgba(88,48,168,.24);
+}
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-evolved-champion:not(:disabled):hover,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-evolved-champion:not(:disabled):hover {
+  border-color:#a284eb;
+  box-shadow:0 10px 24px rgba(56,28,112,.52);
+}
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-open,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-open {
+  border-style:dashed;
+  box-shadow:none;
+}
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-open.is-slot-evolution,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-open.is-slot-evolution {
+  background:linear-gradient(180deg,#1c192d 0%,var(--ri-surface-2) 100%);
+}
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-open.is-slot-hero,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-open.is-slot-hero {
+  background:linear-gradient(180deg,#211d18 0%,var(--ri-surface-2) 100%);
+}
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-open.is-slot-wild,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-open.is-slot-wild {
+  background:linear-gradient(180deg,#14232d 0%,var(--ri-surface-2) 100%);
+}
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-evolution .ri-art,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolution .ri-art {
+  border-color:rgba(168,132,245,.36);
+  background:radial-gradient(circle at 50% 42%,#312357 0%,#241b3d 100%);
+}
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-hero .ri-art,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-hero .ri-art {
+  border-color:rgba(245,188,65,.36);
+  background:radial-gradient(circle at 50% 42%,#3d2f16 0%,#2b2214 100%);
+}
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-wild .ri-art,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-wild .ri-art {
+  border-color:rgba(91,196,215,.36);
+  background:radial-gradient(circle at 50% 42%,#163946 0%,#18293f 100%);
+}
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-evolved-champion .ri-art,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolved-champion .ri-art {
+  border-color:rgba(168,132,245,.36);
+  background:radial-gradient(circle at 50% 42%,#312357 0%,#2e2414 100%);
+}
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-evolution .ri-overview-deck-card-sub,
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-evolved-champion .ri-overview-deck-card-sub,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolution small,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolved-champion small {
+  color:#cdb6ff;
+}
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-hero .ri-overview-deck-card-sub,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-hero small {
+  color:#f7cf72;
+}
+html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-slot-active.is-slot-wild .ri-overview-deck-card-sub,
+html[data-theme="dark"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-wild small {
+  color:#79e0ef;
+}
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolution .ri-art {
+  border-color:rgba(124,58,237,.32);
+  background:radial-gradient(circle at 50% 42%,#efe7ff 0%,#e9e0fb 100%);
+}
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-hero .ri-art {
+  border-color:rgba(217,119,6,.32);
+  background:radial-gradient(circle at 50% 42%,#fff3ce 0%,#faecc2 100%);
+}
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-wild .ri-art {
+  border-color:rgba(8,145,178,.32);
+  background:radial-gradient(circle at 50% 42%,#dff8fd 0%,#e3ecff 100%);
+}
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolution small,
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-evolved-champion small {
+  color:#6b41c2;
+}
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-hero small {
+  color:#9c6205;
+}
+html[data-theme="light"] .ri-deck-grid > .ri-deck-tile.is-slot-active.is-slot-wild small {
+  color:#0e6f7f;
 }
 
 /* ==========================================================================
@@ -1629,6 +1720,159 @@ html[data-theme="light"] .ri-main .deck-play-warning {
   color:var(--ri-text);
   border-color:var(--ri-border);
 }
+
+/* Complete semantic Light + Dark theming for Strategy (.reasoned-*), Collection Builder
+   (.self-lab-*), and Live Meta evidence (.live-meta-*) inside .ri-main. */
+.ri-main .reasoned-hero {
+  background:linear-gradient(135deg,var(--ri-accent-soft),var(--ri-surface-2));
+  border-color:var(--ri-border);
+  box-shadow:none;
+}
+.ri-main .reasoned-eyebrow { color:var(--ri-accent); }
+.ri-main .reasoned-hero h3 { color:var(--ri-text); }
+.ri-main .reasoned-hero h3 small,
+.ri-main .reasoned-hero p { color:var(--ri-sub); }
+.ri-main .reasoned-label {
+  background:var(--ri-paper);
+  border-color:var(--ri-border);
+  color:var(--ri-sub);
+}
+.ri-main .reasoned-threat,
+.ri-main .reasoned-findings,
+.ri-main .reasoned-synergy,
+.ri-main .reasoned-swaps,
+.ri-main .reasoned-detail {
+  background:var(--ri-surface-2);
+  border-color:var(--ri-border);
+  box-shadow:none;
+  color:var(--ri-text);
+}
+.ri-main .reasoned-comparison > div,
+.ri-main .reasoned-card-grid > div {
+  background:var(--ri-paper);
+  border-color:var(--ri-border);
+  color:var(--ri-text);
+}
+.ri-main .reasoned-threat-head strong,
+.ri-main .reasoned-findings h4,
+.ri-main .reasoned-synergy h4,
+.ri-main .reasoned-swaps h4,
+.ri-main .reasoned-comparison strong,
+.ri-main .reasoned-detail summary,
+.ri-main .reasoned-card-grid > div strong {
+  color:var(--ri-text);
+}
+.ri-main .reasoned-threat p,
+.ri-main .reasoned-findings p,
+.ri-main .reasoned-findings li,
+.ri-main .reasoned-synergy li,
+.ri-main .reasoned-swaps p,
+.ri-main .reasoned-detail li,
+.ri-main .reasoned-comparison small,
+.ri-main .reasoned-micro,
+.ri-main .reasoned-battle,
+.ri-main .reasoned-card-grid > div p,
+.ri-main .reasoned-card-grid > div small {
+  color:var(--ri-sub);
+}
+.ri-main .reasoned-track {
+  background:var(--ri-surface-3);
+  border-color:var(--ri-border);
+}
+
+.ri-main .self-lab-blueprint-item,
+.ri-main .self-lab-candidate,
+.ri-main .self-lab-details,
+.ri-main .self-lab-role {
+  background:var(--ri-surface-2);
+  border-color:var(--ri-border);
+  color:var(--ri-text);
+}
+.ri-main .self-lab-card-tile,
+.ri-main .self-lab-factors span,
+.ri-main .self-lab-stats span,
+.ri-main .self-lab-alternatives {
+  background:var(--ri-paper);
+  border-color:var(--ri-border);
+  color:var(--ri-text);
+}
+.ri-main .self-lab-blueprint-item > span {
+  background:var(--ri-accent-soft);
+  color:var(--ri-accent-strong);
+}
+.ri-main .self-lab-kicker,
+.ri-main .self-lab-role-head > span,
+.ri-main .self-lab-score strong,
+.ri-main .self-lab-factors b,
+.ri-main .self-lab-picked b {
+  color:var(--ri-accent);
+}
+.ri-main .self-lab-blueprint-item strong,
+.ri-main .self-lab-candidate-head h4,
+.ri-main .self-lab-card-tile strong,
+.ri-main .self-lab-role-head h5,
+.ri-main .self-lab-picked strong,
+.ri-main .self-lab-details > summary,
+.ri-main .self-lab-alternatives > summary,
+.ri-main .self-lab-note strong {
+  color:var(--ri-text);
+}
+.ri-main .self-lab-blueprint-item small,
+.ri-main .self-lab-candidate-head p,
+.ri-main .self-lab-score strong small,
+.ri-main .self-lab-score > span,
+.ri-main .self-lab-card-tile span,
+.ri-main .self-lab-note,
+.ri-main .self-lab-role-head small {
+  color:var(--ri-sub);
+}
+.ri-main .self-lab-card-tile small { color:var(--ri-accent); }
+.ri-main .self-lab-card-tile em { color:var(--ri-success); }
+.ri-main .self-lab-error {
+  background:var(--ri-danger-soft);
+  border-color:color-mix(in srgb,var(--ri-danger) 35%,var(--ri-border));
+  color:var(--ri-danger);
+}
+.ri-main .self-lab-alternatives table { color:var(--ri-text); }
+.ri-main .self-lab-alternatives th {
+  background:var(--ri-surface-2);
+  color:var(--ri-sub);
+}
+
+.ri-main .live-meta-replacement-heading strong,
+.ri-main .live-meta-replacement-pair strong,
+.ri-main .live-meta-replacement-facts b,
+.ri-main .live-meta-replacement p b,
+.ri-main .live-meta-replacement-combat b {
+  color:var(--ri-text);
+}
+.ri-main .live-meta-replacement-heading p,
+.ri-main .live-meta-replacement-pair small,
+.ri-main .live-meta-replacement-facts span,
+.ri-main .live-meta-replacement p,
+.ri-main .live-meta-replacement-combat span {
+  color:var(--ri-sub);
+}
+.ri-main .live-meta-replacement-pair span { color:var(--ri-accent); }
+.ri-main .live-meta-replacement {
+  background:var(--ri-paper);
+  border-color:var(--ri-border);
+}
+.ri-main .live-meta-replacement-facts span,
+.ri-main .live-meta-replacement-combat,
+.ri-main .live-meta-source-card {
+  background:var(--ri-surface-2);
+  border-color:var(--ri-border);
+}
+.ri-main .live-meta-replacement-caution {
+  background:var(--ri-warning-soft);
+  border-color:color-mix(in srgb,var(--ri-warning) 35%,var(--ri-border));
+  color:var(--ri-warning);
+}
+html[data-theme="light"] .ri-main .live-meta-replacement-caution {
+  color:#765719;
+  border-color:#e6d29d;
+}
 .ri-main .live-meta-incomplete,
 .ri-main .live-meta-failed,
 .ri-main .live-meta-partial {
@@ -1674,4 +1918,45 @@ html[data-theme="light"] .ri-main .live-meta-failed summary {
   .ri-topbar { padding-right:86px; }
   .ri-theme-toggle { width:auto; padding:0 9px; }
   .ri-theme-toggle span { display:inline; }
+}
+
+/* Graphical selectors and enriched chips in Dark Mode */
+html[data-theme="dark"] .ri-gs-trigger {
+  background: var(--ri-surface-2);
+  border-color: var(--ri-border);
+  color: var(--ri-text);
+}
+html[data-theme="dark"] .ri-gs-trigger:hover:not(:disabled) {
+  background: var(--ri-surface-3);
+  border-color: var(--ri-accent);
+}
+html[data-theme="dark"] .ri-gs-dropdown {
+  background: var(--ri-paper);
+  border-color: var(--ri-border);
+  box-shadow: 0 18px 42px rgba(2, 6, 23, 0.65);
+}
+html[data-theme="dark"] .ri-gs-search {
+  background: var(--ri-surface-2);
+  border-color: var(--ri-border);
+}
+html[data-theme="dark"] .ri-gs-option:hover:not(:disabled) {
+  background: var(--ri-surface-2);
+  border-color: var(--ri-border);
+}
+html[data-theme="dark"] .ri-gs-option.is-selected {
+  background: var(--ri-accent-soft);
+  border-color: var(--ri-accent);
+}
+html[data-theme="dark"] .ri-gs-badge {
+  background: var(--ri-surface-3);
+  border-color: var(--ri-border);
+  color: var(--ri-sub);
+}
+html[data-theme="dark"] .ri-pref-chip {
+  background: var(--ri-surface-2);
+  color: var(--ri-text);
+}
+html[data-theme="dark"] .ri-recent-lvl {
+  background: var(--ri-accent-soft);
+  color: #93c5fd;
 }

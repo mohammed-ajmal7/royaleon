@@ -71,9 +71,8 @@ export function SavedDeckComparisonPanel({
   );
 
   const comparedRows = useMemo(() => {
-    if (selectedIds.length >= 2) {
-      return rows.filter((r) => selectedIds.includes(r.record.id));
-    }
+    const selected = rows.filter((r) => selectedIds.includes(r.record.id));
+    if (selected.length >= 2) return selected;
     return rows.slice(0, 2);
   }, [rows, selectedIds]);
 
@@ -84,10 +83,10 @@ export function SavedDeckComparisonPanel({
   }
 
   return (
-    <div className="ri-stack ri-dc-panel">
+    <section className="ri-panel ri-stack ri-dc-panel" aria-label="Saved decks library">
       <div className="ri-section-title">
         <div>
-          <h3><Scale size={18} aria-hidden="true" /> Personal Deck Comparison</h3>
+          <h2><Scale size={18} aria-hidden="true" /> Saved Decks · Personal Deck Comparison</h2>
           <p>Save decks and compare win rate, battle sample size, crowns, modes, and weaknesses.</p>
         </div>
       </div>
@@ -192,7 +191,10 @@ export function SavedDeckComparisonPanel({
                             type="button"
                             className="ri-text-button"
                             aria-label={`Remove ${row.record.name}`}
-                            onClick={() => persist(saved.filter((d) => d.id !== row.record.id))}
+                            onClick={() => {
+                              setSelectedIds((prev) => prev.filter((id) => id !== row.record.id));
+                              persist(saved.filter((d) => d.id !== row.record.id));
+                            }}
                           >
                             <Trash2 size={14} aria-hidden="true" />
                           </button>
@@ -220,6 +222,13 @@ export function SavedDeckComparisonPanel({
                       {row.winRate != null ? `${row.winRate.toFixed(1)}% (n=${row.decided})` : "n=0"}
                     </span>
                   </header>
+                  <div className="ri-dc-mini-deck">
+                    {row.cards.map((c) => (
+                      <span className="ri-dc-mini-card" key={c.id} title={c.name}>
+                        {c.image ? <img src={c.image} alt={c.name} loading="lazy" /> : <b>{c.name.slice(0, 3)}</b>}
+                      </span>
+                    ))}
+                  </div>
                   <div className="ri-dc-metrics">
                     <span>Crowns: {row.avgCrownsFor != null ? `${row.avgCrownsFor.toFixed(2)}` : "—"}</span>
                     <span>Elixir: {row.avgElixir != null ? row.avgElixir.toFixed(2) : "—"}</span>
@@ -246,6 +255,6 @@ export function SavedDeckComparisonPanel({
           )}
         </>
       )}
-    </div>
+    </section>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
 import { useMemo } from "react";
-import { Award, Layers3, TrendingUp, Trophy } from "lucide-react";
+import { Award, BarChart3, Crown, Gauge, History, Layers3, Sparkles, Swords, TrendingUp, Trophy } from "lucide-react";
 import type { PlayerHistory } from "../lib/localHistory";
 import type { Battle, Snapshot } from "../lib/model";
 import { analyzePlayerProgress } from "../lib/progressTracker";
+import { CardFormIcon } from "./CardFormIcon";
 
 function Sparkline({
   values,
@@ -140,9 +141,12 @@ export function PlayerProgressPanel({
             </strong>
           </div>
           <div className="ri-pt-pills">
-            <span>Avg Lv {report.collection.avgLevel?.toFixed(2) ?? "—"}</span>
-            <span>{report.collection.atCapCount} at Lv {player.cap}</span>
-            <span>{report.collection.evoCount} Evo · {report.collection.heroCount} Hero</span>
+            <span><Gauge size={12} aria-hidden="true" /> Avg Lv {report.collection.avgLevel?.toFixed(2) ?? "—"}</span>
+            <span><Crown size={12} aria-hidden="true" /> {report.collection.atCapCount} at Lv {player.cap}</span>
+            <span>
+              <CardFormIcon form="evolution" className="ri-pt-form-icon" decorative /> {report.collection.evoCount} Evo ·{" "}
+              <CardFormIcon form="hero" className="ri-pt-form-icon" decorative /> {report.collection.heroCount} Hero
+            </span>
           </div>
           <small className="ri-muted">
             {fmtDelta(report.collection.ownedDelta, " cards") ??
@@ -156,7 +160,7 @@ export function PlayerProgressPanel({
 
       <div className="ri-revamp-two-col">
         <div className="ri-pt-subpanel">
-          <h3>Card levels by rarity</h3>
+          <h3><BarChart3 size={15} aria-hidden="true" /> Card levels by rarity</h3>
           <div className="ri-pt-table-wrap">
             <table className="ri-pt-table">
               <thead>
@@ -170,7 +174,12 @@ export function PlayerProgressPanel({
               <tbody>
                 {report.collection.rarityBreakdown.map((r) => (
                   <tr key={r.rarity}>
-                    <td>{r.rarity}</td>
+                    <td>
+                      <span className="ri-pt-rarity-cell">
+                        <Sparkles size={12} className={"ri-pt-rarity-dot is-" + r.rarity.toLowerCase()} aria-hidden="true" />
+                        <span>{r.rarity}</span>
+                      </span>
+                    </td>
                     <td>{r.owned}/{r.total}</td>
                     <td>{r.avgLevel != null ? r.avgLevel.toFixed(2) : "—"}</td>
                     <td>{r.atCap}</td>
@@ -196,15 +205,18 @@ export function PlayerProgressPanel({
         </div>
 
         <div className="ri-pt-subpanel">
-          <h3>Win-rate history</h3>
+          <h3><History size={15} aria-hidden="true" /> Win-rate history</h3>
           {report.lifetime.wins != null && report.lifetime.losses != null && (
-            <p className="ri-tiny ri-muted">
-              Career ladder/account record: <strong>{report.lifetime.wins.toLocaleString("en-IN")}W</strong> –{" "}
-              <strong>{report.lifetime.losses.toLocaleString("en-IN")}L</strong>
-              {report.lifetime.lifetimeWinRate != null ? ` (${report.lifetime.lifetimeWinRate}%)` : ""}
-              {report.lifetime.threeCrownWins != null
-                ? ` · ${report.lifetime.threeCrownWins.toLocaleString("en-IN")} three-crown wins`
-                : ""}
+            <p className="ri-tiny ri-muted ri-pt-career">
+              <Swords size={12} aria-hidden="true" />
+              <span>
+                Career record: <strong>{report.lifetime.wins.toLocaleString("en-IN")}W</strong> –{" "}
+                <strong>{report.lifetime.losses.toLocaleString("en-IN")}L</strong>
+                {report.lifetime.lifetimeWinRate != null ? ` (${report.lifetime.lifetimeWinRate}%)` : ""}
+                {report.lifetime.threeCrownWins != null
+                  ? ` · ${report.lifetime.threeCrownWins.toLocaleString("en-IN")} 3-crown wins`
+                  : ""}
+              </span>
             </p>
           )}
           {report.winRateHistory.length > 0 ? (
