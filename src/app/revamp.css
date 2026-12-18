@@ -1006,3 +1006,159 @@
     word-break: normal;
   }
 }
+
+/* Player Progress Tracker */
+.ri-pt-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.ri-pt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ri-pt-card {
+  background: var(--ri-surface-2);
+  border: 1px solid var(--ri-border);
+  border-radius: 12px;
+  padding: 12px;
+  display: grid;
+  gap: 8px;
+  align-content: start;
+}
+
+.ri-pt-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ri-pt-card-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ri-sub);
+}
+
+.ri-pt-card-head strong {
+  font-size: 15px;
+  color: var(--ri-text);
+}
+
+.ri-pt-sparkline {
+  width: 100%;
+  height: 38px;
+  color: var(--ri-accent);
+}
+
+.ri-pt-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ri-pt-pills span {
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ri-paper);
+  border: 1px solid var(--ri-border);
+  color: var(--ri-text);
+}
+
+.ri-pt-subpanel {
+  background: var(--ri-surface-2);
+  border: 1px solid var(--ri-border);
+  border-radius: 12px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+}
+
+.ri-pt-subpanel h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ri-text);
+}
+
+.ri-pt-table-wrap {
+  overflow-x: auto;
+}
+
+.ri-pt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.ri-pt-table th,
+.ri-pt-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--ri-border);
+  text-align: left;
+  color: var(--ri-text);
+  white-space: nowrap;
+}
+
+.ri-pt-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ri-sub);
+}
+
+.ri-pt-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.ri-pt-bars {
+  display: grid;
+  gap: 6px;
+}
+
+.ri-pt-bar-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ri-text);
+}
+
+.ri-pt-bar-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--ri-surface-3);
+  overflow: hidden;
+}
+
+.ri-pt-bar-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ri-accent);
+}
+
+.ri-pt-bar-track i.is-winrate {
+  background: var(--ri-success);
+}
+
+@media (max-width: 860px) {
+  .ri-pt-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .ri-deck-tile strong {
+    font-size: 11px;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+}
