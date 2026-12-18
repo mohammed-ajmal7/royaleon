@@ -139,7 +139,7 @@ export function MatchupPanel({
       <div className="ri-section-title">
         <div>
           <h3><Swords size={18} aria-hidden="true" /> Matchup Lab</h3>
-          <p>Compare your selected 8-card deck against any player tag, deck link, or recent opponent.</p>
+          <p>Compare your deck against a player tag, deck link, or recent foe.</p>
         </div>
       </div>
 
@@ -277,7 +277,7 @@ export function MatchupPanel({
         </div>
       ) : (
         <p className="ri-muted ri-tiny">
-          Load an opponent deck above alongside your complete 8-card deck to inspect elixir cycle and threat notes.
+          Load an opponent deck above alongside your 8-card deck to compare cycle and threats.
         </p>
       )}
 

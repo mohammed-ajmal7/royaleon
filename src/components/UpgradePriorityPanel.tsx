@@ -156,8 +156,8 @@ export function UpgradePriorityPanel({
             <h2><Sparkles size={17} aria-hidden="true" /> Upgrade Priority</h2>
             <p>
               {scope === "deck"
-                ? "Ranks under-cap cards in your active deck by level, potential improvement, and gameplay role."
-                : "Ranks your owned under-cap collection by level, potential improvement, and gameplay role."}
+                ? "Ranks under-cap deck cards by level gap and role."
+                : "Ranks owned under-cap cards by level gap and role."}
             </p>
           </div>
           <label className="ri-field" style={{ flex: "0 1 auto" }}>
