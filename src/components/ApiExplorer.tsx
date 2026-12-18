@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronRight, ExternalLink, Globe, Layers3, ListFilter, Shield, Trophy, User } from "lucide-react";
 import { API_RESOURCES, type ResourceParam } from "../lib/apiResources";
+import { readApiJson } from "../lib/safeFetchJson";
 import { ApiResponseView } from "./ApiResponseView";
 import { GraphicalSelect } from "./GraphicalSelect";
 
@@ -57,8 +58,10 @@ export function ApiExplorer({ playerTag, clanTag }: { playerTag: string; clanTag
       for (const field of selected.needs) q.set(field, values[field]);
       if (after) q.set("after", after);
       const response = await fetch("/api/resources?" + q.toString());
-      const json = await response.json();
-      if (!response.ok) throw new Error(json.error ?? "The API request failed.");
+      const json = await readApiJson<{ data: unknown; fetchedAt: string }>(
+        response,
+        "The API request failed.",
+      );
       setResult(json);
       setCursor(after);
     } catch (e) {

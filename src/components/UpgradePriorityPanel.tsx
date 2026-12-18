@@ -571,7 +571,7 @@ export function UpgradePriorityPanel({
           {spotlight.map((item, idx) => {
             const level = item.card.level ?? 0;
             const pct = Math.min(100, Math.max(4, Math.round((level / safeCap) * 100)));
-            const tags = item.reason.split(" · ").filter(Boolean);
+            const tags = Array.from(new Set(item.reason.split(" · ").filter(Boolean)));
             const copyCount = inventory.copiesByCardId.get(item.card.id);
             return (
               <article
@@ -695,7 +695,7 @@ export function UpgradePriorityPanel({
                     const rank = isUnfiltered ? i + 4 : i + 1;
                     const level = item.card.level ?? 0;
                     const pct = Math.min(100, Math.max(4, Math.round((level / safeCap) * 100)));
-                    const tags = item.reason.split(" · ").filter(Boolean);
+                    const tags = Array.from(new Set(item.reason.split(" · ").filter(Boolean)));
                     const copyCount = inventory.copiesByCardId.get(item.card.id);
 
                     return (

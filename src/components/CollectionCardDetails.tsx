@@ -6,6 +6,7 @@ import type { Card } from "../lib/model";
 import type { CardReferenceSection, CurrentReference } from "../lib/liveCardReference";
 import { getMechanicsRecord, MECHANICS_SOURCE, type MechanicsCatalog } from "../lib/mechanics";
 import { statIconPath, statValueWithUnit } from "../lib/statAssets";
+import { readApiJson } from "../lib/safeFetchJson";
 import { ElixirIcon } from "./ElixirIcon";
 import { CardFormIcon } from "./CardFormIcon";
 import { CardAbilityIcon } from "./CardAbilityIcon";
@@ -356,8 +357,7 @@ export function CollectionCardDetails({ card, initialForm = "base", cap, mechani
     const query = new URLSearchParams({ id: String(card.id), name: card.name, view: "details" });
     fetch("/api/card-reference?" + query, { signal: controller.signal })
       .then(async response => {
-        if (!response.ok) throw new Error("Reference unavailable");
-        const data: CurrentReference = await response.json();
+        const data = await readApiJson<CurrentReference>(response, "Reference unavailable");
         if (!data.profile?.forms.base || data.card.id !== card.id) throw new Error("Incomplete reference");
         return data;
       })

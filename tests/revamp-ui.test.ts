@@ -5,9 +5,11 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Battle, Card } from "../src/lib/model";
 import { rankUpgradePriorities, UpgradePriorityPanel } from "../src/components/UpgradePriorityPanel";
-import { summarizeEncounteredCards } from "../src/components/MetaPanel";
+import { summarizeEncounteredCards, MetaPanel } from "../src/components/MetaPanel";
+import { ClanPanel } from "../src/components/ClanPanel";
 import { buildMatchupAlerts, MatchupPanel } from "../src/components/MatchupPanel";
 import { LiveMetaPanel } from "../src/components/LiveMetaPanel";
+import { readApiJson, safeParseJson } from "../src/lib/safeFetchJson";
 
 function makeCard(overrides: Partial<Card> = {}): Card {
   return {
@@ -208,4 +210,45 @@ test("LiveMetaPanel renders single-line circle stepper and activates progress ba
   );
   assert.match(completedHtml, /live-meta-track-fill is-done/);
   assert.doesNotMatch(completedHtml, /<details\b[^>]*\bopen\b/i);
+});
+
+test("ClanPanel and MetaPanel render polished states cleanly", () => {
+  const noClanHtml = renderToStaticMarkup(
+    React.createElement(ClanPanel, { clanTag: "", onInspectPlayer: () => {} }),
+  );
+  assert.match(noClanHtml, /No clan joined/);
+
+  const metaHtml = renderToStaticMarkup(
+    React.createElement(MetaPanel, {
+      battles: [
+        {
+          id: "b1",
+          time: "2026-12-18T12:00:00Z",
+          mode: "Ladder",
+          outcome: "win",
+          team: [{ tag: "#YOU", name: "You", crowns: 2, cards: [makeCard()] }],
+          opponent: [{ tag: "#OPP", name: "Opp", crowns: 1, cards: [makeCard({ name: "Hog Rider" })] }],
+        },
+      ],
+      onInspectPlayer: () => {},
+    }),
+  );
+  assert.match(metaHtml, /Global Leaderboards/);
+  assert.match(metaHtml, /Opponent Meta/);
+  assert.match(metaHtml, /Hog Rider/);
+  assert.match(metaHtml, /100%/);
+});
+
+test("safeParseJson and readApiJson handle non-JSON upstream errors cleanly", async () => {
+  const htmlErr = new Response("<html>502 Bad Gateway</html>", { status: 502 });
+  assert.equal(await safeParseJson(htmlErr), null);
+
+  const jsonErr = new Response(JSON.stringify({ error: "Player not found." }), { status: 404 });
+  await assert.rejects(() => readApiJson(jsonErr, "Load failed"), /Player not found\./);
+
+  const plainErr = new Response("Bad Gateway", { status: 502 });
+  await assert.rejects(() => readApiJson(plainErr, "Load failed"), /Load failed \(HTTP 502\)/);
+
+  const okRes = new Response(JSON.stringify({ ok: true }), { status: 200 });
+  assert.deepEqual(await readApiJson(okRes, "Load failed"), { ok: true });
 });
