@@ -103,7 +103,7 @@ export function ClanPanel({
   if (!clanTag) {
     return (
       <section className="ri-panel ri-empty">
-        <p>This player is not currently in a clan.</p>
+        <p>Not in a clan.</p>
       </section>
     );
   }
@@ -111,7 +111,7 @@ export function ClanPanel({
   if (loading) {
     return (
       <section className="ri-panel ri-empty" aria-busy="true">
-        <p>Loading clan profile and River Race standings…</p>
+        <p>Loading clan &amp; River Race…</p>
       </section>
     );
   }
@@ -123,7 +123,7 @@ export function ClanPanel({
   if (!data) {
     return (
       <section className="ri-panel ri-empty">
-        <p>Clan details are unavailable right now.</p>
+        <p>Clan details unavailable.</p>
       </section>
     );
   }
