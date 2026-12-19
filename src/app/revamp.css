@@ -2022,6 +2022,118 @@
   color: var(--ri-sub);
 }
 
+.ri-up-progress-wrap {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+}
+
+.ri-up-progress-meta {
+  font-size: 11px;
+  font-weight: 640;
+  color: var(--ri-sub);
+  font-variant-numeric: tabular-nums;
+}
+
+.ri-up-cube-track {
+  display: grid;
+  width: 100%;
+  align-items: center;
+}
+
+.ri-up-cube-track.is-level {
+  gap: 3px;
+}
+
+.ri-up-cube-track.is-evo {
+  gap: 5px;
+}
+
+.ri-up-cube-track.is-hero {
+  grid-template-columns: repeat(40, minmax(0, 1fr));
+  gap: 1.5px;
+}
+
+.ri-up-cube {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  background: var(--ri-surface-3);
+  border: 1px solid color-mix(in srgb, var(--ri-border) 80%, transparent);
+}
+
+.ri-up-cube-track.is-level .ri-up-cube {
+  height: 8px;
+  border-radius: 3px;
+}
+
+.ri-up-cube-track.is-evo .ri-up-cube {
+  height: 12px;
+  border-radius: 4px;
+}
+
+.ri-up-cube-track.is-hero .ri-up-cube {
+  height: 4px;
+  border-radius: 1px;
+  border: 0;
+}
+
+.ri-up-cube-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--ri-accent);
+}
+
+.ri-up-cube.is-filled {
+  background: var(--ri-accent);
+  border-color: transparent;
+}
+
+.ri-up-cube-track.is-evo .ri-up-cube.is-filled {
+  background: #a855f7;
+}
+
+.ri-up-cube-track.is-hero .ri-up-cube.is-filled {
+  background: #f59e0b;
+}
+
+.ri-up-cube-track.is-reached .ri-up-cube.is-filled,
+.ri-up-cube-track.is-reached .ri-up-cube-fill {
+  background: var(--ri-success);
+}
+
+.ri-up-cube-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ri-up-svg-empty {
+  fill: var(--ri-surface-3);
+}
+
+.ri-up-cube-svg.is-level .ri-up-svg-fill {
+  fill: var(--ri-accent);
+}
+
+.ri-up-cube-svg.is-hero .ri-up-svg-fill {
+  fill: #f59e0b;
+}
+
+.ri-up-cube-svg.is-reached .ri-up-svg-fill {
+  fill: var(--ri-success);
+}
+
+.ri-up-retry-btn {
+  cursor: pointer;
+}
+
+.ri-up-retry-btn:hover {
+  border-color: var(--ri-accent);
+  color: var(--ri-text);
+}
+
 .ri-up-progress-track {
   width: 100%;
   height: 6px;
@@ -2119,7 +2231,7 @@
 
 .ri-up-row {
   display: grid;
-  grid-template-columns: 40px 42px minmax(0, 1fr) 136px auto;
+  grid-template-columns: 44px 42px minmax(0, 1fr) 168px auto;
   align-items: center;
   gap: 10px 12px;
   padding: 10px 12px;
@@ -2127,6 +2239,10 @@
   border: 1px solid var(--ri-border);
   background: var(--ri-surface-2);
   transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ri-up-row.is-top {
+  border-color: color-mix(in srgb, var(--ri-accent) 42%, var(--ri-border));
 }
 
 .ri-up-row:hover {
@@ -2139,6 +2255,10 @@
   font-weight: 760;
   color: var(--ri-sub);
   font-variant-numeric: tabular-nums;
+}
+
+.ri-up-row-rank.is-first {
+  color: var(--ri-accent);
 }
 
 .ri-up-row-info {
@@ -4061,6 +4181,42 @@ html[data-theme="dark"] .ri-rank-badge.is-top-3 {
 .ri-delta-pill.is-even {
   background: var(--ri-surface-3);
   color: var(--ri-sub);
+}
+
+/* Upgrade Priority Status Pills & Form Scope */
+.ri-up-scope-tabs {
+  flex-wrap: wrap;
+}
+
+.ri-up-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ri-up-status-pill.is-reached,
+.ri-up-status-pill.is-got {
+  background: var(--ri-success-soft);
+  color: var(--ri-success);
+}
+
+.ri-up-status-pill.is-unlock {
+  background: var(--ri-accent-soft);
+  color: var(--ri-accent);
+}
+
+.ri-up-status-pill.is-unowned {
+  background: var(--ri-surface-3);
+  color: var(--ri-sub);
+}
+
+.ri-up-progress-track.is-reached > span {
+  background: var(--ri-success);
 }
 
 @media (max-width: 600px) {
