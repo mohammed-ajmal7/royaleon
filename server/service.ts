@@ -30,14 +30,34 @@ export class APIError extends Error {
 }
 const cache = new Map<string, { at: number; value: unknown }>(),
   limits = new Map<string, { at: number; count: number }>();
+let formUsageCache: {
+  at: number;
+  value: {
+    sampleSize: number;
+    fetchedAt: string;
+    evolution: Record<number, number>;
+    hero: Record<number, number>;
+    cards: Record<number, number>;
+    matchSampleSize: number;
+    cardMatches: Record<number, number>;
+    cardWins: Record<number, number>;
+    evoMatches: Record<number, number>;
+    evoWins: Record<number, number>;
+    heroMatches: Record<number, number>;
+    heroWins: Record<number, number>;
+    warnings: string[];
+  };
+} | null = null;
 export function clearCache() {
   cache.clear();
   limits.clear();
+  formUsageCache = null;
 }
 export async function upstream(
   path: string,
   env: Env,
   fetcher: typeof fetch = fetch,
+  bypassCache = false,
 ) {
   if (!env.CLASH_API_TOKEN)
     throw new APIError(
@@ -53,7 +73,7 @@ export async function upstream(
   )
     throw new APIError(500, "Unsupported API base URL.");
   const url = base + path,
-    c = cache.get(url);
+    c = bypassCache ? undefined : cache.get(url);
   if (c && Date.now() - c.at < (path === "/cards" ? 21600000 : 60000)) return c;
   for (let i = 0; i < 3; i++) {
     let r: Response;
@@ -266,6 +286,257 @@ export async function publicRankings(
   return { ranked, trophyRoad, events, warnings };
 }
 
+const NON_LADDER_BATTLE_RE =
+  /friendly|draft|mirror|touchdown|boat|casual|training|practice|pve|heist|sudden|ramp|elixir|rage|mega/i;
+
+function isCompetitiveBattle(b: { type?: unknown; gameMode?: unknown }) {
+  const bType = typeof b.type === "string" ? b.type : "";
+  const gName =
+    b.gameMode && typeof b.gameMode === "object" && typeof (b.gameMode as { name?: unknown }).name === "string"
+      ? (b.gameMode as { name: string }).name
+      : "";
+  if (bType && NON_LADDER_BATTLE_RE.test(bType)) return false;
+  if (gName && NON_LADDER_BATTLE_RE.test(gName)) return false;
+  return true;
+}
+
+/**
+ * Counts active Evolution, Hero, and card usage across the top global Ranked players
+ * plus decisive competitive 1v1 match appearances and wins from their latest battle logs.
+ */
+export async function publicFormUsage(
+  env: Env,
+  fetcher: typeof fetch = fetch,
+  options: { fresh?: boolean } = {},
+) {
+  const fresh = options.fresh === true;
+  if (!fresh && formUsageCache && Date.now() - formUsageCache.at < 60000) {
+    return formUsageCache.value;
+  }
+
+  let lbItems: Array<{ tag: string }> = [];
+  try {
+    const lbRes = await upstream(
+      "/locations/global/pathoflegend/players?limit=50",
+      env,
+      fetcher,
+      fresh,
+    );
+    const lbParsed = z
+      .object({ items: z.array(z.object({ tag: z.string() }).passthrough()) })
+      .safeParse(lbRes.value);
+    if (lbParsed.success && lbParsed.data.items.length > 0) {
+      lbItems = lbParsed.data.items;
+    }
+  } catch {
+    // Fall back to global Trophy Road rankings if Path of Legend leaderboard is temporarily unavailable.
+  }
+  if (lbItems.length === 0) {
+    const trRes = await upstream(
+      "/locations/global/rankings/players?limit=50",
+      env,
+      fetcher,
+      fresh,
+    );
+    const trParsed = z
+      .object({ items: z.array(z.object({ tag: z.string() }).passthrough()) })
+      .safeParse(trRes.value);
+    if (!trParsed.success) {
+      throw new APIError(502, "Ranked leaderboard format is unsupported.");
+    }
+    lbItems = trParsed.data.items;
+  }
+
+  const uniqueTags = Array.from(
+    new Set(
+      lbItems
+        .map((item) => {
+          try {
+            return tag(item.tag);
+          } catch {
+            return "";
+          }
+        })
+        .filter(Boolean),
+    ),
+  ).slice(0, 40);
+
+  const evolution: Record<number, number> = {};
+  const hero: Record<number, number> = {};
+  const cards: Record<number, number> = {};
+  const cardMatches: Record<number, number> = {};
+  const cardWins: Record<number, number> = {};
+  const evoMatches: Record<number, number> = {};
+  const evoWins: Record<number, number> = {};
+  const heroMatches: Record<number, number> = {};
+  const heroWins: Record<number, number> = {};
+  let sampleSize = 0;
+  let matchSampleSize = 0;
+
+  for (let i = 0; i < uniqueTags.length; i += 10) {
+    const batch = uniqueTags.slice(i, i + 10);
+    const profiles = await Promise.allSettled(
+      batch.map((t) => upstream("/players/" + encodeURIComponent(t), env, fetcher, fresh)),
+    );
+    for (const res of profiles) {
+      if (res.status !== "fulfilled") continue;
+      const prof = res.value.value as { currentDeck?: unknown };
+      if (!prof || !Array.isArray(prof.currentDeck)) continue;
+      sampleSize += 1;
+      const seenEvo = new Set<number>();
+      const seenHero = new Set<number>();
+      const seenCards = new Set<number>();
+      for (const raw of prof.currentDeck) {
+        if (!raw || typeof raw !== "object") continue;
+        const c = raw as { id?: unknown; evolutionLevel?: unknown };
+        if (typeof c.id !== "number" || !Number.isInteger(c.id)) continue;
+        if (!seenCards.has(c.id)) {
+          seenCards.add(c.id);
+          cards[c.id] = (cards[c.id] ?? 0) + 1;
+        }
+        const evoLevel =
+          typeof c.evolutionLevel === "number" && Number.isInteger(c.evolutionLevel)
+            ? c.evolutionLevel
+            : 0;
+        if ((evoLevel & 1) !== 0 && !seenEvo.has(c.id)) {
+          seenEvo.add(c.id);
+          evolution[c.id] = (evolution[c.id] ?? 0) + 1;
+        }
+        if ((evoLevel & 2) !== 0 && !seenHero.has(c.id)) {
+          seenHero.add(c.id);
+          hero[c.id] = (hero[c.id] ?? 0) + 1;
+        }
+      }
+    }
+  }
+
+  const candidateBattles: Array<{
+    key: string | null;
+    type: string;
+    t0: { crowns: number; cards: unknown[] };
+    o0: { crowns: number; cards: unknown[] };
+  }> = [];
+  const seenMatches = new Set<string>();
+  for (let i = 0; i < uniqueTags.length; i += 10) {
+    const batch = uniqueTags.slice(i, i + 10);
+    const logs = await Promise.allSettled(
+      batch.map((t) => upstream("/players/" + encodeURIComponent(t) + "/battlelog", env, fetcher, fresh)),
+    );
+    for (const res of logs) {
+      if (res.status !== "fulfilled" || !Array.isArray(res.value.value)) continue;
+      for (const rawBattle of res.value.value) {
+        if (!rawBattle || typeof rawBattle !== "object") continue;
+        const b = rawBattle as {
+          type?: unknown;
+          gameMode?: unknown;
+          battleTime?: unknown;
+          team?: unknown;
+          opponent?: unknown;
+        };
+        if (!isCompetitiveBattle(b)) continue;
+        if (!Array.isArray(b.team) || !Array.isArray(b.opponent)) continue;
+        if (b.team.length !== 1 || b.opponent.length !== 1) continue;
+        const t0 = b.team[0] as { tag?: unknown; crowns?: unknown; cards?: unknown };
+        const o0 = b.opponent[0] as { tag?: unknown; crowns?: unknown; cards?: unknown };
+        if (
+          typeof t0?.crowns !== "number" ||
+          typeof o0?.crowns !== "number" ||
+          t0.crowns === o0.crowns ||
+          !Array.isArray(t0.cards) ||
+          !Array.isArray(o0.cards) ||
+          t0.cards.length === 0 ||
+          o0.cards.length === 0 ||
+          t0.cards.length > 8 ||
+          o0.cards.length > 8
+        ) {
+          continue;
+        }
+        const bTime = typeof b.battleTime === "string" ? b.battleTime : "";
+        const pairKey = [
+          typeof t0.tag === "string" ? t0.tag : "",
+          typeof o0.tag === "string" ? o0.tag : "",
+        ]
+          .sort()
+          .join("|");
+        const matchKey = bTime && pairKey !== "|" ? `${bTime}|${pairKey}` : null;
+        if (matchKey) {
+          if (seenMatches.has(matchKey)) continue;
+          seenMatches.add(matchKey);
+        }
+        candidateBattles.push({
+          key: matchKey,
+          type: typeof b.type === "string" ? b.type : "",
+          t0: { crowns: t0.crowns, cards: t0.cards },
+          o0: { crowns: o0.crowns, cards: o0.cards },
+        });
+      }
+    }
+  }
+
+  const hasRankedBattles = candidateBattles.some((b) => b.type === "pathOfLegend");
+  const countedBattles = hasRankedBattles
+    ? candidateBattles.filter((b) => b.type === "pathOfLegend")
+    : candidateBattles;
+
+  for (const battle of countedBattles) {
+    matchSampleSize += 1;
+    for (const [side, won] of [
+      [battle.t0, battle.t0.crowns > battle.o0.crowns],
+      [battle.o0, battle.o0.crowns > battle.t0.crowns],
+    ] as const) {
+      const seenSide = new Set<number>();
+      for (const rawCard of side.cards) {
+        if (!rawCard || typeof rawCard !== "object") continue;
+        const c = rawCard as { id?: unknown; evolutionLevel?: unknown };
+        const cid = c.id;
+        if (typeof cid !== "number" || !Number.isInteger(cid) || seenSide.has(cid)) continue;
+        seenSide.add(cid);
+        cardMatches[cid] = (cardMatches[cid] ?? 0) + 1;
+        if (won) {
+          cardWins[cid] = (cardWins[cid] ?? 0) + 1;
+        }
+        const evoLevel =
+          typeof c.evolutionLevel === "number" && Number.isInteger(c.evolutionLevel)
+            ? c.evolutionLevel
+            : 0;
+        if ((evoLevel & 1) !== 0) {
+          evoMatches[cid] = (evoMatches[cid] ?? 0) + 1;
+          if (won) evoWins[cid] = (evoWins[cid] ?? 0) + 1;
+        }
+        if ((evoLevel & 2) !== 0) {
+          heroMatches[cid] = (heroMatches[cid] ?? 0) + 1;
+          if (won) heroWins[cid] = (heroWins[cid] ?? 0) + 1;
+        }
+      }
+    }
+  }
+
+  const warnings: string[] = [];
+  if (sampleSize < uniqueTags.length) {
+    warnings.push(`Sampled ${sampleSize} of ${uniqueTags.length} top Ranked players.`);
+  }
+
+  const payload = {
+    sampleSize,
+    fetchedAt: new Date().toISOString(),
+    evolution,
+    hero,
+    cards,
+    matchSampleSize,
+    cardMatches,
+    cardWins,
+    evoMatches,
+    evoWins,
+    heroMatches,
+    heroWins,
+    warnings,
+  };
+  if (sampleSize > 0) {
+    formUsageCache = { at: Date.now(), value: payload };
+  }
+  return payload;
+}
+
 export async function history(db: DB | undefined, owner: string, t: string) {
   if (!db) return { snapshots: [], battles: [], choices: [] };
   const values = await Promise.all(
@@ -411,6 +682,11 @@ export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch)
     if (u.pathname === "/api/rankings" && req.method === "GET") {
       await throttle(publicBucket, env);
       return json(await publicRankings(env, fetcher));
+    }
+    if (u.pathname === "/api/form-usage" && req.method === "GET") {
+      await throttle(publicBucket, env);
+      const fresh = u.searchParams.get("fresh") === "1";
+      return json(await publicFormUsage(env, fetcher, { fresh }));
     }
     if (u.pathname === "/api/resources" && req.method === "GET") {
       // Metadata is public. Data is relayed server-side with the API token

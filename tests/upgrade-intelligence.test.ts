@@ -3,7 +3,13 @@ import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Battle, Card } from "../src/lib/model";
-import { rankUpgradePriorities, UpgradePriorityPanel } from "../src/components/UpgradePriorityPanel";
+import {
+  extractPlayerInventory,
+  rankUpgradePriorities,
+  requiredCardsForNextLevel,
+  UpgradePriorityPanel,
+} from "../src/components/UpgradePriorityPanel";
+import { clearCache, publicFormUsage } from "../server/service";
 
 function makeCard(id: number, name: string, level: number, roles: string[]): Card {
   return {
@@ -85,4 +91,481 @@ test("UpgradePriorityPanel surfaces battle intelligence selector and telemetry c
   assert.match(html, /145 card copies/);
   assert.match(html, /145 copies/);
   assert.match(html, /ri-up-card-img/);
+});
+
+test("UpgradePriority supports All, Collection (non-deck), and Deck scopes plus auto-filled inventory", () => {
+  const deckCard = makeCard(1, "Knight", 12, ["Mini tank"]);
+  const benchCard = { ...makeCard(2, "Hog Rider", 12, ["Win condition"]), rarity: "Rare", evo: true };
+  const deck = [deckCard];
+  const allCards = [deckCard, benchCard];
+
+  assert.deepEqual(
+    rankUpgradePriorities(allCards, deck, 16, { scope: "collection" }).map((c) => c.card.name),
+    ["Hog Rider", "Knight"],
+  );
+  assert.deepEqual(
+    rankUpgradePriorities(allCards, deck, 16, { scope: "bench" }).map((c) => c.card.name),
+    ["Hog Rider"],
+  );
+  assert.deepEqual(
+    rankUpgradePriorities(allCards, deck, 16, { scope: "deck" }).map((c) => c.card.name),
+    ["Knight"],
+  );
+
+  const inventory = extractPlayerInventory(
+    {
+      starPoints: 9500,
+      totalDonations: 4200,
+      challengeCardsWon: 310,
+      gold: 50000,
+      wildCards: 120,
+      evoShards: 4,
+      cards: [
+        { id: 1, count: 400 },
+        { id: 2, count: 55 },
+      ],
+    },
+    allCards,
+  );
+  assert.equal(inventory.starPoints, 9500);
+  assert.equal(inventory.totalCardCopies, 455);
+  assert.equal(inventory.unlockedEvos, 1);
+  assert.deepEqual(inventory.copiesByRarity, [
+    { rarity: "Common", count: 400 },
+    { rarity: "Rare", count: 55 },
+  ]);
+  assert.deepEqual(inventory.apiBudget, { gold: 50000, wildCards: 120, shards: 4 });
+});
+
+test("UpgradePriority All keeps CR top grade order across owned, capped, and unowned cards, and Evo & Hero labels got unlocks", () => {
+  const maxedHog: Card = {
+    ...makeCard(10, "Hog Rider", 16, ["Win condition", "Pressure"]),
+    hasEvolution: true,
+    evo: true,
+  };
+  const unownedSpell: Card = {
+    ...makeCard(11, "Fireball", 1, ["Spell", "Heavy spell", "Swarm control"]),
+    owned: false,
+    level: null,
+  };
+  const lowBench: Card = makeCard(12, "Goblins", 9, ["Cycle"]);
+
+  const allRanked = rankUpgradePriorities([maxedHog, lowBench], [maxedHog], 16, {
+    scope: "all",
+    catalog: [maxedHog, unownedSpell, lowBench],
+  });
+
+  assert.deepEqual(
+    allRanked.map((c) => c.card.name),
+    ["Hog Rider", "Fireball", "Goblins"],
+  );
+  assert.equal(allRanked[0].status, "reached");
+  assert.equal(allRanked[1].status, "unowned");
+  assert.equal(allRanked[2].status, "upgrade");
+
+  const evoLockedKnight: Card = {
+    ...makeCard(13, "Knight", 12, ["Mini tank", "Ground defense"]),
+    hasEvolution: true,
+    evo: false,
+  };
+  const formsRanked = rankUpgradePriorities([maxedHog, evoLockedKnight], [], 16, {
+    scope: "forms",
+    catalog: [maxedHog, evoLockedKnight, lowBench],
+  });
+
+  assert.deepEqual(
+    formsRanked.map((c) => c.card.name),
+    ["Hog Rider", "Knight"],
+  );
+  assert.equal(formsRanked[0].status, "form-unlocked");
+  assert.equal(formsRanked[0].formUnlockLabel, "You have got Evo");
+  assert.equal(formsRanked[1].status, "form-locked");
+  assert.equal(formsRanked[1].formUnlockLabel, "6 Evo Shards");
+});
+
+test("Evolution and Hero sections rank by top-player usage in strictly decreasing order across All, Owned, and Locked", async () => {
+  const evoHog: Card = { ...makeCard(10, "Hog Rider", 13, ["Win condition"]), hasEvolution: true, evo: true };
+  const evoSkel: Card = { ...makeCard(14, "Skeletons", 11, ["Cycle"]), hasEvolution: true, evo: false };
+  const heroArcherQueen: Card = { ...makeCard(15, "Archer Queen", 13, ["Air defense"]), hasHero: true, hero: true };
+  const heroKnight: Card = { ...makeCard(16, "Golden Knight", 12, ["Mini tank"]), hasHero: true, hero: false };
+  const catalog = [evoHog, evoSkel, heroArcherQueen, heroKnight];
+
+  const formUsage = {
+    sampleSize: 25,
+    evolution: { 14: 18, 10: 5 },
+    hero: { 16: 12, 15: 4 },
+  };
+
+  // Skeletons Evo is used by more top players (18/25) than Hog Rider (5/25), with monotonic score
+  const evoAll = rankUpgradePriorities(catalog, [], 16, {
+    scope: "forms",
+    formFilter: "evo",
+    formOwnership: "all",
+    formUsage,
+    catalog,
+  });
+  assert.deepEqual(
+    evoAll.map((c) => c.card.name),
+    ["Skeletons", "Hog Rider"],
+  );
+  assert.ok(evoAll[0].score > evoAll[1].score);
+  assert.equal(evoAll[0].formUnlockLabel, "6 Evo Shards");
+  assert.equal(evoAll[1].formUnlockLabel, "You have got Evo");
+  assert.deepEqual(
+    rankUpgradePriorities(catalog, [], 16, {
+      scope: "forms",
+      formFilter: "evo",
+      formOwnership: "owned",
+      formUsage,
+      catalog,
+    }).map((c) => c.card.name),
+    ["Hog Rider"],
+  );
+  assert.deepEqual(
+    rankUpgradePriorities(catalog, [], 16, {
+      scope: "forms",
+      formFilter: "evo",
+      formOwnership: "locked",
+      formUsage,
+      catalog,
+    }).map((c) => c.card.name),
+    ["Skeletons"],
+  );
+
+  // Golden Knight Hero is used by more top players (12/25) than Archer Queen (4/25)
+  const heroAll = rankUpgradePriorities(catalog, [], 16, {
+    scope: "forms",
+    formFilter: "hero",
+    formOwnership: "all",
+    formUsage,
+    catalog,
+  });
+  assert.deepEqual(
+    heroAll.map((c) => c.card.name),
+    ["Golden Knight", "Archer Queen"],
+  );
+  assert.ok(heroAll[0].score > heroAll[1].score);
+  assert.equal(heroAll[0].formUnlockLabel, "200 Hero Coins");
+  assert.equal(heroAll[1].formUnlockLabel, "You have got Hero");
+
+  const panelHtml = renderToStaticMarkup(
+    React.createElement(UpgradePriorityPanel, {
+      playerTag: "#YOU",
+      cards: catalog,
+      catalog,
+      deck: [],
+      cap: 16,
+      onSelectCard: () => {},
+    }),
+  );
+  assert.match(panelHtml, />.*Level<\/button>/);
+  assert.match(panelHtml, />.*Evolution<\/button>/);
+  assert.match(panelHtml, />.*Hero<\/button>/);
+
+  clearCache();
+  const mockFetch: typeof fetch = async (input) => {
+    const url = String(input);
+    if (url.includes("/pathoflegend/players")) {
+      return Response.json({ items: [{ tag: "#VUYRP9GQL" }, { tag: "#PYLQGR02" }] });
+    }
+    if (url.endsWith("/battlelog")) {
+      if (url.includes("%23VUYRP9GQL")) {
+        return Response.json([
+          {
+            battleTime: "20261219T120000.000Z",
+            team: [
+              {
+                tag: "#VUYRP9GQL",
+                crowns: 2,
+                cards: [
+                  { id: 14, evolutionLevel: 1 },
+                  { id: 16, evolutionLevel: 2 },
+                ],
+              },
+            ],
+            opponent: [
+              {
+                tag: "#PYLQGR02",
+                crowns: 1,
+                cards: [{ id: 14 }, { id: 20, evolutionLevel: 1 }],
+              },
+            ],
+          },
+          {
+            battleTime: "20261219T120500.000Z",
+            team: [
+              {
+                tag: "#VUYRP9GQL",
+                crowns: 3,
+                // Standard-slot wins (no evolutionLevel) count for cardWins, not evoWins/heroWins
+                cards: [{ id: 10 }, { id: 15 }],
+              },
+            ],
+              opponent: [
+                {
+                  tag: "#PYLQGR02",
+                  crowns: 0,
+                  cards: [{ id: 14 }],
+                },
+              ],
+            },
+            {
+              type: "friendly",
+              battleTime: "20261219T121000.000Z",
+              team: [
+                {
+                  tag: "#VUYRP9GQL",
+                  crowns: 3,
+                  cards: [{ id: 999, evolutionLevel: 1 }],
+                },
+              ],
+              opponent: [
+                {
+                  tag: "#PYLQGR02",
+                  crowns: 0,
+                  cards: [{ id: 998 }],
+                },
+              ],
+            },
+        ]);
+      }
+      return Response.json([
+        {
+          battleTime: "20261219T120000.000Z",
+          team: [
+            {
+              tag: "#PYLQGR02",
+              crowns: 1,
+              cards: [{ id: 14 }, { id: 20, evolutionLevel: 1 }],
+            },
+          ],
+          opponent: [
+            {
+              tag: "#VUYRP9GQL",
+              crowns: 2,
+              cards: [
+                { id: 14, evolutionLevel: 1 },
+                { id: 16, evolutionLevel: 2 },
+              ],
+            },
+          ],
+        },
+      ]);
+    }
+    if (url.includes("%23VUYRP9GQL")) {
+      return Response.json({
+        tag: "#VUYRP9GQL",
+        currentDeck: [
+          { id: 14, evolutionLevel: 1 },
+          { id: 16, evolutionLevel: 2 },
+        ],
+      });
+    }
+    return Response.json({
+      tag: "#PYLQGR02",
+      currentDeck: [{ id: 14, evolutionLevel: 1 }],
+    });
+  };
+  const liveUsage = await publicFormUsage({ CLASH_API_TOKEN: "test-token" }, mockFetch, { fresh: true });
+  assert.equal(liveUsage.sampleSize, 2);
+  assert.equal(liveUsage.evolution[14], 2);
+  assert.equal(liveUsage.hero[16], 1);
+  assert.equal(liveUsage.cards[14], 2);
+  assert.equal(liveUsage.matchSampleSize, 2);
+  assert.equal(liveUsage.cardWins[999] ?? 0, 0);
+  assert.equal(liveUsage.evoWins[999] ?? 0, 0);
+  assert.equal(liveUsage.cardMatches[14], 3);
+  assert.equal(liveUsage.cardWins[14], 1);
+  assert.equal(liveUsage.cardWins[10], 1);
+  assert.equal(liveUsage.cardWins[15], 1);
+  assert.equal(liveUsage.cardWins[16], 1);
+  assert.equal(liveUsage.cardWins[20] ?? 0, 0);
+  // Standard-slot matches do not inflate Evo or Hero win counts
+  assert.equal(liveUsage.evoMatches[14], 1);
+  assert.equal(liveUsage.evoWins[14], 1);
+  assert.equal(liveUsage.evoWins[10] ?? 0, 0);
+  assert.equal(liveUsage.evoWins[20] ?? 0, 0);
+  assert.equal(liveUsage.heroMatches[16], 1);
+  assert.equal(liveUsage.heroWins[16], 1);
+  assert.equal(liveUsage.heroWins[15] ?? 0, 0);
+
+  // Evolution and Hero rank strictly by most global Evo/Hero match wins
+  const formWinUsage = {
+    sampleSize: 25,
+    evolution: { 14: 10, 10: 18 },
+    hero: { 16: 8, 15: 14 },
+    matchSampleSize: 250,
+    evoMatches: { 14: 140, 10: 110 },
+    evoWins: { 14: 90, 10: 60 },
+    heroMatches: { 16: 120, 15: 90 },
+    heroWins: { 16: 75, 15: 48 },
+  };
+  const evoByWins = rankUpgradePriorities(catalog, [], 16, {
+    scope: "forms",
+    formFilter: "evo",
+    formOwnership: "all",
+    formUsage: formWinUsage,
+    catalog,
+  });
+  assert.deepEqual(
+    evoByWins.map((c) => c.card.name),
+    ["Skeletons", "Hog Rider"],
+  );
+  assert.equal(evoByWins[0].globalMatchWins, 90);
+  assert.equal(evoByWins[0].globalMatchWinRate, 64);
+
+  const heroByWins = rankUpgradePriorities(catalog, [], 16, {
+    scope: "forms",
+    formFilter: "hero",
+    formOwnership: "all",
+    formUsage: formWinUsage,
+    catalog,
+  });
+  assert.deepEqual(
+    heroByWins.map((c) => c.card.name),
+    ["Golden Knight", "Archer Queen"],
+  );
+  assert.equal(heroByWins[0].globalMatchWins, 75);
+  assert.equal(heroByWins[0].globalMatchWinRate, 63);
+
+  const lowLevelWinCon = makeCard(101, "Hog Rider", 9, ["Win condition"]);
+  const highUsageWinner = makeCard(102, "Log", 14, ["Small spell"]);
+  const maxedMetaWinner = makeCard(103, "Zap", 16, ["Small spell"]);
+  const levelUsage = {
+    sampleSize: 50,
+    evolution: {},
+    hero: {},
+    cards: { 101: 4, 102: 32, 103: 38 },
+    matchSampleSize: 200,
+    cardMatches: { 101: 20, 102: 180, 103: 220 },
+    cardWins: { 101: 10, 102: 112, 103: 138 },
+  };
+  const levelAll = rankUpgradePriorities([lowLevelWinCon, highUsageWinner, maxedMetaWinner], [lowLevelWinCon], 16, {
+    scope: "all",
+    catalog: [lowLevelWinCon, highUsageWinner, maxedMetaWinner],
+    formUsage: levelUsage,
+  });
+  assert.deepEqual(
+    levelAll.map((c) => c.card.name),
+    ["Zap", "Log", "Hog Rider"],
+  );
+  assert.equal(levelAll[0].status, "reached");
+
+  const levelCollection = rankUpgradePriorities([lowLevelWinCon, highUsageWinner, maxedMetaWinner], [lowLevelWinCon], 16, {
+    scope: "collection",
+    formUsage: levelUsage,
+  });
+  assert.deepEqual(
+    levelCollection.map((c) => c.card.name),
+    ["Log", "Hog Rider"],
+  );
+  assert.equal(levelCollection[0].globalMatchWins, 112);
+  assert.equal(levelCollection[0].globalMatchWinRate, 62);
+  clearCache();
+});
+
+test("UpgradePriorityPanel renders card-copy, 6-cube Evo, and 200-cube Hero meters", () => {
+  assert.equal(requiredCardsForNextLevel("Common", 8, 16), 400);
+  assert.equal(requiredCardsForNextLevel("Legendary", 11, 16), 6);
+  assert.equal(requiredCardsForNextLevel("Champion", 11, 16), 1);
+  assert.equal(requiredCardsForNextLevel("Common", 16, 16), null);
+
+  const zap: Card = {
+    ...makeCard(201, "Zap", 8, ["Small spell"]),
+    rarity: "Common",
+  };
+  const inv = extractPlayerInventory(
+    {
+      heroCoins: 85,
+      evoShards: 4,
+      cards: [{ id: 201, count: 3 }],
+    },
+    [zap],
+  );
+  assert.equal(inv.apiBudget.heroCoins, 85);
+  assert.equal(inv.apiBudget.shards, 4);
+  assert.equal(inv.copiesByCardId.get(201), 3);
+
+  const moreWins = makeCard(202, "Arrows", 10, ["Small spell"]);
+  const higherWrFewerWins = makeCard(203, "Knight", 11, ["Mini tank"]);
+  const strictWinsOrder = rankUpgradePriorities([higherWrFewerWins, moreWins], [], 16, {
+    scope: "collection",
+    formUsage: {
+      sampleSize: 50,
+      evolution: {},
+      hero: {},
+      cards: { 202: 30, 203: 25 },
+      matchSampleSize: 300,
+      cardMatches: { 202: 270, 203: 185 },
+      cardWins: { 202: 150, 203: 120 },
+    },
+  });
+  assert.deepEqual(
+    strictWinsOrder.map((c) => c.card.name),
+    ["Arrows", "Knight"],
+  );
+
+  const listExtraA = makeCard(204, "Fireball", 12, ["Spell"]);
+  const listExtraB = makeCard(205, "Skeletons", 13, ["Cycle"]);
+  const html = renderToStaticMarkup(
+    React.createElement(UpgradePriorityPanel, {
+      playerTag: "#YOU",
+      cards: [zap, moreWins, listExtraA, listExtraB],
+      catalog: [zap, moreWins, listExtraA, listExtraB],
+      deck: [zap],
+      cap: 16,
+      rawProfile: { cards: [{ id: 201, count: 3 }, { id: 202, count: 500 }] },
+      onSelectCard: () => {},
+    }),
+  );
+  assert.match(html, /ri-up-cube-svg is-level/);
+  assert.match(html, /viewBox="0 0 50 8"/);
+  assert.match(html, /3 \/ 400 cards/);
+  assert.match(html, /500 \/ 1,000 cards/);
+  // Single unified ranking list (#1, #2, #3, #4) with no spotlight split or "Next in queue"
+  assert.match(html, />#1<\/span>/);
+  assert.match(html, />#2<\/span>/);
+  assert.match(html, />#3<\/span>/);
+  assert.match(html, />#4<\/span>/);
+  assert.doesNotMatch(html, /Next in queue/);
+  assert.doesNotMatch(html, /Top Pick/);
+
+  // Regression: All, Collection, and Deck must keep identical card ranking for owned under-cap cards
+  const zapFallback: Card = {
+    ...makeCard(301, "Zap", 8, ["Spell", "Small spell"]),
+    hasEvolution: true,
+    evo: true,
+  };
+  const rivalFallback: Card = makeCard(302, "Witch", 14, ["Support", "Air defense"]);
+  const offlineAll = rankUpgradePriorities([rivalFallback, zapFallback], [zapFallback], 16, {
+    scope: "all",
+    catalog: [rivalFallback, zapFallback],
+  });
+  const offlineCollection = rankUpgradePriorities([rivalFallback, zapFallback], [zapFallback], 16, {
+    scope: "collection",
+    catalog: [rivalFallback, zapFallback],
+  });
+  assert.equal(offlineAll[0].card.name, "Zap");
+  assert.equal(offlineCollection[0].card.name, "Zap");
+
+  // Cards with 0 wins and 2 losses must NOT jump above top-player used cards with 0 sampled battles
+  const zeroWinLoser: Card = { ...makeCard(401, "Wizard", 10, ["Air defense"]), hasEvolution: true };
+  const topUsedEvo: Card = { ...makeCard(402, "Royal Giant", 12, ["Win condition"]), hasEvolution: true };
+  const zeroWinCheck = rankUpgradePriorities([zeroWinLoser, topUsedEvo], [], 16, {
+    scope: "forms",
+    formFilter: "evo",
+    catalog: [zeroWinLoser, topUsedEvo],
+    formUsage: {
+      sampleSize: 40,
+      evolution: { 401: 0, 402: 8 },
+      hero: {},
+      matchSampleSize: 100,
+      evoMatches: { 401: 2 },
+      evoWins: { 401: 0 },
+    },
+  });
+  assert.deepEqual(
+    zeroWinCheck.map((c) => c.card.name),
+    ["Royal Giant", "Wizard"],
+  );
 });
