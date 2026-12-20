@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, statSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { card, type Card } from "../src/lib/model";
+import { card, rolesFor, type Card } from "../src/lib/model";
 import {
   applySavedCardBoosts,
   CARD_BOOST_ICON,
@@ -18,7 +18,7 @@ import {
 } from "../src/lib/cardBoost";
 import { CardBoostManager } from "../src/components/CardBoostControls";
 import { generateSelfMadeDecks } from "../src/lib/selfMadeDeckLab";
-import { defaults, rolesFor } from "../src/lib/engine";
+import { defaults } from "../src/lib/engine";
 import {
   CardBoostIconOverlay,
   CardBoostInspectorBanner,
