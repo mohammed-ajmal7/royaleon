@@ -358,48 +358,63 @@ test("saved local card boosts preserve actual levels, expire automatically, and 
 });
 
 test("deck builders use active boosted card level while preserving actual owned levels when equipped", () => {
-  const boostedSupport: Card = {
+  const mkCard = (id: number, name: string, level: number, elixir: number, extra: Partial<Card> = {}): Card => ({
     ...boostedFixture(),
-    id: 26000008,
-    name: "Barbarians",
-    level: 9,
-    elixir: 5,
-    roles: rolesFor("Barbarians"),
+    id,
+    name,
+    level,
+    elixir,
+    roles: rolesFor(name),
+    boost: undefined,
+    ...extra,
+  });
+  const boostedValk = mkCard(26000011, "Valkyrie", 9, 4, {
     boost: { level: 11, expiresAt: FUTURE, source: "manual" },
-  };
+  });
   const pool: Card[] = [
-    boostedSupport,
-    { ...boostedFixture(), id: 26000021, name: "Hog Rider", level: 12, elixir: 4, roles: rolesFor("Hog Rider"), boost: undefined },
-    { ...boostedFixture(), id: 26000014, name: "Musketeer", level: 12, elixir: 4, roles: rolesFor("Musketeer"), boost: undefined },
-    { ...boostedFixture(), id: 26000001, name: "Archers", level: 12, elixir: 3, roles: rolesFor("Archers"), boost: undefined },
-    { ...boostedFixture(), id: 26000011, name: "Valkyrie", level: 12, elixir: 4, roles: rolesFor("Valkyrie"), boost: undefined },
-    { ...boostedFixture(), id: 28000000, name: "Fireball", level: 12, elixir: 4, roles: rolesFor("Fireball"), boost: undefined },
-    { ...boostedFixture(), id: 28000008, name: "Zap", level: 12, elixir: 2, roles: rolesFor("Zap"), boost: undefined },
-    { ...boostedFixture(), id: 26000010, name: "Skeletons", level: 12, elixir: 1, roles: rolesFor("Skeletons"), boost: undefined },
-    { ...boostedFixture(), id: 27000000, name: "Cannon", level: 12, elixir: 3, roles: rolesFor("Cannon"), boost: undefined },
+    boostedValk,
+    mkCard(26000021, "Hog Rider", 12, 4),
+    mkCard(26000014, "Musketeer", 12, 4),
+    mkCard(26000015, "Baby Dragon", 12, 4),
+    mkCard(26000018, "Mini P.E.K.K.A", 12, 4),
+    mkCard(26000000, "Knight", 12, 3),
+    mkCard(28000001, "Arrows", 12, 3),
+    mkCard(28000000, "Fireball", 12, 4),
+    mkCard(26000001, "Archers", 12, 3),
+    mkCard(26000013, "Bomber", 12, 2),
+    mkCard(27000000, "Cannon", 12, 3),
   ];
 
-  assert.equal(effectiveCardLevel(boostedSupport, NOW), 11);
-  assert.equal(effectiveCardLevel(boostedSupport, Date.parse(FUTURE) + 1), 9);
+  assert.equal(effectiveCardLevel(boostedValk, NOW), 11);
+  assert.equal(effectiveCardLevel(boostedValk, Date.parse(FUTURE) + 1), 9);
+
+  // Without boosted level promotion, Lv 9 fails minLevel 11; with it, Lv 11 qualifies.
+  const withoutPromo = generateSelfMadeDecks(
+    pool,
+    { ...defaults, minLevel: 11, include: [boostedValk.id], cap: 16 },
+    null,
+    "balanced",
+  );
+  assert.equal(withoutPromo.candidates.length, 0);
 
   const playable = withEffectiveBoostLevels(pool, NOW);
   assert.equal(playable[0].level, 11);
 
   const res = generateSelfMadeDecks(
     playable,
-    { ...defaults, minLevel: 11, include: [boostedSupport.id], cap: 16 },
+    { ...defaults, minLevel: 11, include: [boostedValk.id], cap: 16 },
     null,
     "balanced",
   );
   assert.ok(res.candidates.length > 0);
-  const builtBarbs = res.candidates[0].cards.find((c) => c.id === boostedSupport.id);
-  assert.equal(builtBarbs?.level, 11);
+  const builtValk = res.candidates[0].cards.find((c) => c.id === boostedValk.id);
+  assert.equal(builtValk?.level, 11);
 
   // Equipping the built deck restores the player's true permanent level while keeping active boost metadata.
   const restored = restoreActualDeckLevels(res.candidates[0].cards, pool);
-  const equippedBarbs = restored.find((c) => c.id === boostedSupport.id);
-  assert.equal(equippedBarbs?.level, 9);
-  assert.equal(equippedBarbs?.boost?.level, 11);
+  const equippedValk = restored.find((c) => c.id === boostedValk.id);
+  assert.equal(equippedValk?.level, 9);
+  assert.equal(equippedValk?.boost?.level, 11);
 
   // Merging boosts onto freshly scanned cards (e.g. Global Deck Finder live scan) preserves active boosts.
   const freshScanCards = pool.map(({ boost: _drop, ...raw }) => raw);
