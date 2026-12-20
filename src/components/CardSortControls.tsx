@@ -46,7 +46,7 @@ export function CardSortControls({ sort, mode, status, onSortChange, onModeChang
         <span className="ri-card-sort-status" role="status">Loading card stats…</span>}
       {sort !== "none" && status === "unavailable" &&
         <span className="ri-card-sort-status" role="status">Stat data unavailable</span>}
-      {sort !== "none" && status === "ready" &&
+      {(sort !== "none" && status === "ready" || mode === "max") &&
         <span className="ri-card-sort-status">
           {mode === "current"
             ? "Uses each card’s owned level; cards without a current level sort last."

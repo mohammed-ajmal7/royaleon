@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Calendar, Globe2, Heart, Layers, Trophy } from "lucide-react";
 import type { Card, Snapshot } from "../lib/model";
+import { mergeCardBoosts, withEffectiveBoostLevels } from "../lib/cardBoost";
 import { defaults, type Constraints, key } from "../lib/engine";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import type { StrategyFocus } from "../lib/deckStrategy";
@@ -73,7 +74,8 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
           setProgress({stage:4,completed:0,total:event.meta.sampleSize,message:"Adapting verified global decks to your owned card levels…"});
           await new Promise(resolve=>window.setTimeout(resolve,0));
           if(id!==run.current||controller.signal.aborted)return;
-          const found=await recommendFromTop100(event.player.cards,{...constraints,cap:event.player.cap},event.meta,mechanics,{focus,battles},controller.signal);
+          const boostedLiveCards=withEffectiveBoostLevels(mergeCardBoosts(event.player.cards,player.cards));
+          const found=await recommendFromTop100(boostedLiveCards,{...constraints,cap:event.player.cap},event.meta,mechanics,{focus,battles},controller.signal);
           if(id!==run.current||controller.signal.aborted)return;
           setCandidates(found);
           setProgress({stage:4,completed:event.meta.sampleSize,total:event.meta.sampleSize,message:"Completed "+event.meta.sampleSize+" verified deck analyses."});

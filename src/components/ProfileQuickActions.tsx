@@ -18,13 +18,19 @@ export type ProfileQuickActionsProps = {
 
 type QuickActionVariant = "clan" | "upgrades" | "meta";
 
+type QuickActionChip = {
+  label: string;
+  image?: string;
+};
+
 type QuickActionItem = {
   id: QuickActionVariant;
   eyebrow: string;
   status: string;
   title: string;
   description: string;
-  chips: string[];
+  featureImage?: string;
+  chips: QuickActionChip[];
   progress?: { label: string; percent: number };
   footerMeta: string;
   FooterIcon: typeof Users;
@@ -54,6 +60,10 @@ function formatClanRole(role: string): string {
   }
 }
 
+function titleCase(value: string): string {
+  return value ? value.charAt(0).toUpperCase() + value.slice(1).toLowerCase() : "";
+}
+
 /** Modular quick-action summary cards on the Profile tab backed by live player, upgrade, and battle data. */
 export function ProfileQuickActions({
   player,
@@ -78,12 +88,12 @@ export function ProfileQuickActions({
       typeof raw.donations === "number" && Number.isFinite(raw.donations) ? raw.donations : null;
     const hasClan = Boolean(clanName || clanTag);
 
-    const clanChips: string[] = [];
-    if (clanTag) clanChips.push(clanTag);
+    const clanChips: QuickActionChip[] = [];
+    if (clanTag) clanChips.push({ label: clanTag });
     if (hasClan && donations !== null) {
-      clanChips.push(`${donations.toLocaleString("en-IN")} donations`);
+      clanChips.push({ label: `${donations.toLocaleString("en-IN")} donations` });
     }
-    if (!hasClan) clanChips.push("War & roster lookup");
+    if (!hasClan) clanChips.push({ label: "War & roster lookup" });
 
     const rankedUpgrades = rankUpgradePriorities(player.cards, deck, player.cap);
     const topUpgrade = rankedUpgrades[0] ?? null;
@@ -91,12 +101,16 @@ export function ProfileQuickActions({
     const ownedCards = player.cards.filter((card) => !card.tower && card.level != null);
     const maxedCount = ownedCards.filter((card) => (card.level ?? 0) >= player.cap).length;
 
-    const upgradeChips: string[] = [];
+    const upgradeChips: QuickActionChip[] = [];
     if (topUpgrade) {
-      if (topUpgrade.card.rarity) upgradeChips.push(topUpgrade.card.rarity);
-      upgradeChips.push(`${rankedUpgrades.length} below Lv ${player.cap}`);
+      if (topUpgrade.card.rarity) upgradeChips.push({ label: titleCase(topUpgrade.card.rarity) });
+      const gap = topUpgrade.card.level != null ? Math.max(0, player.cap - topUpgrade.card.level) : null;
+      if (gap != null && gap > 0) {
+        upgradeChips.push({ label: `${gap} ${gap === 1 ? "level" : "levels"} to cap` });
+      }
+      upgradeChips.push({ label: topUpgrade.inSelectedDeck ? "In deck" : "Collection" });
     } else if (ownedCards.length > 0) {
-      upgradeChips.push(`${maxedCount}/${ownedCards.length} at cap`);
+      upgradeChips.push({ label: `${maxedCount}/${ownedCards.length} at cap` });
     }
 
     const upgradeProgress =
@@ -107,24 +121,38 @@ export function ProfileQuickActions({
           }
         : undefined;
 
-    const topFoes = battleCounters.slice(0, 2);
+    const cardImageByName = new Map(
+      player.catalog.map((c) => [c.name.toLowerCase(), c.image]),
+    );
+    const topFoes = battleCounters.slice(0, 3);
     const decidedMatches = battleSummary ? battleSummary.wins + battleSummary.losses : 0;
-    const metaChips =
+    const recentWinPct =
+      battleSummary && decidedMatches > 0
+        ? Math.round((battleSummary.wins / decidedMatches) * 100)
+        : null;
+    const metaChips: QuickActionChip[] =
       topFoes.length > 0
-        ? topFoes.map(([name, count]) => `${name} · ${count}×`)
-        : ["Ranked top", "Active events"];
+        ? topFoes.map(([name, count]) => ({
+            label: `${name} · ${count}×`,
+            image: cardImageByName.get(name.toLowerCase()),
+          }))
+        : [{ label: "Ranked top" }, { label: "Active events" }];
+
+    const upgradeFocus = topUpgrade
+      ? topUpgrade.card.roles[0] ?? (topUpgrade.inSelectedDeck ? "Active deck card" : "Top upgrade")
+      : "";
 
     return [
       {
         id: "clan",
         eyebrow: "Clan & River Race",
-        status: hasClan ? roleLabel || "Active clan" : "No clan",
+        status: hasClan ? roleLabel || "Active" : "No clan",
         title: hasClan ? clanName : "No clan joined",
         description: hasClan
-          ? "River Race, war fame & clan roster."
-          : "Search any clan tag for war standings & roster.",
+          ? "War fame, weekly donations, and member standings."
+          : "Search any clan tag to inspect war standings and roster.",
         chips: clanChips,
-        footerMeta: hasClan ? "River Race & members" : "Clan directory",
+        footerMeta: hasClan ? "Clan roster & war status" : "Clan directory",
         FooterIcon: Users,
         cta: hasClan ? "Open Clan" : "Scout Clans",
         Icon: Shield,
@@ -141,13 +169,14 @@ export function ProfileQuickActions({
             : "Maxed",
         title: topUpgrade ? `Next: ${topUpgrade.card.name}` : "Collection at level cap",
         description: topUpgrade
-          ? `Lv ${topUpgrade.card.level ?? "?"}/${player.cap} · ${topUpgrade.reason}`
+          ? `${upgradeFocus}${topUpgrade.card.evo ? " · Evo ready" : ""}${topUpgrade.card.hero ? " · Hero ready" : ""}`
           : `All ${ownedCards.length} owned cards have reached Lv ${player.cap}.`,
+        featureImage: topUpgrade?.card.image,
         chips: upgradeChips,
         progress: upgradeProgress,
         footerMeta:
           rankedUpgrades.length > 0
-            ? `${rankedUpgrades.length} card${rankedUpgrades.length === 1 ? "" : "s"} ranked`
+            ? `${rankedUpgrades.length} upgradeable card${rankedUpgrades.length === 1 ? "" : "s"}`
             : "Upgrade planner ready",
         FooterIcon: TrendingUp,
         cta: "Plan Upgrades",
@@ -161,12 +190,12 @@ export function ProfileQuickActions({
         title: "Top Ranked & Events",
         description:
           topFoes.length > 0
-            ? `Top foes: ${topFoes.map(([name, count]) => `${name} (${count}×)`).join(" · ")}`
-            : "Global Ranked, Trophy Road & active events.",
+            ? "Most encountered enemy cards across recent matches."
+            : "Global Ranked usage, Trophy Road, and active events.",
         chips: metaChips,
         footerMeta:
           battleSummary && decidedMatches > 0
-            ? `${battleSummary.wins}W–${battleSummary.losses}L recent`
+            ? `${battleSummary.wins}W–${battleSummary.losses}L · ${recentWinPct}% WR`
             : "Global leaderboards",
         FooterIcon: Globe2,
         cta: "Explore Meta",
@@ -187,20 +216,27 @@ export function ProfileQuickActions({
 
   return (
     <section className="ri-pqa-grid" aria-label="Quick navigation actions">
-      {items.map(({ id, eyebrow, status, title, description, chips, progress, footerMeta, FooterIcon, cta, Icon, onClick }) => (
+      {items.map(({ id, eyebrow, status, title, description, featureImage, chips, progress, footerMeta, FooterIcon, cta, Icon, onClick }) => (
         <button key={id} type="button" className={`ri-panel ri-pqa-card is-${id}`} onClick={onClick}>
           <div className="ri-pqa-top">
             <div className="ri-pqa-head">
               <span className="ri-pqa-icon" aria-hidden="true">
-                <Icon size={18} strokeWidth={2.1} />
+                <Icon size={17} strokeWidth={2.1} />
               </span>
               <span className="ri-pqa-eyebrow">{eyebrow}</span>
               <span className="ri-pqa-pill">{status}</span>
             </div>
 
-            <div className="ri-pqa-body">
-              <strong className="ri-pqa-title">{title}</strong>
-              <p className="ri-pqa-desc">{description}</p>
+            <div className={"ri-pqa-body" + (featureImage ? " has-thumb" : "")}>
+              {featureImage && (
+                <span className="ri-pqa-thumb" aria-hidden="true">
+                  <img src={featureImage} alt="" loading="lazy" />
+                </span>
+              )}
+              <div className="ri-pqa-body-copy">
+                <strong className="ri-pqa-title">{title}</strong>
+                <p className="ri-pqa-desc">{description}</p>
+              </div>
             </div>
 
             {(chips.length > 0 || progress) && (
@@ -208,13 +244,15 @@ export function ProfileQuickActions({
                 {chips.length > 0 && (
                   <div className="ri-pqa-chips">
                     {chips.map((chip) => (
-                      <span key={chip} className="ri-pqa-chip">
-                        {id === "meta" ? (
+                      <span key={chip.label} className={"ri-pqa-chip" + (chip.image ? " has-thumb" : "")}>
+                        {chip.image ? (
+                          <img src={chip.image} alt="" className="ri-pqa-chip-thumb" aria-hidden="true" loading="lazy" />
+                        ) : id === "meta" ? (
                           <Swords size={11} aria-hidden="true" />
                         ) : id === "upgrades" ? (
                           <Sparkles size={11} aria-hidden="true" />
                         ) : null}
-                        <span>{chip}</span>
+                        <span>{chip.label}</span>
                       </span>
                     ))}
                   </div>
@@ -238,7 +276,7 @@ export function ProfileQuickActions({
             </span>
             <span className="ri-pqa-cta">
               <span>{cta}</span>
-              <ArrowRight size={15} className="ri-pqa-arrow" aria-hidden="true" />
+              <ArrowRight size={14} className="ri-pqa-arrow" aria-hidden="true" />
             </span>
           </div>
         </button>

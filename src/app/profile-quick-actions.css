@@ -148,6 +148,39 @@
   min-width: 0;
 }
 
+.ri-pqa-body.has-thumb {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.ri-pqa-thumb {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  border: 1px solid color-mix(in srgb, var(--pqa-accent) 28%, var(--ri-border));
+  border-radius: 9px;
+  background: var(--ri-surface-2);
+  overflow: hidden;
+}
+
+.ri-pqa-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ri-pqa-body-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
 .ri-pqa-title {
   margin: 0;
   color: var(--ri-text);
@@ -185,17 +218,30 @@
   align-items: center;
   gap: 5px;
   max-width: 100%;
-  padding: 3px 8px;
+  padding: 3px 9px;
   border: 1px solid var(--ri-border);
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--ri-surface-2);
   color: var(--ri-sub);
-  font-size: 11.5px;
-  font-weight: 620;
+  font-size: 11px;
+  font-weight: 650;
   line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.ri-pqa-chip.has-thumb {
+  padding-left: 4px;
+}
+
+.ri-pqa-chip-thumb {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 21px;
+  border-radius: 4px;
+  object-fit: contain;
+  background: var(--ri-paper);
 }
 
 .ri-pqa-progress-row {

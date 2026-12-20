@@ -57,4 +57,336 @@
     width:21px;
     height:21px;
   }
+  .ri-deck-grid .ri-card-form-badges{
+    top:2px;
+    right:2px;
+    gap:2px;
+    max-width:calc(100% - 25px);
+  }
+  .ri-deck-grid .ri-card-form-badge{
+    flex-basis:15px;
+    width:15px;
+    height:15px;
+    padding:1px;
+    border-radius:4px;
+  }
+}
+
+/* Temporary Card Boost Potion badge (bottom-right of thumbnail; clear of elixir & evo/hero). */
+.ri-card-boost-badge{
+  position:absolute;
+  bottom:3px;
+  right:3px;
+  z-index:3;
+  display:grid;
+  place-items:center;
+  width:24px;
+  height:24px;
+  padding:2px;
+  border-radius:7px;
+  border:1px solid rgba(192,38,211,.45);
+  background:rgba(255,255,255,.94);
+  box-shadow:0 2px 6px rgba(134,25,143,.28);
+  pointer-events:none;
+}
+.ri-art-small .ri-card-boost-badge,
+.ri-inspector-portrait .ri-card-boost-badge{
+  bottom:2px;
+  right:2px;
+  width:17px;
+  height:17px;
+  padding:1px;
+  border-radius:5px;
+}
+.ri-card-boost-icon,
+.ri-card-boost-pill-icon{
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.ri-card-actual-caption{
+  display:block;
+}
+.ri-card-boost-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  margin-top:4px;
+  padding:2px 7px;
+  border-radius:999px;
+  border:1px solid rgba(192,38,211,.36);
+  background:linear-gradient(135deg,#fdf4ff,#fae8ff);
+  color:#86198f;
+  font-size:10.5px;
+  font-weight:760;
+  line-height:1.3;
+  letter-spacing:.02em;
+  max-width:100%;
+  white-space:nowrap;
+}
+.ri-card-boost-pill.is-compact{
+  padding:2px 6px;
+  font-size:10px;
+}
+.ri-card-boost-pill-icon{
+  width:13px;
+  height:13px;
+  flex:0 0 13px;
+}
+.ri-deck-grid .ri-card-boost-pill{
+  width:100%;
+  max-width:100%;
+  box-sizing:border-box;
+  justify-content:center;
+  text-align:center;
+  white-space:normal;
+  padding:2px 4px;
+  border-radius:7px;
+  font-size:8.5px;
+  line-height:1.15;
+  gap:3px;
+}
+.ri-deck-grid .ri-card-boost-pill-icon{
+  width:11px;
+  height:11px;
+  flex-basis:11px;
+}
+html[data-theme="dark"] .ri-card-boost-badge{
+  border-color:rgba(232,121,249,.55);
+  background:rgba(22,27,39,.92);
+  box-shadow:0 2px 8px rgba(0,0,0,.42);
+}
+html[data-theme="dark"] .ri-card-boost-pill{
+  border-color:rgba(232,121,249,.45);
+  background:linear-gradient(135deg,rgba(192,38,211,.24),rgba(134,25,143,.34));
+  color:#f5d0fe;
+}
+@media(max-width:560px){
+  .ri-card-boost-badge{
+    width:21px;
+    height:21px;
+  }
+  .ri-deck-grid .ri-card-boost-badge{
+    width:16px;
+    height:16px;
+    bottom:2px;
+    right:2px;
+    padding:1px;
+    border-radius:5px;
+  }
+}
+
+/* Boosted Cards tracking bar inside Cards catalog. */
+.ri-boost-bar{
+  display:grid;
+  gap:8px;
+  margin-bottom:12px;
+  padding:9px 11px;
+  border:1px solid color-mix(in srgb,#c026d3 22%,var(--ri-border));
+  border-radius:11px;
+  background:var(--ri-surface-2);
+}
+.ri-boost-bar-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+.ri-boost-bar-title{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+  font-size:12.5px;
+  font-weight:750;
+  color:var(--ri-text);
+}
+.ri-boost-bar-icon{
+  width:18px;
+  height:18px;
+  flex:0 0 18px;
+  object-fit:contain;
+}
+.ri-boost-bar-count{
+  padding:2px 7px;
+  border-radius:999px;
+  border:1px solid var(--ri-border);
+  background:var(--ri-paper);
+  color:var(--ri-sub);
+  font-size:10.5px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.ri-boost-bar-count.is-active{
+  border-color:rgba(192,38,211,.36);
+  background:linear-gradient(135deg,#fdf4ff,#fae8ff);
+  color:#86198f;
+}
+html[data-theme="dark"] .ri-boost-bar-count.is-active{
+  border-color:rgba(232,121,249,.45);
+  background:rgba(192,38,211,.22);
+  color:#f5d0fe;
+}
+.ri-boost-bar-toggle{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  min-height:28px;
+  padding:3px 9px;
+  border:1px solid var(--ri-border);
+  border-radius:8px;
+  background:var(--ri-paper);
+  color:var(--ri-accent);
+  font-size:11.5px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.ri-boost-active-chips{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+}
+.ri-boost-active-chip{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:3px 6px;
+  border-radius:8px;
+  border:1px solid rgba(192,38,211,.34);
+  background:var(--ri-paper);
+  color:var(--ri-text);
+  font-size:11.5px;
+}
+.ri-boost-active-thumb{
+  width:18px;
+  height:22px;
+  object-fit:contain;
+}
+.ri-boost-active-name{
+  font-weight:700;
+}
+.ri-boost-active-lvl{
+  color:#a21caf;
+  font-weight:750;
+  font-variant-numeric:tabular-nums;
+}
+html[data-theme="dark"] .ri-boost-active-lvl{
+  color:#f0abfc;
+}
+.ri-boost-active-rem{
+  font-size:10px;
+  color:var(--ri-sub);
+}
+.ri-boost-active-remove{
+  display:grid;
+  place-items:center;
+  width:18px;
+  height:18px;
+  border-radius:999px;
+  border:0;
+  background:var(--ri-surface-2);
+  color:var(--ri-sub);
+}
+.ri-boost-bar-body{
+  display:grid;
+  gap:9px;
+  padding-top:8px;
+  border-top:1px solid var(--ri-border);
+}
+.ri-boost-bar-note{
+  margin:0;
+  font-size:11.5px;
+  line-height:1.4;
+  color:var(--ri-sub);
+}
+.ri-boost-bar-controls{
+  display:grid;
+  grid-template-columns:minmax(160px,1.5fr) minmax(110px,1fr) minmax(120px,1fr) auto;
+  align-items:end;
+  gap:8px;
+}
+.ri-boost-bar-field{
+  display:grid;
+  gap:4px;
+  min-width:0;
+}
+.ri-boost-bar-field>span,
+.ri-boost-bar-field>label{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font-size:10.5px;
+  font-weight:700;
+  color:var(--ri-sub);
+}
+.ri-boost-days-wrap{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  min-height:38px;
+  padding:0 10px;
+  border:1px solid var(--ri-border);
+  border-radius:10px;
+  background:var(--ri-paper);
+  transition:border-color .15s ease;
+}
+.ri-boost-days-wrap:focus-within{
+  border-color:var(--ri-accent);
+}
+.ri-boost-days-wrap input{
+  flex:1;
+  width:40px;
+  min-width:0;
+  border:0;
+  background:transparent;
+  outline:0;
+  padding:6px 0;
+  color:var(--ri-text);
+  font-size:12.5px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.ri-boost-days-wrap input::placeholder{
+  color:var(--ri-muted);
+  font-weight:500;
+}
+.ri-boost-days-wrap span{
+  flex:0 0 auto;
+  font-size:11px;
+  font-weight:650;
+  color:var(--ri-sub);
+}
+.ri-boost-bar-none{
+  font-size:11.5px;
+  color:var(--ri-sub);
+  padding:7px 9px;
+  border:1px solid var(--ri-border);
+  border-radius:8px;
+  background:var(--ri-paper);
+}
+.ri-boost-bar-actions{
+  display:flex;
+  align-items:center;
+  gap:6px;
+}
+.ri-boost-apply-btn,
+.ri-boost-clear-btn{
+  min-height:36px;
+  padding:6px 12px;
+  font-size:12px;
+  white-space:nowrap;
+}
+@media(max-width:720px){
+  .ri-boost-bar-controls{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .ri-boost-bar-field.is-card,
+  .ri-boost-bar-actions{
+    grid-column:1 / -1;
+  }
+  .ri-boost-apply-btn{
+    flex:1;
+    justify-content:center;
+  }
 }

@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { parseCardBoost, type CardBoost } from "./cardBoost";
+export type { CardBoost };
 export type Card = {
   id: number;
   name: string;
@@ -23,6 +25,8 @@ export type Card = {
   specialSlotPosition?: 1 | 2 | 3;
   tower: boolean;
   roles: string[];
+  /** Optional explicit temporary level boost metadata; never overwrites owned `level`. */
+  boost?: CardBoost;
 };
 export type Person = {
   tag: string;
@@ -343,12 +347,14 @@ export function card(
   const c = rawCard.parse(input),
     flag = c.evolutionLevel,
     valid =
-      flag !== undefined && Number.isInteger(flag) && flag >= 0 && flag <= 3;
+      flag !== undefined && Number.isInteger(flag) && flag >= 0 && flag <= 3,
+    ownedLevel = owned ? level(c.level, c.maxLevel, cap) : null,
+    boost = parseCardBoost(input, { cap, maxLevel: c.maxLevel, ownedLevel });
   return {
     id: c.id,
     name: c.name,
     rarity: c.rarity ?? "unknown",
-    level: owned ? level(c.level, c.maxLevel, cap) : null,
+    level: ownedLevel,
     elixir: c.elixirCost ?? null,
     owned,
     image: c.iconUrls?.medium,
@@ -373,6 +379,7 @@ export function card(
       : "unknown",
     tower,
     roles: rolesFor(c.name),
+    ...(boost ? { boost } : {}),
   };
 }
 const obj = (x: unknown): Record<string, unknown> =>

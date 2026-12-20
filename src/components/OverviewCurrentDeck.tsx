@@ -3,7 +3,9 @@
 import { useState, type ReactNode } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { deckLink } from "../lib/engine";
+import { resolveActiveBoost } from "../lib/cardBoost";
 import type { Card } from "../lib/model";
+import { CardBoostPill, useBoostClock } from "./CardBoostBadge";
 import {
   cardSlotKind,
   cardSlotLabel,
@@ -54,23 +56,23 @@ export function OverviewSlotSummaryChips({ cards }: { cards: Card[] }) {
     {
       slot: "Evolution",
       kind: "evolution",
-      short: "1 · Evo",
-      openText: "1 · Evo: Open",
-      tooltip: "Slot 1 — Evolution Slot (holds an Evolution card)",
+      short: "1 · Evolution",
+      openText: "1 · Evolution: Open",
+      tooltip: "Slot 1 — Evolution",
     },
     {
       slot: "Hero",
       kind: "hero",
       short: "2 · Hero",
       openText: "2 · Hero: Open",
-      tooltip: "Slot 2 — Hero Slot (holds a Hero card)",
+      tooltip: "Slot 2 — Hero",
     },
     {
       slot: "Wild",
       kind: "wild",
-      short: "3 · Wild",
-      openText: "3 · Wild: Evo / Hero",
-      tooltip: "Slot 3 — Wild Slot (flexible slot accepting an eligible Evolution or Hero card)",
+      short: "3 · Evo / Hero",
+      openText: "3 · Evo / Hero: Open",
+      tooltip: "Slot 3 — Evo / Hero",
     },
   ];
 
@@ -137,12 +139,15 @@ export function OverviewCurrentDeck({
   cap,
   select,
   renderArt,
+  boostNowMs,
 }: {
   cards: Card[];
   cap?: number;
   select: (card: Card) => void;
   renderArt: (card: Card, form: OverviewCardForm) => ReactNode;
+  boostNowMs?: number;
 }) {
+  const nowMs = useBoostClock(cards, boostNowMs);
   const hasEvolvedChamp = cards.some(c => c.specialSlot === "Evolved Champion");
   return (
     <div className="ri-deck-grid ri-overview-deck-grid">
@@ -151,6 +156,7 @@ export function OverviewCurrentDeck({
         const form: OverviewCardForm =
           c.active === "evolution" ? "evolution" : c.active === "hero" ? "hero" : "base";
         const isCapped = cap != null && c.level != null && c.level >= cap;
+        const activeBoost = resolveActiveBoost(c, nowMs);
 
         return (
           <button
@@ -163,6 +169,7 @@ export function OverviewCurrentDeck({
               c.name +
               ", level " +
               (c.level ?? "unknown") +
+              (activeBoost ? ", boosted to level " + activeBoost.level : "") +
               (c.elixir != null ? ", " + c.elixir + " elixir" : "") +
               (slotInfo.badgeLabel ? ", " + slotInfo.badgeLabel + " slot (" + slotInfo.state + ")" : "")
             }
@@ -172,6 +179,7 @@ export function OverviewCurrentDeck({
             <div className="ri-overview-deck-card-body">
               <strong>{c.name}</strong>
               <small className="ri-overview-deck-card-sub">{slotInfo.subLabel}</small>
+              {activeBoost && <CardBoostPill boost={activeBoost} compact />}
             </div>
           </button>
         );
