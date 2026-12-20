@@ -171,7 +171,16 @@ export function DeckTileHead({
           }
         >
           <SlotBadgeIcon slot={slotInfo.badgeSlot} />
-          <span>{slotInfo.badgeLabel}</span>
+          <span>
+            {slotInfo.badgeLabel.startsWith("3 · ") ? (
+              <>
+                <span className="ri-overview-slot-prefix">3 · </span>
+                {slotInfo.badgeLabel.slice(4)}
+              </>
+            ) : (
+              slotInfo.badgeLabel
+            )}
+          </span>
         </span>
       ) : (
         <span className="ri-overview-slot-spacer" aria-hidden="true" />

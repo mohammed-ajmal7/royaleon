@@ -271,3 +271,63 @@ export function formatBoostRemaining(
   const remHours = hours % 24;
   return remHours > 0 ? `${days}d ${remHours}h left` : `${days}d left`;
 }
+
+/** Playable level used by deck builders: active boosted level when higher than owned level. */
+export function effectiveCardLevel(
+  card: Pick<Card, "level" | "boost">,
+  nowMs: number = Date.now(),
+): number | null {
+  const active = resolveActiveBoost(card, nowMs);
+  return active ? active.level : card.level;
+}
+
+/** Returns cards with `level` set to their active boosted level for deck builders/analysis. */
+export function withEffectiveBoostLevels(
+  cards: readonly Card[],
+  nowMs: number = Date.now(),
+): Card[] {
+  return cards.map((card) => {
+    const active = resolveActiveBoost(card, nowMs);
+    return active ? { ...card, level: active.level, boost: active } : card;
+  });
+}
+
+/** Copies active temporary boosts from reference cards onto freshly fetched cards (e.g. live scan). */
+export function mergeCardBoosts(
+  targetCards: readonly Card[],
+  sourceCards: readonly Card[],
+  nowMs: number = Date.now(),
+): Card[] {
+  const byId = new Map<number, CardBoost>();
+  for (const src of sourceCards) {
+    const active = resolveActiveBoost(src, nowMs);
+    if (active) byId.set(src.id, active);
+  }
+  if (byId.size === 0) return [...targetCards];
+  return targetCards.map((card) => {
+    if (resolveActiveBoost(card, nowMs)) return card;
+    const active = byId.get(card.id);
+    if (!active) return card;
+    if (card.level != null && active.level <= card.level) return card;
+    return { ...card, boost: active };
+  });
+}
+
+/** Restores each built-deck card's true owned level while preserving active boost metadata. */
+export function restoreActualDeckLevels(
+  chosenCards: readonly Card[],
+  referenceCatalog: readonly Card[],
+): Card[] {
+  const byId = new Map(referenceCatalog.map((c) => [c.id, c]));
+  return chosenCards.map((card) => {
+    const actual = byId.get(card.id);
+    if (!actual) return card;
+    const { boost: _dropped, ...base } = card;
+    void _dropped;
+    return {
+      ...base,
+      level: actual.level,
+      ...(actual.boost ? { boost: actual.boost } : {}),
+    };
+  });
+}

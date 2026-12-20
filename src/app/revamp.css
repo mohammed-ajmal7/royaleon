@@ -464,11 +464,11 @@
 
 @media (max-width: 560px) {
   .ri-deck-grid {
-    gap: 6px;
+    gap: 5px;
   }
 
   .ri-deck-grid:not(.ri-overview-deck-grid) > .ri-deck-tile {
-    padding: 7px 4px 7px;
+    padding: 6px 3.5px 7px;
     gap: 4px;
     border-radius: 9px;
   }

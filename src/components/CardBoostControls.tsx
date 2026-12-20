@@ -9,6 +9,8 @@ import {
   formatBoostRemaining,
   readSavedCardBoosts,
   resolveActiveBoost,
+  restoreActualDeckLevels,
+  withEffectiveBoostLevels,
   writeSavedCardBoosts,
   type SavedCardBoostMap,
 } from "../lib/cardBoost";
@@ -20,6 +22,7 @@ export function usePlayerCardBoosts(
   rawCatalog: readonly Card[],
   deck: readonly Card[],
   rawDeck: readonly Card[] = [],
+  rawPlayerCards: readonly Card[] = [],
 ) {
   const [savedBoosts, setSavedBoosts] = useState<SavedCardBoostMap>({});
 
@@ -44,6 +47,19 @@ export function usePlayerCardBoosts(
   const boostedPlayerDeck = useMemo(
     () => applySavedCardBoosts(rawDeck, savedBoosts, nowMs),
     [rawDeck, savedBoosts, nowMs],
+  );
+  const playableCards = useMemo(
+    () => withEffectiveBoostLevels(applySavedCardBoosts(rawPlayerCards, savedBoosts, nowMs), nowMs),
+    [rawPlayerCards, savedBoosts, nowMs],
+  );
+  const playableDeck = useMemo(
+    () => withEffectiveBoostLevels(boostedDeck, nowMs),
+    [boostedDeck, nowMs],
+  );
+
+  const restoreDeck = useCallback(
+    (cards: readonly Card[]) => restoreActualDeckLevels(cards, catalog),
+    [catalog],
   );
 
   const setCardBoost = useCallback(
@@ -85,10 +101,13 @@ export function usePlayerCardBoosts(
     catalog,
     deck: boostedDeck,
     playerDeck: boostedPlayerDeck,
+    playableCards,
+    playableDeck,
     nowMs,
     setCardBoost,
     removeCardBoost,
     clearCardBoosts,
+    restoreDeck,
   };
 }
 

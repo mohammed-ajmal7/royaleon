@@ -134,6 +134,24 @@
   height:13px;
   flex:0 0 13px;
 }
+.ri-deck-grid .ri-card-boost-pill{
+  width:100%;
+  max-width:100%;
+  box-sizing:border-box;
+  justify-content:center;
+  text-align:center;
+  white-space:normal;
+  padding:2px 4px;
+  border-radius:7px;
+  font-size:8.5px;
+  line-height:1.15;
+  gap:3px;
+}
+.ri-deck-grid .ri-card-boost-pill-icon{
+  width:11px;
+  height:11px;
+  flex-basis:11px;
+}
 html[data-theme="dark"] .ri-card-boost-badge{
   border-color:rgba(232,121,249,.55);
   background:rgba(22,27,39,.92);

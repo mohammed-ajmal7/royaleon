@@ -8,11 +8,17 @@ import {
   applySavedCardBoosts,
   CARD_BOOST_ICON,
   CARD_BOOST_LEVEL_ICON,
+  effectiveCardLevel,
+  mergeCardBoosts,
   parseCardBoost,
   resolveActiveBoost,
+  restoreActualDeckLevels,
   soonestBoostExpiryMs,
+  withEffectiveBoostLevels,
 } from "../src/lib/cardBoost";
 import { CardBoostManager } from "../src/components/CardBoostControls";
+import { generateSelfMadeDecks } from "../src/lib/selfMadeDeckLab";
+import { defaults } from "../src/lib/engine";
 import {
   CardBoostIconOverlay,
   CardBoostInspectorBanner,
@@ -101,7 +107,7 @@ test("actively boosted card displays boost icon, BOOSTED label, boosted level, a
       onClose: () => {},
     }),
   );
-  assert.match(detailsHtml, /\/game-icons\/card-forms\/card-boost\.png/);
+  assert.match(detailsHtml, /\/game-icons\/card-forms\/card-boost-level\.svg/);
   assert.match(detailsHtml, /BOOSTED · Level 15/);
   assert.match(detailsHtml, /Lv 12 · Current/);
   assert.match(detailsHtml, /OWNED · LV 12/);
@@ -349,4 +355,48 @@ test("saved local card boosts preserve actual levels, expire automatically, and 
   assert.match(managerHtml, /1 active/);
   assert.match(managerHtml, /Barbarians/);
   assert.match(managerHtml, /Lv 11/);
+});
+
+test("deck builders use active boosted card level while preserving actual owned levels when equipped", () => {
+  const boostedSupport: Card = {
+    ...boostedFixture(),
+    id: 26000008,
+    name: "Barbarians",
+    level: 9,
+    elixir: 5,
+    roles: ["Swarm", "Ground defense", "Tank killer"],
+    boost: { level: 11, expiresAt: FUTURE, source: "manual" },
+  };
+  const pool: Card[] = [
+    boostedSupport,
+    { ...boostedFixture(), id: 26000021, name: "Hog Rider", level: 12, elixir: 4, roles: ["Win condition"], boost: undefined },
+    { ...boostedFixture(), id: 26000014, name: "Musketeer", level: 12, elixir: 4, roles: ["Air defense", "Support"], boost: undefined },
+    { ...boostedFixture(), id: 26000011, name: "Valkyrie", level: 12, elixir: 4, roles: ["Splash", "Mini tank", "Ground defense"], boost: undefined },
+    { ...boostedFixture(), id: 28000000, name: "Fireball", level: 12, elixir: 4, roles: ["Heavy spell", "Spell"], boost: undefined },
+    { ...boostedFixture(), id: 28000008, name: "Zap", level: 12, elixir: 2, roles: ["Small spell", "Spell"], boost: undefined },
+    { ...boostedFixture(), id: 26000010, name: "Skeletons", level: 12, elixir: 1, roles: ["Cycle", "Swarm"], boost: undefined },
+    { ...boostedFixture(), id: 27000000, name: "Cannon", level: 12, elixir: 3, roles: ["Building", "Ground defense"], boost: undefined },
+  ];
+
+  assert.equal(effectiveCardLevel(boostedSupport, NOW), 11);
+  assert.equal(effectiveCardLevel(boostedSupport, Date.parse(FUTURE) + 1), 9);
+
+  const playable = withEffectiveBoostLevels(pool, NOW);
+  assert.equal(playable[0].level, 11);
+
+  const res = generateSelfMadeDecks(playable, { ...defaults, minLevel: 11, cap: 16 }, null, "balanced");
+  assert.ok(res.candidates.length > 0);
+  const builtBarbs = res.candidates[0].cards.find((c) => c.id === boostedSupport.id);
+  assert.equal(builtBarbs?.level, 11);
+
+  // Equipping the built deck restores the player's true permanent level while keeping active boost metadata.
+  const restored = restoreActualDeckLevels(res.candidates[0].cards, pool);
+  const equippedBarbs = restored.find((c) => c.id === boostedSupport.id);
+  assert.equal(equippedBarbs?.level, 9);
+  assert.equal(equippedBarbs?.boost?.level, 11);
+
+  // Merging boosts onto freshly scanned cards (e.g. Global Deck Finder live scan) preserves active boosts.
+  const freshScanCards = pool.map(({ boost: _drop, ...raw }) => raw);
+  const mergedLive = withEffectiveBoostLevels(mergeCardBoosts(freshScanCards, pool, NOW), NOW);
+  assert.equal(mergedLive[0].level, 11);
 });

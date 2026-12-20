@@ -198,15 +198,16 @@ export default function Home() {
         else setMechanicsStatus("unavailable");
       }).catch(()=>setMechanicsStatus("unavailable"));
   },[tab,mechanicsStatus]);
-  const boostCtl=usePlayerCardBoosts(player?.tag,player?.catalog??[],deck,player?.deck);
+  const boostCtl=usePlayerCardBoosts(player?.tag,player?.catalog??[],deck,player?.deck,player?.cards);
   const collection=boostCtl.catalog,boostNowMs=boostCtl.nowMs;
+  const builderPlayer=useMemo(()=>player?{...player,cards:boostCtl.playableCards}:null,[player,boostCtl.playableCards]);
   const visible=useMemo(()=>filterCollection(collection,{
     ownership:cardsOwnership,type:cardsFilter,formStatus:cardsFormStatus,query:cardsQuery,
   }),[collection,cardsQuery,cardsOwnership,cardsFilter,cardsFormStatus]);
   const sortedVisible=useMemo(()=>sortCardsByStat(visible,cardsSort,cardsSortMode,mechanics),
     [visible,cardsSort,cardsSortMode,mechanics]);
-  const current=player?evaluate(deck,{...defaults,cap:player.cap},mechanics):null;
-  const strategy=deck.length===8?assessStrategy(deck,mechanics,{focus}):null;
+  const current=player?evaluate(boostCtl.playableDeck,{...defaults,cap:player.cap},mechanics):null;
+  const strategy=boostCtl.playableDeck.length===8?assessStrategy(boostCtl.playableDeck,mechanics,{focus}):null;
   const battleSummary=player?stats(localBattles):null;
   const matches=localBattles.filter(b=>battleFilter==="All"||
     (battleFilter==="Wins"&&b.outcome==="win")||
@@ -446,8 +447,8 @@ export default function Home() {
                 </div>
               </div>
             </section>
-            <DeckAnalysisSection player={player} deck={deck} mechanics={mechanics} battles={localBattles}/>
-            <DeckLaboratory player={player} deck={deck} onChoose={cards=>{setDeck(cards);setSelf(null);setSelectedCard(null);}} mechanics={mechanics} battles={localBattles} collectionBuilder={<section className="ri-panel"><div className="ri-section-title"><div><h2>Collection deck builder</h2><p>Build a balanced deck from your owned cards.</p></div></div>
+            <DeckAnalysisSection player={builderPlayer??player} deck={boostCtl.playableDeck} mechanics={mechanics} battles={localBattles}/>
+            <DeckLaboratory player={builderPlayer??player} deck={boostCtl.playableDeck} onChoose={cards=>{setDeck(boostCtl.restoreDeck(cards));setSelf(null);setSelectedCard(null);}} mechanics={mechanics} battles={localBattles} collectionBuilder={<section className="ri-panel"><div className="ri-section-title"><div><h2>Collection deck builder</h2><p>Build a balanced deck from your owned cards.</p></div></div>
               <div className="ri-generator-form">
                 <p className="ri-generator-hint">Ranks eligible owned cards by stats, roles, and playstyle.</p>
                 <div className="ri-generator-controls">
@@ -458,16 +459,16 @@ export default function Home() {
                     <GraphicalSelect compact ariaLabel="Collection max elixir" value={maxElixir} options={maxElixirSelectOptions()} onChange={v=>{setMaxElixir(v);setSelf(null);}}/>
                   </div>
                   <div className="ri-field ri-field-small ri-generator-control"><span>Minimum card level</span>
-                    <GraphicalSelect compact ariaLabel="Collection minimum card level" value={minDeckLevel} options={minLevelSelectOptions(player.cards)} onChange={v=>{setMinDeckLevel(v);setSelf(null);}}/>
+                    <GraphicalSelect compact ariaLabel="Collection minimum card level" value={minDeckLevel} options={minLevelSelectOptions(boostCtl.playableCards)} onChange={v=>{setMinDeckLevel(v);setSelf(null);}}/>
                   </div>
                   <button type="button" className="ri-button ri-generator-submit" disabled={mechanicsStatus==="loading"||mechanicsStatus==="idle"} onClick={()=>{
-                    const res=generateSelfMadeDecks(player.cards,{...defaults,maxElixir,minLevel:minDeckLevel,include:includeCardIds,exclude:excludeCardIds,cap:player.cap},mechanics,focus,localBattles);
-                    setSelf(res);if(res.candidates[0])setDeck(res.candidates[0].cards);
+                    const res=generateSelfMadeDecks(boostCtl.playableCards,{...defaults,maxElixir,minLevel:minDeckLevel,include:includeCardIds,exclude:excludeCardIds,cap:player.cap},mechanics,focus,localBattles);
+                    setSelf(res);if(res.candidates[0])setDeck(boostCtl.restoreDeck(res.candidates[0].cards));
                   }}>{mechanicsStatus==="loading"||mechanicsStatus==="idle"?"Loading card stats…":"Generate best deck"}</button>
                 </div>
               </div>
               <DeckGeneratorPreferences
-                cards={player.cards}
+                cards={boostCtl.playableCards}
                 includeIds={includeCardIds}
                 excludeIds={excludeCardIds}
                 onInclude={id=>{if(!includeCardIds.includes(id)&&includeCardIds.length<8){setIncludeCardIds(v=>[...v,id]);setExcludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}}
@@ -490,7 +491,7 @@ export default function Home() {
                     <small>{result.playstyle.archetype} · {result.playstyle.score.toFixed(1)}/100 playstyle fit</small></div>
                     <button type="button" className={"ri-team-select"+(isSelected?" is-selected":"")}
                       aria-pressed={isSelected} disabled={isSelected}
-                      onClick={()=>setDeck(result.cards)}>
+                      onClick={()=>setDeck(boostCtl.restoreDeck(result.cards))}>
                       {isSelected?<><Check size={16} strokeWidth={2.8}/> Selected deck</>:<>Choose this deck <ChevronRight size={17}/></>}
                     </button></div>
                   <MiniDeck cards={result.cards}/>
