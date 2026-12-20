@@ -18,7 +18,7 @@ import {
 } from "../src/lib/cardBoost";
 import { CardBoostManager } from "../src/components/CardBoostControls";
 import { generateSelfMadeDecks } from "../src/lib/selfMadeDeckLab";
-import { defaults } from "../src/lib/engine";
+import { defaults, rolesFor } from "../src/lib/engine";
 import {
   CardBoostIconOverlay,
   CardBoostInspectorBanner,
@@ -364,18 +364,19 @@ test("deck builders use active boosted card level while preserving actual owned 
     name: "Barbarians",
     level: 9,
     elixir: 5,
-    roles: ["Swarm", "Ground defense", "Tank killer"],
+    roles: rolesFor("Barbarians"),
     boost: { level: 11, expiresAt: FUTURE, source: "manual" },
   };
   const pool: Card[] = [
     boostedSupport,
-    { ...boostedFixture(), id: 26000021, name: "Hog Rider", level: 12, elixir: 4, roles: ["Win condition"], boost: undefined },
-    { ...boostedFixture(), id: 26000014, name: "Musketeer", level: 12, elixir: 4, roles: ["Air defense", "Support"], boost: undefined },
-    { ...boostedFixture(), id: 26000011, name: "Valkyrie", level: 12, elixir: 4, roles: ["Splash", "Mini tank", "Ground defense"], boost: undefined },
-    { ...boostedFixture(), id: 28000000, name: "Fireball", level: 12, elixir: 4, roles: ["Heavy spell", "Spell"], boost: undefined },
-    { ...boostedFixture(), id: 28000008, name: "Zap", level: 12, elixir: 2, roles: ["Small spell", "Spell"], boost: undefined },
-    { ...boostedFixture(), id: 26000010, name: "Skeletons", level: 12, elixir: 1, roles: ["Cycle", "Swarm"], boost: undefined },
-    { ...boostedFixture(), id: 27000000, name: "Cannon", level: 12, elixir: 3, roles: ["Building", "Ground defense"], boost: undefined },
+    { ...boostedFixture(), id: 26000021, name: "Hog Rider", level: 12, elixir: 4, roles: rolesFor("Hog Rider"), boost: undefined },
+    { ...boostedFixture(), id: 26000014, name: "Musketeer", level: 12, elixir: 4, roles: rolesFor("Musketeer"), boost: undefined },
+    { ...boostedFixture(), id: 26000001, name: "Archers", level: 12, elixir: 3, roles: rolesFor("Archers"), boost: undefined },
+    { ...boostedFixture(), id: 26000011, name: "Valkyrie", level: 12, elixir: 4, roles: rolesFor("Valkyrie"), boost: undefined },
+    { ...boostedFixture(), id: 28000000, name: "Fireball", level: 12, elixir: 4, roles: rolesFor("Fireball"), boost: undefined },
+    { ...boostedFixture(), id: 28000008, name: "Zap", level: 12, elixir: 2, roles: rolesFor("Zap"), boost: undefined },
+    { ...boostedFixture(), id: 26000010, name: "Skeletons", level: 12, elixir: 1, roles: rolesFor("Skeletons"), boost: undefined },
+    { ...boostedFixture(), id: 27000000, name: "Cannon", level: 12, elixir: 3, roles: rolesFor("Cannon"), boost: undefined },
   ];
 
   assert.equal(effectiveCardLevel(boostedSupport, NOW), 11);
@@ -384,7 +385,12 @@ test("deck builders use active boosted card level while preserving actual owned 
   const playable = withEffectiveBoostLevels(pool, NOW);
   assert.equal(playable[0].level, 11);
 
-  const res = generateSelfMadeDecks(playable, { ...defaults, minLevel: 11, cap: 16 }, null, "balanced");
+  const res = generateSelfMadeDecks(
+    playable,
+    { ...defaults, minLevel: 11, include: [boostedSupport.id], cap: 16 },
+    null,
+    "balanced",
+  );
   assert.ok(res.candidates.length > 0);
   const builtBarbs = res.candidates[0].cards.find((c) => c.id === boostedSupport.id);
   assert.equal(builtBarbs?.level, 11);

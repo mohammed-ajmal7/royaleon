@@ -17,7 +17,9 @@ import { ApiExplorer } from "../components/ApiExplorer";
 import { readLocalHistory, withSnapshot, writeLocalHistory, emptyHistory, type PlayerHistory } from "../lib/localHistory";
 import { ElixirIcon } from "../components/ElixirIcon";
 import { formatBattleDate, formatBattleMode } from "../lib/battlePresentation";
-import { CardFormIcon, SpecialFormEmptyArt } from "../components/CardFormIcon";
+import { CardFormIcon } from "../components/CardFormIcon";
+import { SpecialFormEmptyArt } from "../components/CardFormIcon";
+import { applySavedCardBoosts, type SavedCardBoostMap } from "../lib/cardBoost";
 import { CardBoostIconOverlay, CollectionCardSummary } from "../components/CardBoostBadge";
 import { CardBoostManager, usePlayerCardBoosts } from "../components/CardBoostControls";
 import { getCardFormBadges } from "../lib/cardFormBadges";
@@ -113,11 +115,12 @@ function SpecialFormEmptyState({
     </button>
   </section>;
 }
-function MiniDeck({cards,select,active,variant,cap}:{cards:Card[];select?:(card:Card)=>void;active?:number;variant?:"default"|"overview";cap?:number}){
+function MiniDeck({cards,select,active,variant,cap,boosts,nowMs}:{cards:Card[];select?:(card:Card)=>void;active?:number;variant?:"default"|"overview";cap?:number;boosts?:SavedCardBoostMap;nowMs?:number}){
+  const viewCards=boosts?applySavedCardBoosts(cards,boosts,nowMs):cards;
   if(variant==="overview"&&select){
-    return <OverviewCurrentDeck cards={cards} cap={cap} select={select} renderArt={(c,form)=><CardArt card={c} form={form}/>}/>;
+    return <OverviewCurrentDeck cards={viewCards} cap={cap} boostNowMs={nowMs} select={select} renderArt={(c,form)=><CardArt card={c} form={form} nowMs={nowMs}/>}/>;
   }
-  return <DeckSlotGrid cards={cards} select={select} active={active} renderArt={(c,form)=><CardArt card={c} form={form}/>} subLabel={c=>c.evo===true?" · Evo unlocked".slice(3):c.hero===true?" · Hero unlocked".slice(3):""}/>;
+  return <DeckSlotGrid cards={viewCards} select={select} active={active} boostNowMs={nowMs} renderArt={(c,form)=><CardArt card={c} form={form} nowMs={nowMs}/>} subLabel={c=>c.evo===true?" · Evo unlocked".slice(3):c.hero===true?" · Hero unlocked".slice(3):""}/>;
 }
 export default function Home() {
   const [tab,setTab]=useState<Tab>("Profile");
@@ -315,7 +318,7 @@ export default function Home() {
                   </button>
                 </div>
               </div>
-              <MiniDeck cards={boostCtl.playerDeck} variant="overview" cap={player.cap} select={c=>{setSelectedCardForm("base");setSelectedCard(c);chooseTab("Cards")}}/>
+              <MiniDeck cards={player.deck} variant="overview" cap={player.cap} boosts={boostCtl.savedBoosts} nowMs={boostNowMs} select={c=>{setSelectedCardForm("base");setSelectedCard(c);chooseTab("Cards")}}/>
             </section>
             <SavedDeckComparisonPanel playerTag={player.tag} currentDeck={deck} catalog={player.catalog} cap={player.cap} mechanics={mechanics} battles={localBattles} onUseDeck={c=>{setDeck(c);setSelf(null);setSelectedCard(null);chooseTab("Decks");}}/>
             <ProfileQuickActions

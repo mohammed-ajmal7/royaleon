@@ -103,6 +103,7 @@ export function usePlayerCardBoosts(
     playerDeck: boostedPlayerDeck,
     playableCards,
     playableDeck,
+    savedBoosts,
     nowMs,
     setCardBoost,
     removeCardBoost,
