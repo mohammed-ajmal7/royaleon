@@ -2,7 +2,9 @@
 
 import type { ReactNode } from "react";
 import { Sparkles } from "lucide-react";
+import { resolveActiveBoost } from "../lib/cardBoost";
 import type { Card } from "../lib/model";
+import { CardBoostPill, useBoostClock } from "./CardBoostBadge";
 import { CardFormIcon } from "./CardFormIcon";
 
 export type ResolvedSlotInfo = {
@@ -23,6 +25,7 @@ export function cardSlotKind(slot?: Card["specialSlot"]): ResolvedSlotInfo["kind
 }
 
 export function cardSlotLabel(slot?: Card["specialSlot"]): string {
+  if (slot === "Wild") return "Evo / Hero";
   if (slot === "Evolved Champion") return "Evo Champ";
   return slot ?? "";
 }
@@ -36,7 +39,7 @@ export function activeCardArt(card: Card): string | undefined {
 
 /**
  * Resolves Clash Royale's canonical first-3 special slot identity for any 8-card deck:
- * 1 = Evolution Slot, 2 = Hero Slot, 3 = Wild Slot (Evo or Hero), 4–8 = Standard.
+ * 1 = Evolution, 2 = Hero, 3 = Evo / Hero, 4–8 = Standard.
  */
 export function resolveDeckSlot(
   card: Card,
@@ -49,8 +52,8 @@ export function resolveDeckSlot(
       badgeLabel: "1 · Evo",
       badgeSlot: "Evolution",
       state: "active",
-      subLabel: "Evo active",
-      tooltip: "Slot 1 — Evolution Slot (holds an Evolution card)",
+      subLabel: "Evolution",
+      tooltip: "Slot 1 — Evolution",
     };
   }
   if (card.specialSlot === "Hero") {
@@ -59,36 +62,28 @@ export function resolveDeckSlot(
       badgeLabel: "2 · Hero",
       badgeSlot: "Hero",
       state: "active",
-      subLabel: card.active === "hero" ? "Hero active" : "Champion",
-      tooltip: "Slot 2 — Hero Slot (holds a Hero or Champion card)",
+      subLabel: "Hero",
+      tooltip: "Slot 2 — Hero",
     };
   }
   if (card.specialSlot === "Wild") {
-    const activeForm =
-      card.active === "evolution"
-        ? "Wild · Evo"
-        : card.active === "hero"
-          ? "Wild · Hero"
-          : card.active === "champion"
-            ? "Wild · Champ"
-            : "Wild active";
     return {
       kind: "wild",
-      badgeLabel: (index === 1 ? "2" : "3") + " · Wild",
+      badgeLabel: (index === 1 ? "2" : "3") + " · Evo/Hero",
       badgeSlot: "Wild",
       state: "active",
-      subLabel: activeForm,
-      tooltip: "Slot 3 — Wild Slot (flexible slot accepting any eligible Evolution or Hero card)",
+      subLabel: "Evo / Hero",
+      tooltip: "Slot 3 — Evo / Hero",
     };
   }
   if (card.specialSlot === "Evolved Champion") {
     return {
       kind: "evolved-champion",
-      badgeLabel: "3 · Evo Champ",
+      badgeLabel: "3 · Evo/Hero",
       badgeSlot: "Evolved Champion",
       state: "active",
-      subLabel: "Evo Champion",
-      tooltip: "Evolved Champion in special slot 3",
+      subLabel: "Evo / Hero",
+      tooltip: "Slot 3 — Evo / Hero",
     };
   }
 
@@ -98,8 +93,8 @@ export function resolveDeckSlot(
       badgeLabel: "1 · Evo",
       badgeSlot: "Evolution",
       state: "open",
-      subLabel: card.evo === true ? "Evo unlocked" : "Open Evo slot",
-      tooltip: "Slot 1 — Evolution Slot (holds an Evolution card)",
+      subLabel: "Evolution",
+      tooltip: "Slot 1 — Evolution",
     };
   }
   if (!hasEvolvedChamp && index === 1) {
@@ -108,23 +103,18 @@ export function resolveDeckSlot(
       badgeLabel: "2 · Hero",
       badgeSlot: "Hero",
       state: "open",
-      subLabel: card.hero === true ? "Hero unlocked" : "Open Hero slot",
-      tooltip: "Slot 2 — Hero Slot (holds a Hero card)",
+      subLabel: "Hero",
+      tooltip: "Slot 2 — Hero",
     };
   }
   if (index === 2) {
     return {
       kind: "wild",
-      badgeLabel: "3 · Wild",
+      badgeLabel: "3 · Evo/Hero",
       badgeSlot: "Wild",
       state: "open",
-      subLabel:
-        card.evo === true
-          ? "Evo · Open Wild"
-          : card.hero === true
-            ? "Hero · Open Wild"
-            : "Evo / Hero slot",
-      tooltip: "Slot 3 — Wild Slot (accepts any eligible Evolution or Hero card)",
+      subLabel: "Evo / Hero",
+      tooltip: "Slot 3 — Evo / Hero",
     };
   }
 
@@ -132,14 +122,7 @@ export function resolveDeckSlot(
     kind: "",
     badgeLabel: "",
     state: "standard",
-    subLabel:
-      card.evo === true && card.hero === true
-        ? "Evo & Hero unlocked"
-        : card.evo === true
-          ? "Evo unlocked"
-          : card.hero === true
-            ? "Hero unlocked"
-            : "Standard",
+    subLabel: "Standard",
     tooltip: "",
   };
 }
@@ -188,7 +171,16 @@ export function DeckTileHead({
           }
         >
           <SlotBadgeIcon slot={slotInfo.badgeSlot} />
-          <span>{slotInfo.badgeLabel}</span>
+          <span>
+            {slotInfo.badgeLabel.startsWith("3 · ") ? (
+              <>
+                <span className="ri-overview-slot-prefix">3 · </span>
+                {slotInfo.badgeLabel.slice(4)}
+              </>
+            ) : (
+              slotInfo.badgeLabel
+            )}
+          </span>
         </span>
       ) : (
         <span className="ri-overview-slot-spacer" aria-hidden="true" />
@@ -208,13 +200,16 @@ export function DeckSlotGrid({
   active,
   renderArt,
   subLabel,
+  boostNowMs,
 }: {
   cards: Card[];
   select?: (card: Card) => void;
   active?: number;
   renderArt: (card: Card, form: "base" | "evolution" | "hero") => ReactNode;
   subLabel?: (card: Card, info: ResolvedSlotInfo) => string;
+  boostNowMs?: number;
 }) {
+  const nowMs = useBoostClock(cards, boostNowMs);
   const hasEvoChamp = cards.some((c) => c.specialSlot === "Evolved Champion");
   return (
     <div className="ri-deck-grid">
@@ -222,6 +217,7 @@ export function DeckSlotGrid({
         const slot = resolveDeckSlot(c, index, hasEvoChamp);
         const form = c.active === "evolution" ? "evolution" : c.active === "hero" ? "hero" : "base";
         const extraSub = subLabel ? subLabel(c, slot) : "";
+        const activeBoost = resolveActiveBoost(c, nowMs);
         return (
           <button
             type="button"
@@ -231,12 +227,13 @@ export function DeckSlotGrid({
             onClick={() => select?.(c)}
             disabled={!select}
             aria-pressed={select && active !== undefined ? active === c.id : undefined}
-            aria-label={c.name + ", level " + (c.level ?? "unknown")}
+            aria-label={c.name + ", level " + (c.level ?? "unknown") + (activeBoost ? ", boosted to level " + activeBoost.level : "")}
           >
             <DeckTileHead slotInfo={slot} levelLabel={"Lv " + (c.level ?? "?")} />
             {renderArt(c, form)}
             <strong>{c.name}</strong>
             <small>{c.specialSlot ? slot.subLabel : extraSub || slot.subLabel}</small>
+            {activeBoost && <CardBoostPill boost={activeBoost} compact />}
           </button>
         );
       })}

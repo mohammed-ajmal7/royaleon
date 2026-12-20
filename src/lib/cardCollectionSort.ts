@@ -36,6 +36,18 @@ function valueAtLevel(
     : null;
 }
 
+function highestPublishedMetricLevel(
+  card: Card,
+  metric: Exclude<CardStatSortMetric, "none">,
+  catalog: MechanicsCatalog,
+): number | null {
+  const count = metricLevelCount(card, metric, catalog);
+  for (let level = count; level >= 1; level--) {
+    if (valueAtLevel(card, metric, level, catalog) !== null) return level;
+  }
+  return null;
+}
+
 /**
  * Current uses the actual level in the player's card collection.
  * Max uses the highest published level for that metric; no scaling is guessed.
@@ -52,12 +64,30 @@ export function cardStatSortValue(
     return card.level == null ? null : valueAtLevel(card, metric, card.level, catalog);
   }
 
-  const count = metricLevelCount(card, metric, catalog);
-  for (let level = count; level >= 1; level--) {
-    const value = valueAtLevel(card, metric, level, catalog);
-    if (value !== null) return value;
+  const maxLevel = highestPublishedMetricLevel(card, metric, catalog);
+  return maxLevel === null ? null : valueAtLevel(card, metric, maxLevel, catalog);
+}
+
+/** Highest published level displayed for a card when comparing at Max. */
+export function cardMaxDisplayLevel(
+  card: Card,
+  metric: CardStatSortMetric,
+  catalog: MechanicsCatalog | null | undefined,
+  fallbackCap = 16,
+): number {
+  if (catalog) {
+    if (metric !== "none") {
+      const active = highestPublishedMetricLevel(card, metric, catalog);
+      if (active !== null) return active;
+    }
+    let best: number | null = null;
+    for (const candidate of ["hitpoints", "damage", "dps"] as const) {
+      const level = highestPublishedMetricLevel(card, candidate, catalog);
+      if (level !== null && (best === null || level > best)) best = level;
+    }
+    if (best !== null) return best;
   }
-  return null;
+  return fallbackCap;
 }
 
 /** Highest values first; cards without a published value stay at the bottom. */

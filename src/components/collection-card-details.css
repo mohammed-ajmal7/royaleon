@@ -14,10 +14,10 @@
   background:var(--ri-paper);
 }
 .ri-inspector-portrait{
-  display:grid;place-items:center;flex:0 0 51px;height:63px;
+  position:relative;display:grid;place-items:center;flex:0 0 51px;height:63px;
   overflow:hidden;border-radius:8px;background:var(--ri-soft);
 }
-.ri-inspector-portrait img{display:block;width:100%;height:100%;object-fit:contain}
+.ri-inspector-portrait > img{display:block;width:100%;height:100%;object-fit:contain}
 .ri-inspector-identity{min-width:0;flex:1}
 .ri-inspector-identity h2{
   font-size:19px;font-weight:720;line-height:1.18;letter-spacing:-.55px;
@@ -1110,6 +1110,7 @@
 }
 .ri-inspector-table{
   overflow:auto;
+  -webkit-overflow-scrolling:touch;
   border:1px solid #dce3ee;
   border-radius:10px;
   background:#fff;
@@ -1118,11 +1119,11 @@
   scrollbar-color:#c8d2e2 transparent;
 }
 .ri-inspector-table table{
-  width:100%;
-  min-width:520px;
+  width:max-content;
+  min-width:100%;
   border-collapse:separate;
   border-spacing:0;
-  table-layout:fixed;
+  table-layout:auto;
   color:#182235;
   font-size:11px;
 }
@@ -1133,31 +1134,39 @@
   position:sticky;
   top:0;
   z-index:2;
-  height:40px;
-  padding:6px 10px;
+  min-width:96px;
+  min-height:40px;
+  padding:7px 10px;
   border-bottom:1px solid #dce3ee;
   background:#f4f7fb;
   color:#52627b;
-  font-size:9px;
+  font-size:9.5px;
   font-weight:750;
-  letter-spacing:.2px;
+  letter-spacing:.15px;
   text-align:left;
-  white-space:nowrap;
+  vertical-align:middle;
+  white-space:normal;
 }
 .ri-inspector-table thead th:first-child{
   width:72px;
+  min-width:72px;
+  max-width:72px;
   left:0;
   z-index:3;
+  border-right:1px solid var(--ri-border);
+  white-space:nowrap;
 }
 .ri-level-table-column{
   display:inline-flex;
   align-items:center;
   gap:7px;
   min-width:0;
+  max-width:100%;
 }
 .ri-level-table-column-label{
-  overflow:hidden;
-  text-overflow:ellipsis;
+  overflow:visible;
+  white-space:normal;
+  line-height:1.15;
 }
 .ri-level-metric-icon{
   display:grid;
@@ -1205,9 +1214,15 @@
   left:0;
   z-index:1;
   width:72px;
+  min-width:72px;
+  max-width:72px;
+  border-right:1px solid var(--ri-border);
   color:#34435a;
   font-size:11px;
   font-weight:800;
+}
+.ri-inspector-table tbody td{
+  min-width:96px;
 }
 .ri-level-row-level{
   display:inline-flex;
@@ -1289,12 +1304,14 @@
 @media(max-width:560px){
   .ri-level-table-section{gap:6px}
   .ri-level-table-heading-copy strong{font-size:12px}
-  .ri-level-table-caption{font-size:8px}
+  .ri-level-table-caption{font-size:9.5px}
   .ri-inspector-table{border-radius:8px}
-  .ri-inspector-table table{min-width:500px}
-  .ri-inspector-table thead th{height:36px;padding:5px 8px}
-  .ri-inspector-table tbody th,
-  .ri-inspector-table tbody td{height:36px;padding:4px 8px}
+  .ri-inspector-table table{width:max-content;min-width:100%}
+  .ri-inspector-table thead th{min-width:86px;min-height:36px;height:auto;padding:6px 8px;font-size:9px}
+  .ri-inspector-table thead th:first-child,
+  .ri-inspector-table tbody th{width:64px;min-width:64px;max-width:64px;padding:5px 6px}
+  .ri-inspector-table tbody td{min-width:86px;height:36px;padding:4px 8px}
+  .ri-level-table-column{gap:5px}
   .ri-level-metric-icon{flex-basis:20px;width:20px;height:20px}
   .ri-level-metric-icon svg{width:12px;height:12px}
   .ri-level-table-value{font-size:10px}
@@ -1356,7 +1373,7 @@
   max-width:100%;
 }
 .ri-unified-level-table .ri-level-table-column-label{
-  max-width:150px;
+  max-width:120px;
 }
 .ri-inspector-ability-description+.ri-inspector-ability-description{
   margin-top:9px;
@@ -1409,7 +1426,7 @@
   .ri-inspector-unified-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
   .ri-ability-icon{flex-basis:34px;width:34px;height:34px}
   .ri-inspector-stat-delta{font-size:8px;padding:1px 4px}
-  .ri-unified-level-table .ri-level-table-column-label{max-width:112px}
+  .ri-unified-level-table .ri-level-table-column-label{max-width:96px}
 }
 
 /* Form badges in Card information use the shared in-game Evolution/Hero artwork. */
@@ -1563,4 +1580,43 @@
 .ri-inspector-information-facts .ri-inspector-fact{
   border:1px solid var(--ri-border);
   border-radius:8px;
+}
+.ri-inspector-boost-row{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:6px;
+  margin-top:5px;
+}
+.ri-inspector-boost-row .ri-card-boost-pill{
+  margin-top:0;
+}
+.ri-inspector-boost-actual{
+  font-size:11px;
+  font-weight:650;
+  color:var(--ri-sub);
+}
+.ri-inspector-boost-remove,
+.ri-inspector-boost-mark{
+  display:inline-flex;
+  align-items:center;
+  margin-top:5px;
+  padding:3px 9px;
+  border-radius:999px;
+  border:1px solid rgba(192,38,211,.36);
+  background:linear-gradient(135deg,#fdf4ff,#fae8ff);
+  color:#86198f;
+  font-size:10.5px;
+  font-weight:750;
+}
+.ri-inspector-boost-remove{
+  margin-top:0;
+  border-color:var(--ri-border);
+  background:var(--ri-surface-2);
+  color:var(--ri-sub);
+}
+html[data-theme="dark"] .ri-inspector-boost-mark{
+  border-color:rgba(232,121,249,.45);
+  background:rgba(192,38,211,.22);
+  color:#f5d0fe;
 }
