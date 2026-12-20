@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { sortCardsByStat, cardStatSortValue } from "../src/lib/cardCollectionSort";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CollectionCardSummary } from "../src/components/CardBoostBadge";
+import { cardMaxDisplayLevel, sortCardsByStat, cardStatSortValue } from "../src/lib/cardCollectionSort";
 import type { Card, } from "../src/lib/model";
 import type { MechanicsCard, MechanicsCatalog } from "../src/lib/mechanics";
 
@@ -101,7 +104,36 @@ test("Default order preserves the input order and Cards UI exposes all three sor
   assert.match(controls,/value === "current" \? "Current" : "Max"/);
   assert.match(page,/sortCardsByStat\(visible,cardsSort,cardsSortMode,mechanics\)/);
   assert.match(page,/<CardSortControls sort=\{cardsSort\} mode=\{cardsSortMode\} status=\{mechanicsStatus\}/);
+  assert.match(page,/CollectionCardSummary[\s\S]*compareMode=\{cardsSortMode\} sort=\{cardsSort\} mechanics=\{mechanics\} cap=\{player\.cap\}/);
+  assert.match(page,/CollectionCardDetails[\s\S]*initialLevel=\{tab==="Cards"&&cardsSortMode==="max"\?cardMaxDisplayLevel/);
   assert.match(page,/\{sortedVisible\.map\(c=>/);
   assert.match(css,/\.ri-card-sort-toggle/);
   assert.match(css,/\.ri-card-sort-toggle button\.is-active/);
+});
+
+test("Compare at Current vs Max updates each card level shown in CollectionCardSummary",()=>{
+  assert.equal(cardMaxDisplayLevel(a,"damage",catalog,16),2);
+  assert.equal(cardMaxDisplayLevel(noLevel,"damage",catalog,16),16);
+
+  const currentHtml=renderToStaticMarkup(
+    React.createElement(CollectionCardSummary,{
+      card:a,form:"base",compareMode:"current",sort:"damage",mechanics:catalog,cap:16,
+    }),
+  );
+  assert.match(currentHtml,/Lv 1/);
+
+  const maxHtml=renderToStaticMarkup(
+    React.createElement(CollectionCardSummary,{
+      card:a,form:"base",compareMode:"max",sort:"damage",mechanics:catalog,cap:16,
+    }),
+  );
+  assert.match(maxHtml,/Lv 2/);
+  assert.doesNotMatch(maxHtml,/Lv 1/);
+
+  const lockedMaxHtml=renderToStaticMarkup(
+    React.createElement(CollectionCardSummary,{
+      card:noLevel,form:"base",compareMode:"max",sort:"damage",mechanics:catalog,cap:16,
+    }),
+  );
+  assert.match(lockedMaxHtml,/Lv 16 · Locked/);
 });

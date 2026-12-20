@@ -10,16 +10,23 @@ import { readApiJson } from "../lib/safeFetchJson";
 import { ElixirIcon } from "./ElixirIcon";
 import { CardFormIcon } from "./CardFormIcon";
 import { CardAbilityIcon } from "./CardAbilityIcon";
+import { CardBoostIconOverlay, CardBoostInspectorBanner, useBoostClock } from "./CardBoostBadge";
+import { resolveActiveBoost } from "../lib/cardBoost";
 import { buildUnifiedLevelTable, buildUnifiedStatEntries } from "../lib/cardFormStats";
 
 type Form = "base" | "evolution" | "hero";
 type Props = {
   card: Card;
   initialForm?: Form;
+  initialLevel?: number;
   cap: number;
   mechanics: MechanicsCatalog | null;
   mechanicsLoading: boolean;
   deckAction?: { label: string; disabled: boolean; run: () => void };
+  boostNowMs?: number;
+  boostTargetLevel?: number;
+  onApplyBoost?: (level: number) => void;
+  onRemoveBoost?: () => void;
   onClose: () => void;
 };
 
@@ -315,13 +322,15 @@ function LevelStats({ baseSections, formSections, form, minimum, cap, viewing }:
 
 const formLabels: Record<Form, string> = { base: "Base", evolution: "Evolution", hero: "Hero" };
 
-export function CollectionCardDetails({ card, initialForm = "base", cap, mechanics, mechanicsLoading, deckAction, onClose }: Props) {
+export function CollectionCardDetails({ card, initialForm = "base", initialLevel, cap, mechanics, mechanicsLoading, deckAction, boostNowMs, boostTargetLevel, onApplyBoost, onRemoveBoost, onClose }: Props) {
+  const nowMs = useBoostClock([card], boostNowMs);
+  const activeBoost = resolveActiveBoost(card, nowMs);
   const dialog = useRef<HTMLDialogElement>(null);
   const levelPickerRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const levelPickerId = useId();
   const [form, setForm] = useState<Form>(initialForm);
-  const [level, setLevel] = useState(card.level ?? Math.min(11, cap));
+  const [level, setLevel] = useState(initialLevel ?? card.level ?? Math.min(11, cap));
   const [allLevels, setAllLevels] = useState(false);
   const [levelPickerOpen, setLevelPickerOpen] = useState(false);
   const [reference, setReference] = useState<CurrentReference | null>(null);
@@ -421,7 +430,7 @@ export function CollectionCardDetails({ card, initialForm = "base", cap, mechani
       <header className="ri-inspector-header">
         <div className="ri-inspector-portrait">
           {image ? <img src={image} alt=""/> : <Crown size={28} aria-hidden="true"/>}
-
+          <CardBoostIconOverlay card={card} nowMs={nowMs}/>
         </div>
         <div className="ri-inspector-identity">
           <h2 id={titleId}>{card.name}</h2>
@@ -432,6 +441,12 @@ export function CollectionCardDetails({ card, initialForm = "base", cap, mechani
             {card.elixir != null && <span className="ri-inspector-cost" aria-label={card.elixir+" elixir"}><ElixirIcon cost={card.elixir} size={24} decorative/>Elixir</span>}
           </div>
           <p className="ri-inspector-ownership">{card.owned ? card.level != null ? "Lv "+card.level+" · Current" : "Current" : "Not owned"}</p>
+          <CardBoostInspectorBanner card={card} nowMs={nowMs} onRemove={onRemoveBoost}/>
+          {!activeBoost && card.owned && onApplyBoost && boostTargetLevel && (card.level == null || card.level < boostTargetLevel) && (
+            <button type="button" className="ri-inspector-boost-mark" onClick={() => onApplyBoost(boostTargetLevel)}>
+              Mark boosted to Lv {boostTargetLevel}
+            </button>
+          )}
         </div>
         <button type="button" className="ri-close" aria-label="Close card details" onClick={() => dialog.current?.close()}><X size={21}/></button>
       </header>
@@ -532,6 +547,7 @@ export function CollectionCardDetails({ card, initialForm = "base", cap, mechani
             ...(card.maxStarLevel != null ? { "Maximum star level": String(card.maxStarLevel) } : {}),
             Evolution: evolutionStatus,
             Hero: heroStatus,
+            ...(activeBoost ? { Boosted: "BOOSTED · Level " + activeBoost.level } : {}),
             ...(profile?.arena ? { "Unlock arena": profile.arena } : {}),
             ...(card.roles.length ? { Roles: card.roles.join(", ") } : {}),
           }} unavailableFacts={[

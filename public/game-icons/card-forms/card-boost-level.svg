@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="boostArrowGrad" x1="32" y1="6" x2="32" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFB6FF"/>
+      <stop offset="42%" stop-color="#E856FA"/>
+      <stop offset="100%" stop-color="#A61EC7"/>
+    </linearGradient>
+    <linearGradient id="boostClockRim" x1="32" y1="26" x2="32" y2="54" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F8FAFC"/>
+      <stop offset="100%" stop-color="#DCE4F0"/>
+    </linearGradient>
+  </defs>
+  <path
+    d="M32 5.5 57.5 28.5c1.3 1.2.4 3.5-1.4 3.5H45.5v22c0 2.5-2 4.5-4.5 4.5H23c-2.5 0-4.5-2-4.5-4.5V32H7.9c-1.8 0-2.7-2.3-1.4-3.5L32 5.5Z"
+    fill="url(#boostArrowGrad)"
+    stroke="#2D0C3A"
+    stroke-width="3.2"
+    stroke-linejoin="round"
+  />
+  <path
+    d="M32 9.5 52.8 28.4H43.5v24.1c0 1.2-.9 2.2-2.2 2.2H22.7c-1.2 0-2.2-1-2.2-2.2V28.4h-9.3L32 9.5Z"
+    stroke="#FFD8FF"
+    stroke-opacity="0.55"
+    stroke-width="1.6"
+    stroke-linejoin="round"
+  />
+  <circle cx="32" cy="40.5" r="13.2" fill="#2D0C3A"/>
+  <circle cx="32" cy="40.5" r="11" fill="url(#boostClockRim)"/>
+  <circle cx="32" cy="40.5" r="8.6" fill="#FFFFFF"/>
+  <path d="M32 33.8v6.7l-4.5 2.4" stroke="#2D0C3A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="32" cy="40.5" r="1.8" fill="#A61EC7"/>
+</svg>

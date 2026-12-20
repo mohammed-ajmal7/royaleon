@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BookmarkPlus, Scale, Trash2 } from "lucide-react";
+import { BookmarkPlus, Check, Crown, Plus, Scale, Trash2, Trophy } from "lucide-react";
 import type { Battle, Card } from "../lib/model";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import {
@@ -12,6 +12,8 @@ import {
   writeSavedDecks,
   type SavedDeckRecord,
 } from "../lib/deckComparison";
+
+const canonicalSavedKey = (ids: number[]) => [...ids].sort((a, b) => a - b).join(";");
 
 /**
  * Compares user-saved decks side-by-side by observed win rate, battle count,
@@ -65,6 +67,11 @@ export function SavedDeckComparisonPanel({
     [battles, playerTag],
   );
 
+  const savedKeys = useMemo(
+    () => new Set(saved.map((d) => canonicalSavedKey(d.cardIds))),
+    [saved],
+  );
+
   const rows = useMemo(
     () => compareSavedDecks(saved, battles, catalog, cap, mechanics, playerTag),
     [saved, battles, catalog, cap, mechanics, playerTag],
@@ -82,17 +89,31 @@ export function SavedDeckComparisonPanel({
     );
   }
 
+  function winTone(rate: number | null): string {
+    if (rate == null) return "";
+    if (rate >= 55) return " is-good";
+    if (rate < 45) return " is-low";
+    return " is-mid";
+  }
+
   return (
     <section className="ri-panel ri-stack ri-dc-panel" aria-label="Saved decks library">
-      <div className="ri-section-title">
+      <div className="ri-section-title ri-dc-header">
         <div>
           <h2><Scale size={18} aria-hidden="true" /> Saved Decks · Personal Deck Comparison</h2>
-          <p>Save decks and compare win rate, battle sample size, crowns, modes, and weaknesses.</p>
+          <p>Compare saved decks by win rate, crowns, modes, and gaps.</p>
         </div>
+        <span className="ri-dc-count-pill">{rows.length} saved</span>
       </div>
 
-      <div className="ri-dc-save-bar">
-        <label className="ri-field">
+      <form
+        className="ri-dc-save-bar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleSaveCurrent();
+        }}
+      >
+        <label className="ri-field ri-dc-save-field">
           <span>Deck label (optional)</span>
           <input
             aria-label="Saved deck name"
@@ -102,36 +123,59 @@ export function SavedDeckComparisonPanel({
           />
         </label>
         <button
-          type="button"
-          className="ri-button"
+          type="submit"
+          className="ri-button ri-dc-save-btn"
           disabled={currentDeck.length !== 8}
-          onClick={handleSaveCurrent}
         >
           <BookmarkPlus size={15} aria-hidden="true" />
-          Save current 8-card deck
+          <span>Save current deck</span>
         </button>
-      </div>
+      </form>
 
       {battleDecks.length > 0 && (
-        <div className="ri-revamp-quick-picks">
-          <span className="ri-tiny ri-muted">Quick-save from recent battles:</span>
-          {battleDecks.slice(0, 5).map((bd) => (
-            <button
-              key={bd.deckKey}
-              type="button"
-              className="ri-chip"
-              onClick={() => persist(upsertSavedDeck(saved, bd.cards, bd.name, "battle"))}
-            >
-              + {bd.name} ({bd.count}×)
-            </button>
-          ))}
+        <div className="ri-dc-quick-section">
+          <div className="ri-dc-quick-head">
+            <span className="ri-dc-quick-eyebrow">Recent battle decks</span>
+            <span className="ri-dc-quick-hint">Tap to save</span>
+          </div>
+          <div className="ri-dc-quick-grid">
+            {battleDecks.slice(0, 6).map((bd) => {
+              const isSaved = savedKeys.has(bd.deckKey);
+              const lead = bd.cards.find((c) => c.roles.includes("Win condition")) ?? bd.cards[0];
+              return (
+                <button
+                  key={bd.deckKey}
+                  type="button"
+                  className={"ri-dc-quick-item" + (isSaved ? " is-saved" : "")}
+                  onClick={() => persist(upsertSavedDeck(saved, bd.cards, bd.name, "battle"))}
+                  title={isSaved ? `${bd.name} is saved (click to update)` : `Save ${bd.name}`}
+                >
+                  <span className="ri-dc-quick-thumb" aria-hidden="true">
+                    {lead?.image ? (
+                      <img src={lead.image} alt="" loading="lazy" />
+                    ) : (
+                      <span>{bd.name.slice(0, 2)}</span>
+                    )}
+                  </span>
+                  <span className="ri-dc-quick-copy">
+                    <strong>{bd.name}</strong>
+                    <small>{bd.count} {bd.count === 1 ? "battle" : "battles"}</small>
+                  </span>
+                  <span className="ri-dc-quick-action" aria-hidden="true">
+                    {isSaved ? <Check size={13} /> : <Plus size={13} />}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
       {rows.length === 0 ? (
-        <p className="ri-muted ri-tiny">
-          No saved decks yet. Save your active deck or a deck from recent battles above to compare performance.
-        </p>
+        <div className="ri-dc-empty">
+          <BookmarkPlus size={16} aria-hidden="true" />
+          <p>No saved decks yet. Save your active deck or tap a recent battle deck above.</p>
+        </div>
       ) : (
         <>
           <div className="ri-dc-table-wrap">
@@ -162,14 +206,20 @@ export function SavedDeckComparisonPanel({
                         />
                       </td>
                       <td>
-                        <strong>{row.record.name}</strong>
+                        <strong className="ri-dc-deck-title">{row.record.name}</strong>
                         <div className="ri-tiny ri-muted">
                           {row.avgElixir != null ? `${row.avgElixir.toFixed(2)} elixir` : "—"} · Score {row.evaluationScore.toFixed(0)}
                         </div>
                       </td>
-                      <td>{row.winRate != null ? `${row.winRate.toFixed(1)}%` : "—"}</td>
-                      <td>{row.wins}W–{row.losses}L <span className="ri-muted">(n={row.battles})</span></td>
                       <td>
+                        <span className={"ri-dc-win-pill" + winTone(row.winRate)}>
+                          {row.winRate != null ? `${row.winRate.toFixed(1)}%` : "—"}
+                        </span>
+                      </td>
+                      <td className="ri-dc-nowrap">
+                        {row.wins}W–{row.losses}L <span className="ri-muted">(n={row.battles})</span>
+                      </td>
+                      <td className="ri-dc-nowrap">
                         {row.avgCrownsFor != null && row.avgCrownsAgainst != null
                           ? `${row.avgCrownsFor.toFixed(1)}–${row.avgCrownsAgainst.toFixed(1)} (n=${row.crownSampleSize})`
                           : "—"}
@@ -183,13 +233,13 @@ export function SavedDeckComparisonPanel({
                         {row.weaknesses.length ? row.weaknesses.slice(0, 2).join(" · ") : "No major gaps"}
                       </td>
                       <td>
-                        <div className="ri-row">
-                          <button type="button" className="ri-text-button" onClick={() => onUseDeck(row.cards)}>
+                        <div className="ri-dc-row-actions">
+                          <button type="button" className="ri-dc-load-btn" onClick={() => onUseDeck(row.cards)}>
                             Load
                           </button>
                           <button
                             type="button"
-                            className="ri-text-button"
+                            className="ri-dc-delete-btn"
                             aria-label={`Remove ${row.record.name}`}
                             onClick={() => {
                               setSelectedIds((prev) => prev.filter((id) => id !== row.record.id));
@@ -218,8 +268,8 @@ export function SavedDeckComparisonPanel({
                         {row.cards.map((c) => c.name).join(" · ")}
                       </small>
                     </div>
-                    <span className="ri-status">
-                      {row.winRate != null ? `${row.winRate.toFixed(1)}% (n=${row.decided})` : "n=0"}
+                    <span className={"ri-dc-win-pill" + winTone(row.winRate)}>
+                      {row.winRate != null ? `${row.winRate.toFixed(1)}% · n=${row.decided}` : "n=0"}
                     </span>
                   </header>
                   <div className="ri-dc-mini-deck">
@@ -230,15 +280,25 @@ export function SavedDeckComparisonPanel({
                     ))}
                   </div>
                   <div className="ri-dc-metrics">
-                    <span>Crowns: {row.avgCrownsFor != null ? `${row.avgCrownsFor.toFixed(2)}` : "—"}</span>
-                    <span>Elixir: {row.avgElixir != null ? row.avgElixir.toFixed(2) : "—"}</span>
-                    <span>Cycle: {row.cycle ?? "—"}</span>
+                    <span>
+                      <Crown size={11} aria-hidden="true" /> Crowns:{" "}
+                      <b>{row.avgCrownsFor != null ? row.avgCrownsFor.toFixed(2) : "—"}</b>
+                    </span>
+                    <span>
+                      Elixir: <b>{row.avgElixir != null ? row.avgElixir.toFixed(2) : "—"}</b>
+                    </span>
+                    <span>
+                      Cycle: <b>{row.cycle ?? "—"}</b>
+                    </span>
                     {row.netTrophies != null && (
-                      <span>Net 🏆: {row.netTrophies > 0 ? "+" : ""}{row.netTrophies}</span>
+                      <span>
+                        <Trophy size={11} aria-hidden="true" /> Net:{" "}
+                        <b>{row.netTrophies > 0 ? "+" : ""}{row.netTrophies}</b>
+                      </span>
                     )}
                   </div>
                   <div className="ri-dc-weakness-list">
-                    <small className="ri-muted">Weaknesses &amp; risks:</small>
+                    <small className="ri-muted">Weaknesses &amp; risks</small>
                     {row.weaknesses.length ? (
                       <ul>
                         {row.weaknesses.map((w) => (
