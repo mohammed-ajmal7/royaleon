@@ -1,6 +1,6 @@
+import { buildBattleDeckCoaching } from "./battleCoaching";
 import { formatBattleMode } from "./battlePresentation";
-import { assessStrategy } from "./deckStrategy";
-import { deckAudit, defaults, evaluate, key, wilson } from "./engine";
+import { key, wilson } from "./engine";
 import type { MechanicsCatalog } from "./mechanics";
 import type { Battle, Card } from "./model";
 import { applySpecialSlotAssignments } from "./specialDeckSlots";
@@ -41,6 +41,7 @@ export type SavedDeckComparisonRow = {
   trophySampleSize: number;
   modes: DeckModeSplit[];
   weaknesses: string[];
+  winTips: string[];
 };
 
 const STORAGE_PREFIX = "ri-saved-decks-v1:";
@@ -161,9 +162,6 @@ export function compareSavedDecks(
 
       const cards = applySpecialSlotAssignments(resolvedCards);
       const deckKey = canonicalIdsKey(record.cardIds);
-      const evalSummary = evaluate(cards, { ...defaults, cap }, mechanics);
-      const strategy = assessStrategy(cards, mechanics);
-      const audit = deckAudit(cards);
 
       let matches = 0;
       let wins = 0;
@@ -241,23 +239,24 @@ export function compareSavedDecks(
         })
         .sort((a, b) => b.battles - a.battles || a.mode.localeCompare(b.mode));
 
-      const topBattleWeaknesses = Array.from(lossOppCards.entries())
-        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-        .slice(0, 2)
-        .map(([cardName, count]) => `Lost ${count}× when facing ${cardName}`);
-
-      const staticWeaknesses = [...audit.missing, ...strategy.risks]
-        .filter((v, idx, arr) => arr.indexOf(v) === idx)
-        .slice(0, 3);
-
-      const weaknesses = [...topBattleWeaknesses, ...staticWeaknesses].slice(0, 4);
+      const avgCrownsFor = crownSamples > 0 ? crownsFor / crownSamples : null;
+      const avgCrownsAgainst = crownSamples > 0 ? crownsAgainst / crownSamples : null;
+      const coaching = buildBattleDeckCoaching({
+        cards,
+        lossOppCards,
+        avgCrownsFor,
+        avgCrownsAgainst,
+        cap,
+        mechanics,
+        battles,
+      });
 
       return {
         record,
         cards,
-        avgElixir: evalSummary.avg,
-        cycle: evalSummary.cycle,
-        evaluationScore: evalSummary.score,
+        avgElixir: coaching.avgElixir,
+        cycle: coaching.cycle,
+        evaluationScore: coaching.evaluationScore,
         battles: matches,
         wins,
         losses,
@@ -265,13 +264,14 @@ export function compareSavedDecks(
         decided,
         winRate,
         wilsonLow: ci ? Number((ci.low * 100).toFixed(1)) : null,
-        avgCrownsFor: crownSamples > 0 ? crownsFor / crownSamples : null,
-        avgCrownsAgainst: crownSamples > 0 ? crownsAgainst / crownSamples : null,
+        avgCrownsFor,
+        avgCrownsAgainst,
         crownSampleSize: crownSamples,
         netTrophies: trophySamples > 0 ? netTrophies : null,
         trophySampleSize: trophySamples,
         modes,
-        weaknesses,
+        weaknesses: coaching.weaknesses,
+        winTips: coaching.winTips,
       };
     })
     .filter((row): row is SavedDeckComparisonRow => Boolean(row))

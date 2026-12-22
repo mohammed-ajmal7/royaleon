@@ -64,7 +64,7 @@ export async function recommendFromTop100(collection:Card[], q:Constraints, meta
   const locked=forced as Card[];
   const analyzer=createReplacementAnalyzer(pool,mechanics,collection);
   const usage=new Map(meta.usage.map(c=>[c.id,c.count]));
-  const highestLevel=Math.max(...pool.map(c=>c.level??0));
+  const highestLevel=Math.max(1,...pool.map(c=>c.level??0));
   const maxUsage=Math.max(1,...meta.usage.map(c=>c.count));
   const pairs=new Map<string,number>();
   const pairKey=(a:number,b:number)=>a<b?`${a}:${b}`:`${b}:${a}`;

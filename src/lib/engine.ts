@@ -319,9 +319,6 @@ export function evaluate(
     win: 18, air: 12, tank: 10, ground: 7,
     splash: 6, bigspell: 9, smallspell: 7,
   };
-  const base = features.reduce((sum, feature) =>
-    sum + feature.value * feature.weight, 0) /
-    features.reduce((sum, feature) => sum + feature.weight, 0);
   const penalty = audit.checks.reduce((sum, check) =>
     sum + (check.ok ? 0 : penaltyByCheck[check.id]), 0);
 

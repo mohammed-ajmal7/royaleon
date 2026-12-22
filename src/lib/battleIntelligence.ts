@@ -1,5 +1,7 @@
+import { buildBattleDeckCoaching } from "./battleCoaching";
 import { formatBattleMode } from "./battlePresentation";
 import { key } from "./engine";
+import type { MechanicsCatalog } from "./mechanics";
 import type { Battle, Card } from "./model";
 
 export type BattleStreak = {
@@ -55,6 +57,21 @@ export type DeckPerformance = {
   netTrophies: number | null;
   trophySampleSize: number;
   modes: string[];
+  lastPlayedAt: string;
+  weaknesses: string[];
+  winTips: string[];
+};
+
+export type ModeDeckGroup = {
+  mode: string;
+  battles: number;
+  wins: number;
+  losses: number;
+  unknown: number;
+  decided: number;
+  winRate: number | null;
+  lastPlayedAt: string;
+  decks: DeckPerformance[];
 };
 
 export type BattleIntelligenceReport = {
@@ -73,6 +90,7 @@ export type BattleIntelligenceReport = {
   crowns: CrownStats;
   modes: ModePerformance[];
   decks: DeckPerformance[];
+  decksByMode: ModeDeckGroup[];
   skippedDecksCount: number;
 };
 
@@ -105,6 +123,33 @@ function crownTotals(battle: Battle, playerTag?: string): { own: number; opp: nu
   return { own: ownPerson.crowns, opp: oppPrimary.crowns };
 }
 
+function parseBattleTimestamp(time: string): number {
+  if (!time) return 0;
+  const compact = time.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})/);
+  const normalized = compact
+    ? `${compact[1]}-${compact[2]}-${compact[3]}T${compact[4]}:${compact[5]}:${compact[6]}Z`
+    : time;
+  const parsed = Date.parse(normalized);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
+export function compareBattleTimeDesc(a: string, b: string): number {
+  const ta = parseBattleTimestamp(a);
+  const tb = parseBattleTimestamp(b);
+  if (ta !== tb) return tb - ta;
+  return b.localeCompare(a);
+}
+
+function exactDeckKey(cards: Card[]): string {
+  const base = key(cards);
+  const hasMissingId = cards.some((c) => !c.id || c.id <= 0);
+  if (!hasMissingId) return base;
+  return cards
+    .map((c) => `${c.id > 0 ? c.id : 0}:${c.name.toLowerCase()}`)
+    .sort()
+    .join(";");
+}
+
 function buildDeckLabel(cards: Card[]): string {
   const winCon = cards.find((c) => c.roles.includes("Win condition"));
   if (winCon) return winCon.name + " deck";
@@ -120,10 +165,11 @@ function buildDeckLabel(cards: Card[]): string {
 export function analyzeBattleIntelligence(
   battles: Battle[],
   playerTag?: string,
-  options: { trendWindow?: number } = {},
+  options: { trendWindow?: number; mechanics?: MechanicsCatalog | null } = {},
 ): BattleIntelligenceReport {
-  const sorted = [...battles].sort((a, b) => b.time.localeCompare(a.time));
+  const sorted = [...battles].sort((a, b) => compareBattleTimeDesc(a.time, b.time));
   const trendWindow = Math.max(3, options.trendWindow ?? 10);
+  const mechanics = options.mechanics ?? null;
 
   let wins = 0;
   let losses = 0;
@@ -149,22 +195,25 @@ export function analyzeBattleIntelligence(
     }
   >();
 
-  const deckMap = new Map<
-    string,
-    {
-      cards: Card[];
-      battles: number;
-      wins: number;
-      losses: number;
-      unknown: number;
-      crownsFor: number;
-      crownsAgainst: number;
-      crownSamples: number;
-      netTrophies: number;
-      trophySamples: number;
-      modes: Set<string>;
-    }
-  >();
+  type DeckAcc = {
+    cards: Card[];
+    battles: number;
+    wins: number;
+    losses: number;
+    unknown: number;
+    crownsFor: number;
+    crownsAgainst: number;
+    crownSamples: number;
+    netTrophies: number;
+    trophySamples: number;
+    modes: Set<string>;
+    lastPlayedAt: string;
+    lossOppCards: Map<string, number>;
+    deckBattles: Battle[];
+  };
+
+  const deckMap = new Map<string, DeckAcc>();
+  const modeDeckMap = new Map<string, Map<string, DeckAcc>>();
 
   let skippedDecksCount = 0;
 
@@ -214,35 +263,56 @@ export function analyzeBattleIntelligence(
 
     const ownPerson = resolveOwnPerson(b, playerTag);
     if (ownPerson && ownPerson.cards.length === 8) {
-      const deckKey = key(ownPerson.cards);
-      const dEntry = deckMap.get(deckKey) ?? {
-        cards: ownPerson.cards,
-        battles: 0,
-        wins: 0,
-        losses: 0,
-        unknown: 0,
-        crownsFor: 0,
-        crownsAgainst: 0,
-        crownSamples: 0,
-        netTrophies: 0,
-        trophySamples: 0,
-        modes: new Set<string>(),
+      const deckKey = exactDeckKey(ownPerson.cards);
+      const recordIntoDeckAcc = (map: Map<string, DeckAcc>) => {
+        const entry = map.get(deckKey) ?? {
+          cards: ownPerson.cards,
+          battles: 0,
+          wins: 0,
+          losses: 0,
+          unknown: 0,
+          crownsFor: 0,
+          crownsAgainst: 0,
+          crownSamples: 0,
+          netTrophies: 0,
+          trophySamples: 0,
+          modes: new Set<string>(),
+          lastPlayedAt: b.time,
+          lossOppCards: new Map<string, number>(),
+          deckBattles: [],
+        };
+        entry.battles += 1;
+        entry.deckBattles.push(b);
+        if (b.outcome === "win") entry.wins += 1;
+        else if (b.outcome === "loss") {
+          entry.losses += 1;
+          const seenOpp = new Set(b.opponent.flatMap((o) => o.cards.map((c) => c.name)));
+          for (const cardName of seenOpp) {
+            entry.lossOppCards.set(cardName, (entry.lossOppCards.get(cardName) ?? 0) + 1);
+          }
+        } else entry.unknown += 1;
+        if (crownInfo) {
+          entry.crownsFor += crownInfo.own;
+          entry.crownsAgainst += crownInfo.opp;
+          entry.crownSamples += 1;
+        }
+        if (typeof b.trophyChange === "number" && Number.isFinite(b.trophyChange)) {
+          entry.netTrophies += b.trophyChange;
+          entry.trophySamples += 1;
+        }
+        if (compareBattleTimeDesc(b.time, entry.lastPlayedAt) < 0) {
+          entry.lastPlayedAt = b.time;
+          entry.cards = ownPerson.cards;
+        }
+        entry.modes.add(modeLabel);
+        map.set(deckKey, entry);
       };
-      dEntry.battles += 1;
-      if (b.outcome === "win") dEntry.wins += 1;
-      else if (b.outcome === "loss") dEntry.losses += 1;
-      else dEntry.unknown += 1;
-      if (crownInfo) {
-        dEntry.crownsFor += crownInfo.own;
-        dEntry.crownsAgainst += crownInfo.opp;
-        dEntry.crownSamples += 1;
-      }
-      if (typeof b.trophyChange === "number" && Number.isFinite(b.trophyChange)) {
-        dEntry.netTrophies += b.trophyChange;
-        dEntry.trophySamples += 1;
-      }
-      dEntry.modes.add(modeLabel);
-      deckMap.set(deckKey, dEntry);
+
+      recordIntoDeckAcc(deckMap);
+
+      const perMode = modeDeckMap.get(modeLabel) ?? new Map<string, DeckAcc>();
+      recordIntoDeckAcc(perMode);
+      modeDeckMap.set(modeLabel, perMode);
     } else {
       skippedDecksCount += 1;
     }
@@ -322,32 +392,77 @@ export function analyzeBattleIntelligence(
     })
     .sort((a, b) => b.battles - a.battles || a.mode.localeCompare(b.mode));
 
-  const decks: DeckPerformance[] = Array.from(deckMap.entries())
-    .map(([deckKey, d]) => {
-      const dDecided = d.wins + d.losses;
+  const toDeckList = (map: Map<string, DeckAcc>): DeckPerformance[] =>
+    Array.from(map.entries())
+      .map(([deckKey, d]) => {
+        const dDecided = d.wins + d.losses;
+        const avgCrownsFor = d.crownSamples > 0 ? d.crownsFor / d.crownSamples : null;
+        const avgCrownsAgainst = d.crownSamples > 0 ? d.crownsAgainst / d.crownSamples : null;
+        const coaching = buildBattleDeckCoaching({
+          cards: d.cards,
+          lossOppCards: d.lossOppCards,
+          avgCrownsFor,
+          avgCrownsAgainst,
+          mechanics,
+          battles: d.deckBattles,
+        });
+        return {
+          deckKey,
+          cards: d.cards,
+          label: buildDeckLabel(d.cards),
+          battles: d.battles,
+          wins: d.wins,
+          losses: d.losses,
+          unknown: d.unknown,
+          decided: dDecided,
+          winRate: dDecided > 0 ? (d.wins / dDecided) * 100 : null,
+          avgCrownsFor,
+          avgCrownsAgainst,
+          crownSampleSize: d.crownSamples,
+          netTrophies: d.trophySamples > 0 ? d.netTrophies : null,
+          trophySampleSize: d.trophySamples,
+          modes: Array.from(d.modes).sort(),
+          lastPlayedAt: d.lastPlayedAt,
+          weaknesses: coaching.weaknesses,
+          winTips: coaching.winTips,
+        };
+      })
+      .sort(
+        (a, b) =>
+          compareBattleTimeDesc(a.lastPlayedAt, b.lastPlayedAt) ||
+          b.battles - a.battles ||
+          (b.winRate ?? -1) - (a.winRate ?? -1) ||
+          a.label.localeCompare(b.label),
+      );
+
+  const decks = toDeckList(deckMap);
+
+  const decksByMode: ModeDeckGroup[] = Array.from(modeDeckMap.entries())
+    .map(([mode, map]) => {
+      const m = modeMap.get(mode);
+      const groupDecks = toDeckList(map);
+      const groupWins = m?.wins ?? groupDecks.reduce((acc, d) => acc + d.wins, 0);
+      const groupLosses = m?.losses ?? groupDecks.reduce((acc, d) => acc + d.losses, 0);
+      const groupUnknown = m?.unknown ?? groupDecks.reduce((acc, d) => acc + d.unknown, 0);
+      const groupBattles = m?.battles ?? groupDecks.reduce((acc, d) => acc + d.battles, 0);
+      const groupDecided = groupWins + groupLosses;
       return {
-        deckKey,
-        cards: d.cards,
-        label: buildDeckLabel(d.cards),
-        battles: d.battles,
-        wins: d.wins,
-        losses: d.losses,
-        unknown: d.unknown,
-        decided: dDecided,
-        winRate: dDecided > 0 ? (d.wins / dDecided) * 100 : null,
-        avgCrownsFor: d.crownSamples > 0 ? d.crownsFor / d.crownSamples : null,
-        avgCrownsAgainst: d.crownSamples > 0 ? d.crownsAgainst / d.crownSamples : null,
-        crownSampleSize: d.crownSamples,
-        netTrophies: d.trophySamples > 0 ? d.netTrophies : null,
-        trophySampleSize: d.trophySamples,
-        modes: Array.from(d.modes).sort(),
+        mode,
+        battles: groupBattles,
+        wins: groupWins,
+        losses: groupLosses,
+        unknown: groupUnknown,
+        decided: groupDecided,
+        winRate: groupDecided > 0 ? (groupWins / groupDecided) * 100 : null,
+        lastPlayedAt: groupDecks[0]?.lastPlayedAt ?? "",
+        decks: groupDecks,
       };
     })
     .sort(
       (a, b) =>
+        compareBattleTimeDesc(a.lastPlayedAt, b.lastPlayedAt) ||
         b.battles - a.battles ||
-        (b.winRate ?? -1) - (a.winRate ?? -1) ||
-        a.label.localeCompare(b.label),
+        a.mode.localeCompare(b.mode),
     );
 
   return {
@@ -380,6 +495,7 @@ export function analyzeBattleIntelligence(
     },
     modes,
     decks,
+    decksByMode,
     skippedDecksCount,
   };
 }

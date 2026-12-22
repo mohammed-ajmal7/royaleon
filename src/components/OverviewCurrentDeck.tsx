@@ -5,7 +5,7 @@ import { Check, Copy, ExternalLink } from "lucide-react";
 import { deckLink } from "../lib/engine";
 import { resolveActiveBoost } from "../lib/cardBoost";
 import type { Card } from "../lib/model";
-import { CardBoostPill, useBoostClock } from "./CardBoostBadge";
+import { useBoostClock } from "./CardBoostBadge";
 import {
   cardSlotKind,
   cardSlotLabel,
@@ -163,7 +163,11 @@ export function OverviewCurrentDeck({
             type="button"
             key={c.id}
             title={slotInfo.tooltip || undefined}
-            className={"ri-deck-tile ri-overview-deck-card" + deckSlotStateClasses(slotInfo)}
+            className={
+              "ri-deck-tile ri-overview-deck-card" +
+              deckSlotStateClasses(slotInfo) +
+              (activeBoost ? " is-boosted" : "")
+            }
             onClick={() => select(c)}
             aria-label={
               c.name +
@@ -174,12 +178,11 @@ export function OverviewCurrentDeck({
               (slotInfo.badgeLabel ? ", " + slotInfo.badgeLabel + " slot (" + slotInfo.state + ")" : "")
             }
           >
-            <DeckTileHead slotInfo={slotInfo} levelLabel={"Lv " + (c.level ?? "?")} capped={isCapped} />
+            <DeckTileHead slotInfo={slotInfo} levelLabel={"Lv " + (c.level ?? "?")} capped={isCapped} boost={activeBoost} />
             {renderArt(c, form)}
             <div className="ri-overview-deck-card-body">
               <strong>{c.name}</strong>
               <small className="ri-overview-deck-card-sub">{slotInfo.subLabel}</small>
-              {activeBoost && <CardBoostPill boost={activeBoost} compact />}
             </div>
           </button>
         );

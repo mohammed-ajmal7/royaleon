@@ -1,8 +1,8 @@
 "use client";
 import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Check, ChevronRight, Crown, ExternalLink, Flame, Frown, Globe2, History, Layers3, Medal, Percent, Repeat2, Search, Shield, Smile, Swords, Trophy, X } from "lucide-react";
-import { type Card, type Snapshot } from "../lib/model";
+import { Check, ChevronRight, Crown, ExternalLink, Flame, Frown, Globe2, History, Layers3, Repeat2, Search, Shield, Smile, Swords, Trophy, X } from "lucide-react";
+import { ARCHER_QUEEN_EVOLUTION_IMAGE, type Card, type Snapshot } from "../lib/model";
 import { defaults, deckLink, evaluate, stats } from "../lib/engine";
 import { type MechanicsCatalog } from "../lib/mechanics";
 import { generateSelfMadeDecks, type SelfMadeResult } from "../lib/selfMadeDeckLab";
@@ -25,7 +25,6 @@ import { CardBoostManager, usePlayerCardBoosts } from "../components/CardBoostCo
 import { getCardFormBadges } from "../lib/cardFormBadges";
 import { DeckLaboratory } from "../components/DeckLaboratory";
 import { DeckAnalysisSection } from "../components/DeckAnalysisSection";
-import { SavedDeckComparisonPanel } from "../components/SavedDeckComparisonPanel";
 import { DeckGeneratorPreferences } from "../components/DeckGeneratorPreferences";
 import { ClanPanel } from "../components/ClanPanel";
 import { MetaPanel, summarizeEncounteredCards } from "../components/MetaPanel";
@@ -35,6 +34,8 @@ import { ProfileQuickActions } from "../components/ProfileQuickActions";
 import { RecentPlayerTags } from "../components/RecentPlayerTags";
 import { PlayerProgressPanel } from "../components/PlayerProgressPanel";
 import { BattleIntelligencePanel } from "../components/BattleIntelligencePanel";
+import { OpponentThreatsPanel } from "../components/OpponentThreatsPanel";
+import { BattleMatchContext } from "../components/BattleMatchContext";
 import { OverviewCurrentDeck, OverviewDeckShareActions, OverviewSlotSummaryChips } from "../components/OverviewCurrentDeck";
 import {
   GraphicalSelect,
@@ -77,8 +78,10 @@ function CardFormBadges({card}:{card:Card}){
 function CardArt({card,size="normal",form="base",nowMs}:{card:Card;size?:"normal"|"small";form?:CardPreviewForm;nowMs?:number}){
   const image = form === "evolution" ? card.evolutionImage ?? card.image :
     form === "hero" ? card.heroImage ?? card.image : card.image;
+  const fallback = card.name === "Archer Queen" && form === "evolution"
+    ? ARCHER_QUEEN_EVOLUTION_IMAGE : card.image;
   return <div className={"ri-art "+(size==="small"?"ri-art-small":"")}>
-    {image?<img src={image} alt="" loading="lazy"/>:<Crown size={22}/>}
+    {image?<img src={image} alt="" loading="lazy" onError={e=>{const el=e.currentTarget;if(fallback&&el.dataset.fb!=="1"){el.dataset.fb="1";el.src=fallback;}}}/>:<Crown size={22}/>}
     {!card.tower&&<span className="ri-cost" aria-label={card.elixir==null?"Variable elixir cost":card.elixir+" elixir"}><ElixirIcon cost={card.elixir} size={28} decorative/></span>}
     <CardFormBadges card={card}/>
     <CardBoostIconOverlay card={card} nowMs={nowMs}/>
@@ -275,7 +278,7 @@ export default function Home() {
       tab==="Meta"?<>
         <div className="ri-heading"><h1>Meta</h1>
           {player&&<span className="ri-tag">#{player.tag.replace(/^#/,"")}</span>}</div>
-        <MetaPanel battles={localBattles} onInspectPlayer={inspectPlayerTag}/>
+        <MetaPanel battles={localBattles} catalog={player?.catalog} onInspectPlayer={inspectPlayerTag} onUseDeck={player?cards=>{setDeck(cards);chooseTab("Decks");}:undefined}/>
         <PlayerComparisonPanel player={player} mechanics={mechanics} onInspectPlayer={inspectPlayerTag}/>
       </>:<>
         <div className="ri-heading"><h1>{tab}</h1>
@@ -320,7 +323,6 @@ export default function Home() {
               </div>
               <MiniDeck cards={player.deck} variant="overview" cap={player.cap} boosts={boostCtl.savedBoosts} nowMs={boostNowMs} select={c=>{setSelectedCardForm("base");setSelectedCard(c);chooseTab("Cards")}}/>
             </section>
-            <SavedDeckComparisonPanel playerTag={player.tag} currentDeck={deck} catalog={player.catalog} cap={player.cap} mechanics={mechanics} battles={localBattles} onUseDeck={c=>{setDeck(c);setSelf(null);setSelectedCard(null);chooseTab("Decks");}}/>
             <ProfileQuickActions
               player={player}
               deck={deck}
@@ -350,7 +352,7 @@ export default function Home() {
               initialLevel={tab==="Cards"&&cardsSortMode==="max"?cardMaxDisplayLevel(activeCard,cardsSort,mechanics,player.cap):undefined}
               mechanics={mechanics} mechanicsLoading={mechanicsStatus==="loading"} boostNowMs={boostNowMs}
               boostTargetLevel={Math.min(player.cap,Math.max(2,player.kingLevel??Math.min(11,player.cap)))}
-              onApplyBoost={lvl=>boostCtl.setCardBoost(activeCard.id,lvl,24*30)}
+              onApplyBoost={(lvl,hours)=>boostCtl.setCardBoost(activeCard.id,lvl,hours??24*30)}
               onRemoveBoost={()=>boostCtl.removeCardBoost(activeCard.id)}
               onClose={()=>setSelectedCard(null)}
               deckAction={activeCard.owned&&!activeCard.tower ? {
@@ -504,16 +506,8 @@ export default function Home() {
             </section>}/>
           </div>}
           {tab==="Battles"&&<div className="ri-stack">
-            <BattleIntelligencePanel battles={localBattles} playerTag={player.tag} onUseDeck={cards=>{setDeck(cards);chooseTab("Decks");}}/>
-            {battleCounters.length>0&&<section className="ri-panel ri-revamp-encounters">
-              <div className="ri-revamp-encounters-head">
-                <strong><Swords size={15} aria-hidden="true"/> Opponent threats</strong>
-                <button type="button" className="ri-text-button" onClick={()=>chooseTab("Meta")}>Meta leaderboards <ChevronRight size={14}/></button>
-              </div>
-              <div className="ri-revamp-counter-chips">
-                {battleCounters.map(([name,count])=><span className="ri-status" key={name}>{name} · {count}</span>)}
-              </div>
-            </section>}
+            <BattleIntelligencePanel battles={localBattles} playerTag={player.tag} mechanics={mechanics} onUseDeck={cards=>{setDeck(cards);chooseTab("Decks");}}/>
+            <OpponentThreatsPanel battles={localBattles} onOpenMeta={()=>chooseTab("Meta")}/>
             <section className="ri-panel ri-battle-log-panel" aria-label="Match log">
               <div className="ri-section-title ri-battle-log-head">
                 <div><h2><History size={17} aria-hidden="true"/> Match log <span className="ri-count-pill">{matches.length}</span></h2>
@@ -531,7 +525,8 @@ export default function Home() {
               ).join(" + ");
               const opponentNames=b.opponent.map(person=>person.name).join(" + ");
               const singleOpponentName=b.opponent[0]?.name??"Unknown opponent";
-              const ownCrowns=b.team[0]?.crowns,oppCrowns=b.opponent[0]?.crowns;
+              const ownCrowns=(ownTeamIndex>=0?b.team[ownTeamIndex]:b.team[0])?.crowns,oppCrowns=b.opponent[0]?.crowns;
+              const outcomeTone=b.outcome==="win"?" is-win":b.outcome==="loss"?" is-loss":" is-unknown";
               const playerDeck=(person:Snapshot["battles"][number]["team"][number],index:number,side:"team"|"opponent")=>
                 <article className="ri-battle-player" key={(person.tag||person.name)+"-"+index}>
                   <header className="ri-battle-player-heading">
@@ -544,19 +539,21 @@ export default function Home() {
                     ? <MiniDeck cards={person.cards}/>
                     : <p className="ri-battle-no-deck">No deck cards returned.</p>}
                 </article>;
-              return <details className={"ri-battle"+(isTwoVTwo?" ri-battle-2v2":"")} key={b.id}>
+              return <details className={"ri-battle"+(isTwoVTwo?" ri-battle-2v2":"")+outcomeTone} key={b.id}>
                 <summary>
                   <span className="ri-battle-name"><strong>{isTwoVTwo
                     ? yourTeamNames+" vs "+opponentNames
                     : singleOpponentName}</strong><small>{formatBattleMode(b.mode,isTwoVTwo)} · {formatBattleDate(b.time)}</small></span>
-                  {ownCrowns!=null&&oppCrowns!=null&&<span className="ri-battle-crowns"><Crown size={12} aria-hidden="true"/>{ownCrowns}–{oppCrowns}</span>}
-                  <span className={"ri-battle-result "+(b.outcome==="win"?"is-win":b.outcome==="loss"?"is-loss":"is-unknown")}>
-                    {b.outcome==="win" ? <Smile size={14} strokeWidth={2.2} aria-hidden="true"/> :
-                      b.outcome==="loss" ? <Frown size={14} strokeWidth={2.2} aria-hidden="true"/> :
-                        <Swords size={13} strokeWidth={2.2} aria-hidden="true"/>}
-                    <span>{b.outcome.toUpperCase()}</span>
-                    {b.trophyChange!=null&&<small className="ri-battle-trophy-change">{(b.trophyChange>0?"+":"")+b.trophyChange}</small>}
-                  </span><ChevronRight size={16}/></summary>
+                  <span className="ri-battle-meta">
+                    {ownCrowns!=null&&oppCrowns!=null&&<span className="ri-battle-crowns"><Crown size={12} aria-hidden="true"/>{ownCrowns}–{oppCrowns}</span>}
+                    <span className={"ri-battle-result "+(b.outcome==="win"?"is-win":b.outcome==="loss"?"is-loss":"is-unknown")}>
+                      {b.outcome==="win" ? <Smile size={14} strokeWidth={2.2} aria-hidden="true"/> :
+                        b.outcome==="loss" ? <Frown size={14} strokeWidth={2.2} aria-hidden="true"/> :
+                          <Swords size={13} strokeWidth={2.2} aria-hidden="true"/>}
+                      <span>{b.outcome.toUpperCase()}</span>
+                      {b.trophyChange!=null&&<small className="ri-battle-trophy-change">{(b.trophyChange>0?"+":"")+b.trophyChange}</small>}
+                    </span><ChevronRight size={16}/>
+                  </span></summary>
                 <div className="ri-battle-detail">
                   {isTwoVTwo
                     ? <>
@@ -572,9 +569,7 @@ export default function Home() {
                         </div>
                       </>
                     : <>
-                        <div className="ri-battle-match-context" aria-label="Match details">
-                          <div><small>Opponent</small><strong>{singleOpponentName}</strong></div>
-                        </div>
+                        <BattleMatchContext battle={b} opponentName={singleOpponentName} onUseDeck={cards=>{setDeck(cards);chooseTab("Decks");}}/>
                         <div className="ri-battle-decks">
                           <section className="ri-battle-deck-panel">
                             <header><strong>Your Deck</strong><small>{b.team[0]?.cards.length??0}/8 cards</small></header>

@@ -32,6 +32,7 @@ import {
 import { ElixirIcon } from "./ElixirIcon";
 import { Card, Snapshot, Battle, roleGroups } from "../lib/model";
 import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
+import { safeParseJson } from "../lib/safeFetchJson";
 import { demo } from "../lib/demo";
 import {
   emptyHistory,
@@ -597,13 +598,14 @@ export default function App() {
         headers:{"Content-Type":"application/json",...(access?{"x-app-access-key":access}:{})},
         body:JSON.stringify({tag:s.tag,top:globalTopLimit}),
       });
-      if(!response.ok) {const value=await response.json();throw new Error(value.error??"Live scan failed.");}
+      if(!response.ok) {const value=await safeParseJson<{error?:string}>(response);throw new Error(value?.error??`Live scan failed (HTTP ${response.status}).`);}
       if(!response.body)throw new Error("Streaming data is unavailable. No offline result was used.");
       reader=response.body.getReader();
       const decoder=new TextDecoder();let buffer="";
       const consume=async(line:string)=>{
         if(!line.trim()||run!==labRun.current)return;
-        const event=JSON.parse(line) as LabEvent;
+        let event:LabEvent;
+        try{event=JSON.parse(line) as LabEvent;}catch{throw new Error("Received an incomplete scan update.");}
         if(event.type==="progress")setLabProgress(event.progress);
         else if(event.type==="error") {setLabFailed(event.failed??[]);throw new Error(event.error);}
         else if(event.type==="complete") {
@@ -784,7 +786,6 @@ export default function App() {
     }
   }
   function answer(text: string) {
-    const e = evaluate(deck, q, mechanics);
     const strategy=assessStrategy(deck,mechanics,{focus,battles:s.battles});
     const air=strategy.scenarios.find(x=>x.id==="air");
     const a = /air|balloon|lava/i.test(text)

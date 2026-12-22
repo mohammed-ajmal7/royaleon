@@ -131,13 +131,6 @@ const firstByKey = (data: Row[]): Map<string, Row> => {
 };
 const positive = (value: number | null): number | null =>
   value !== null && value > 0 ? value : null;
-const numberFrom = (...fields: unknown[]): number | null => {
-  for (const value of fields) {
-    const x = n(value);
-    if (x !== null && x > 0) return x;
-  }
-  return null;
-};
 const boolFrom = (...values: unknown[]): boolean | null => {
   for (const value of values) {
     const b = bool(value);

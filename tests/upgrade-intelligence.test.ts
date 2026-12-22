@@ -9,6 +9,13 @@ import {
   requiredCardsForNextLevel,
   UpgradePriorityPanel,
 } from "../src/components/UpgradePriorityPanel";
+import {
+  CR_RESOURCES,
+  emptyResources,
+  goldForNextLevel,
+  mergeSavedAndApiResources,
+  simulateResourceUpgradePlan,
+} from "../src/lib/upgradeResources";
 import { clearCache, publicFormUsage } from "../server/service";
 
 function makeCard(id: number, name: string, level: number, roles: string[]): Card {
@@ -134,7 +141,13 @@ test("UpgradePriority supports All, Collection (non-deck), and Deck scopes plus 
     { rarity: "Common", count: 400 },
     { rarity: "Rare", count: 55 },
   ]);
-  assert.deepEqual(inventory.apiBudget, { gold: 50000, wildCards: 120, shards: 4 });
+  assert.deepEqual(inventory.apiBudget, {
+    gold: 50000,
+    starPoints: 9500,
+    commonWildCards: 120,
+    shards: 4,
+    evoShards: 4,
+  });
 });
 
 test("UpgradePriority All keeps CR top grade order across owned, capped, and unowned cards, and Evo & Hero labels got unlocks", () => {
@@ -568,4 +581,141 @@ test("UpgradePriorityPanel renders card-copy, 6-cube Evo, and 200-cube Hero mete
     zeroWinCheck.map((c) => c.card.name),
     ["Royal Giant", "Wizard"],
   );
+});
+
+test("UpgradePriority Resources tab models all CR Magic Items & currencies and builds an actionable upgrade plan", () => {
+  assert.equal(CR_RESOURCES.length, 12);
+  assert.equal(goldForNextLevel("Common", 11, 16), 25_000);
+  assert.equal(goldForNextLevel("Rare", 11, 16), 25_000);
+  assert.equal(goldForNextLevel("Champion", 10, 16), null);
+  assert.equal(goldForNextLevel("Common", 16, 16), null);
+
+  // Legacy saved shards migrate cleanly to evoShards while honoring API defaults
+  const migrated = mergeSavedAndApiResources(
+    { gold: 45_000, wildCards: 550, shards: 4, heroCoins: 135 },
+    { starPoints: 23_106, gems: 1_246 },
+  );
+  assert.equal(migrated.gold, 45_000);
+  assert.equal(migrated.commonWildCards, 550);
+  assert.equal(migrated.evoShards, 4);
+  assert.equal(migrated.heroCoins, 135);
+  assert.equal(migrated.starPoints, 23_106);
+  assert.equal(migrated.gems, 1_246);
+
+  const knight = { ...makeCard(501, "Knight", 11, ["Mini tank"]), rarity: "Common" };
+  const hog = { ...makeCard(502, "Hog Rider", 11, ["Win condition"]), rarity: "Rare", hasEvolution: true };
+  const archerQueen = {
+    ...makeCard(503, "Archer Queen", 11, ["Air defense"]),
+    rarity: "Champion",
+    hasHero: true,
+  };
+
+  const plan = simulateResourceUpgradePlan({
+    levelCandidates: [
+      { card: knight, inSelectedDeck: true, status: "upgrade" },
+      { card: hog, inSelectedDeck: true, status: "upgrade" },
+    ],
+    evoCandidates: [{ card: hog, inSelectedDeck: true, status: "form-locked" }],
+    heroCandidates: [{ card: archerQueen, inSelectedDeck: true, status: "form-locked" }],
+    copiesByCardId: new Map([[501, 1000], [502, 160]]),
+    evoShardsByCardId: new Map(),
+    heroCoinsByCardId: new Map(),
+    resource: emptyResources({
+      gold: 55_000,
+      commonWildCards: 550,
+      rareWildCards: 246,
+      evoShards: 6,
+      heroCoins: 200,
+      boostPotions: 8,
+    }),
+    cap: 16,
+    requiredCardsForLevel: requiredCardsForNextLevel,
+  });
+
+  // 1500 Common needed for Lv11->12 (1000 owned + 500 Common Wilds, 25k Gold)
+  // 400 Rare needed for Lv11->12 (160 owned + 240 Rare Wilds, 25k Gold) -> 50k Gold spent, 5k Gold left
+  assert.equal(plan.summary.affordableLevelUps, 2);
+  assert.equal(plan.summary.goldSpent, 50_000);
+  assert.equal(plan.summary.goldRemaining, 5_000);
+  assert.equal(plan.summary.wildsSpentTotal, 740);
+  assert.equal(plan.summary.affordableEvos, 1);
+  assert.equal(plan.summary.affordableHeroes, 1);
+  assert.equal(plan.levelSteps[0].card.name, "Knight");
+  assert.equal(plan.levelSteps[0].wildsUsed, 500);
+  assert.equal(plan.levelSteps[1].card.name, "Hog Rider");
+  assert.equal(plan.levelSteps[1].wildsUsed, 240);
+  assert.equal(plan.evoSteps[0].card.name, "Hog Rider");
+  assert.equal(plan.heroSteps[0].card.name, "Archer Queen");
+
+  const vaultHtml = renderToStaticMarkup(
+    React.createElement(UpgradePriorityPanel, {
+      playerTag: "#YOU",
+      cards: [knight, hog, archerQueen],
+      catalog: [knight, hog, archerQueen],
+      deck: [knight, hog],
+      cap: 16,
+      initialSection: "resources",
+      rawProfile: {
+        gold: 55_000,
+        gems: 1_246,
+        starPoints: 23_106,
+        crystals: 0,
+        boostPotions: 8,
+        evoShards: 6,
+        heroCoins: 200,
+        cards: [{ id: 501, count: 1000 }, { id: 502, count: 160 }],
+      },
+      onSelectCard: () => {},
+    }),
+  );
+  assert.match(vaultHtml, /Resources &amp; Magic Items/);
+  assert.match(vaultHtml, /Common Wild Cards/);
+  assert.match(vaultHtml, /Rare Wild Cards/);
+  assert.match(vaultHtml, /Epic Wild Cards/);
+  assert.match(vaultHtml, /Legendary Wild Cards/);
+  assert.match(vaultHtml, /Champion Wild Cards/);
+  assert.match(vaultHtml, /Boost Potion/);
+  assert.match(vaultHtml, /Evo Wild Shards/);
+  assert.match(vaultHtml, /Hero Coins/);
+  assert.match(vaultHtml, /Crystals/);
+  assert.match(vaultHtml, /Star Points/);
+  assert.match(vaultHtml, /Smart Upgrade Planner/);
+});
+
+test("UpgradePriorityPanel Evolution KPI handles already-unlocked top cards and preserves resource tab move count", () => {
+  const archerQueen: Card = {
+    ...makeCard(26000072, "Archer Queen", 16, ["Air defense", "Tank killer"]),
+    rarity: "Champion",
+    evo: true,
+    hasEvolution: true,
+  };
+  const knight: Card = {
+    ...makeCard(26000000, "Knight", 11, ["Mini tank"]),
+    evo: false,
+    hasEvolution: false,
+  };
+
+  const html = renderToStaticMarkup(
+    React.createElement(UpgradePriorityPanel, {
+      playerTag: "#YOU",
+      cards: [archerQueen, knight],
+      catalog: [archerQueen, knight],
+      deck: [archerQueen, knight],
+      cap: 16,
+      initialSection: "evolution",
+      rawProfile: {
+        gold: 50_000,
+        wildCards: 500,
+        cards: [{ id: 26000000, count: 1000 }],
+      },
+      onSelectCard: () => {},
+    }),
+  );
+
+  assert.match(html, /You have got Evo/);
+  assert.doesNotMatch(html, /Lv 16 → 17/);
+  assert.match(html, /Archer Queen/);
+  assert.match(html, /archer-queen-evolution\.webp/);
+  // Resources tab count still includes the affordable Knight level-up even while viewing Evolution tab.
+  assert.match(html, /Resources\s*<span class="ri-up-tab-count">1<\/span>/);
 });
