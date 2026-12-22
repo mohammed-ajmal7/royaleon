@@ -10,6 +10,12 @@ import {
   FAVOURITE_STRATEGIES,
   type FavouriteStrategyId,
 } from "../lib/favouriteDeckBuilder";
+import {
+  fetchSharedFormUsage,
+  getCachedFormUsage,
+  subscribeFormUsage,
+  type FormUsageStats,
+} from "../lib/formUsageClient";
 import { DeckPlaybookPanel } from "./DeckPlaybookPanel";
 import { ElixirIcon } from "./ElixirIcon";
 import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
@@ -55,7 +61,18 @@ export function FavouriteCardBuilderPanel({
   const [strategyId, setStrategyId] = useState<FavouriteStrategyId>("balanced");
   const [searchQuery, setSearchQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [formUsage, setFormUsage] = useState<FormUsageStats | null>(() => getCachedFormUsage());
   const pickerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = subscribeFormUsage(setFormUsage);
+    if (!getCachedFormUsage()) {
+      void fetchSharedFormUsage({ fresh: false }).then((u) => {
+        if (u) setFormUsage(u);
+      });
+    }
+    return unsubscribe;
+  }, []);
 
   const activeAnchorId = useMemo(() => {
     if (selectableCards.some((c) => c.id === selectedId)) return selectedId;
@@ -102,8 +119,9 @@ export function FavouriteCardBuilderPanel({
         cap: playerCap,
         mechanics,
         currentDeck,
+        formUsage,
       }),
-    [ownedCards, activeAnchorId, strategyId, playerCap, mechanics, currentDeck],
+    [ownedCards, activeAnchorId, strategyId, playerCap, mechanics, currentDeck, formUsage],
   );
 
   function chooseFavourite(card: Card) {

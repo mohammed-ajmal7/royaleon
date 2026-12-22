@@ -45,6 +45,7 @@ let formUsageCache: {
     evoWins: Record<number, number>;
     heroMatches: Record<number, number>;
     heroWins: Record<number, number>;
+    synergies: Record<number, Record<number, number>>;
     warnings: string[];
   };
 } | null = null;
@@ -359,7 +360,7 @@ export async function publicFormUsage(
         })
         .filter(Boolean),
     ),
-  ).slice(0, 40);
+  ).slice(0, 50);
 
   const evolution: Record<number, number> = {};
   const hero: Record<number, number> = {};
@@ -370,6 +371,7 @@ export async function publicFormUsage(
   const evoWins: Record<number, number> = {};
   const heroMatches: Record<number, number> = {};
   const heroWins: Record<number, number> = {};
+  const pairWinCounts = new Map<number, Map<number, number>>();
   let sampleSize = 0;
   let matchSampleSize = 0;
 
@@ -508,6 +510,34 @@ export async function publicFormUsage(
           if (won) heroWins[cid] = (heroWins[cid] ?? 0) + 1;
         }
       }
+      if (won && seenSide.size >= 2) {
+        const idsInDeck = Array.from(seenSide);
+        for (let a = 0; a < idsInDeck.length; a++) {
+          const idA = idsInDeck[a];
+          let rowA = pairWinCounts.get(idA);
+          if (!rowA) {
+            rowA = new Map<number, number>();
+            pairWinCounts.set(idA, rowA);
+          }
+          for (let b = 0; b < idsInDeck.length; b++) {
+            if (a === b) continue;
+            const idB = idsInDeck[b];
+            rowA.set(idB, (rowA.get(idB) ?? 0) + 1);
+          }
+        }
+      }
+    }
+  }
+
+  const minPairWins = matchSampleSize >= 20 ? 2 : 1;
+  const synergies: Record<number, Record<number, number>> = {};
+  for (const [cardId, partners] of pairWinCounts.entries()) {
+    const topPartners = Array.from(partners.entries())
+      .filter(([, count]) => count >= minPairWins)
+      .sort((a, b) => b[1] - a[1] || a[0] - b[0])
+      .slice(0, 10);
+    if (topPartners.length > 0) {
+      synergies[cardId] = Object.fromEntries(topPartners);
     }
   }
 
@@ -529,6 +559,7 @@ export async function publicFormUsage(
     evoWins,
     heroMatches,
     heroWins,
+    synergies,
     warnings,
   };
   if (sampleSize > 0) {

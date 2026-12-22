@@ -1,6 +1,7 @@
 import { rolesFor, type Card } from "./model";
-import { evaluate, key, legal, type Constraints } from "./engine";
+import { deckAudit, evaluate, key, legal, type Constraints } from "./engine";
 import { assessStrategy, type ReasoningContext } from "./deckStrategy";
+import { playstyleCardAffinity } from "./deckArchetypeScoring";
 import type { MechanicsCatalog } from "./mechanics";
 import type { LiveMeta, RankedDeck } from "./liveMeta";
 import { createReplacementAnalyzer, type AssignedReplacement } from "./slotReplacements";
@@ -115,10 +116,20 @@ export async function recommendFromTop100(collection:Card[], q:Constraints, meta
     }
     if(!lockedCompatible)continue;
     let beam:{cards:Card[];value:number}[]=[{cards:[...locked],value:0}];
-    for(const wanted of remaining) {
+    const orderedRemaining=[...remaining].sort((a,b)=>{
+      const aWin=a.roles.includes("Win condition")?0:1;
+      const bWin=b.roles.includes("Win condition")?0:1;
+      if(aWin!==bWin)return aWin-bWin;
+      const aFits=pool.filter(c=>analyzer.evaluate(a,c).eligible).length;
+      const bFits=pool.filter(c=>analyzer.evaluate(b,c).eligible).length;
+      return aFits-bFits || a.id-b.id;
+    });
+    for(const wanted of orderedRemaining) {
       const trials:{cards:Card[];value:number}[]=[];
       for(const state of beam) {
-        const options=pool.filter(c=>!state.cards.some(x=>x.id===c.id))
+        const champCount=state.cards.filter(c=>c.rarity.toLowerCase()==="champion").length;
+        const options=pool.filter(c=>!state.cards.some(x=>x.id===c.id) &&
+            (c.rarity.toLowerCase()!=="champion"||champCount<2))
           .map(c=>{
             const match=analyzer.evaluate(wanted,c);
             if(!match.eligible)return null;
@@ -158,23 +169,34 @@ export async function recommendFromTop100(collection:Card[], q:Constraints, meta
   // due to matching a source deck. This is clearly NOT a pro player's deck.
   if(meta.players.length>0 && pool.length>=8) {
     let beam:{cards:Card[];value:number}[]=[{cards:[...locked],value:0}];
+    const focus=reasoning.focus??"balanced";
     for(let slot=locked.length;slot<8;slot++) {
       const trials:{cards:Card[];value:number}[]=[];
-      for(const state of beam)for(const option of pool) {
-        if(state.cards.some(c=>c.id===option.id))continue;
-        const needsWin=!state.cards.some(c=>c.roles.includes("Win condition"));
-        if(slot===7 && needsWin && !option.roles.includes("Win condition"))continue;
-        const cards=[...state.cards,option];
-        if(cards.reduce((sum,c)=>sum+(c.elixir??0),0)>q.maxElixir*8)continue;
-        const newRoles=option.roles.filter(role=>!state.cards.some(c=>c.roles.includes(role))).length;
-        const together=state.cards.reduce((sum,c)=>
-          sum+(pairs.get(pairKey(c.id,option.id))??0),0);
-        const value=state.value+
-          (usage.get(option.id)??0)/maxUsage*36+
-          (option.level??0)/highestLevel*34+
-          Math.min(3,newRoles)*8+
-          together/Math.max(1,state.cards.length*maxUsage)*14;
-        trials.push({cards,value});
+      for(const state of beam){
+        const baseAudit=deckAudit(state.cards).passed;
+        const champCount=state.cards.filter(c=>c.rarity.toLowerCase()==="champion").length;
+        for(const option of pool) {
+          if(state.cards.some(c=>c.id===option.id))continue;
+          if(option.rarity.toLowerCase()==="champion"&&champCount>=2)continue;
+          const needsWin=!state.cards.some(c=>c.roles.includes("Win condition"));
+          if(slot===7 && needsWin && !option.roles.includes("Win condition"))continue;
+          const cards=[...state.cards,option];
+          if(cards.reduce((sum,c)=>sum+(c.elixir??0),0)>q.maxElixir*8)continue;
+          const newRoles=option.roles.filter(role=>!state.cards.some(c=>c.roles.includes(role))).length;
+          const auditGain=Math.max(0,deckAudit(cards).passed-baseAudit);
+          const together=state.cards.reduce((sum,c)=>
+            sum+(pairs.get(pairKey(c.id,option.id))??0),0);
+          const specialNudge=(option.evo?1.5:0)+(option.hero?1.2:0);
+          const focusAffinity=playstyleCardAffinity("win",option,focus)*0.9;
+          const value=state.value+
+            (usage.get(option.id)??0)/maxUsage*34+
+            (option.level??0)/highestLevel*30+
+            Math.min(3,newRoles)*6+
+            auditGain*9+
+            together/Math.max(1,state.cards.length*maxUsage)*14+
+            specialNudge+focusAffinity;
+          trials.push({cards,value});
+        }
       }
       const distinct=new Map<string,{cards:Card[];value:number}>();
       for(const trial of trials.sort((a,b)=>b.value-a.value||

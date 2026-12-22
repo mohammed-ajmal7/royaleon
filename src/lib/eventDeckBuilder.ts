@@ -1,7 +1,10 @@
 import type { StrategyFocus } from "./deckStrategy";
-import { deckAudit, defaults, generate, type Constraints } from "./engine";
+import { deckAudit, defaults, evaluate, generate, key, legal, type Constraints } from "./engine";
+import type { FormUsageStats } from "./formUsageClient";
 import type { MechanicsCatalog } from "./mechanics";
 import type { Card } from "./model";
+import { applySpecialSlotAssignments, assignSpecialSlots } from "./specialDeckSlots";
+import { wilsonWinScore } from "./upgradeIntelligence";
 
 export type RawEventItem = Record<string, unknown>;
 
@@ -201,6 +204,72 @@ export function parseLiveEventRuleset(
   };
 }
 
+function buildEventChampionSeed(
+  pool: Card[],
+  ruleset: EventRuleset,
+  maxAvgElixir: number,
+  formUsage: FormUsageStats | null,
+): Card[] | null {
+  const isChamp = (c: Card) => c.rarity.toLowerCase() === "champion";
+  const rankCard = (c: Card) => {
+    const matches = formUsage?.cardMatches?.[c.id] ?? 0;
+    const wins = formUsage?.cardWins?.[c.id] ?? 0;
+    const metaQuality = matches > 0 ? wilsonWinScore(wins, matches) * 0.2 : 0;
+    const roleBonus =
+      ruleset.focus === "heavy-push"
+        ? (c.roles.includes("Swarm control") ? 8 : 0) +
+          (c.roles.includes("Heavy spell") ? 8 : 0) +
+          (c.roles.includes("Support") ? 4 : 0)
+        : ruleset.focus === "fast-attack"
+          ? ((c.elixir ?? 4) <= 3 ? 6 : 0) + (c.roles.includes("Building") ? 6 : 0)
+          : c.roles.length * 1.5;
+    const special = (c.evo ? 4 : 0) + (c.hero ? 3 : 0);
+    return (c.level ?? 0) * 3 + metaQuality + roleBonus + special;
+  };
+  const champions = pool.filter(isChamp).sort((a, b) => rankCard(b) - rankCard(a));
+  if (champions.length === 0) return null;
+
+  const picked: Card[] = [champions[0]];
+  const used = new Set<number>([champions[0].id]);
+  const slots: ((c: Card) => boolean)[] = [
+    (c) => c.roles.includes("Win condition"),
+    (c) => c.roles.includes("Air defense") && !c.roles.includes("Cycle"),
+    (c) => c.roles.includes("Heavy spell"),
+    (c) => c.roles.includes("Small spell"),
+    (c) => c.roles.includes("Tank killer") || c.roles.includes("Building"),
+    (c) => c.roles.includes("Swarm control"),
+    (c) => c.roles.includes("Mini tank") || c.roles.includes("Cycle"),
+  ];
+  for (const pred of slots) {
+    if (picked.length === 8) break;
+    const champs = picked.filter(isChamp).length;
+    const match = pool
+      .filter((c) => !used.has(c.id) && pred(c) && (!isChamp(c) || champs < 2))
+      .sort((a, b) => rankCard(b) - rankCard(a))[0];
+    if (match) {
+      picked.push(match);
+      used.add(match.id);
+    }
+  }
+  while (picked.length < 8) {
+    const champs = picked.filter(isChamp).length;
+    const fill = pool
+      .filter((c) => !used.has(c.id) && (!isChamp(c) || champs < 2))
+      .sort((a, b) => rankCard(b) - rankCard(a))[0];
+    if (!fill) break;
+    picked.push(fill);
+    used.add(fill.id);
+  }
+  if (picked.length !== 8 || !legal(picked) || !picked.some((c) => c.roles.includes("Win condition"))) {
+    return null;
+  }
+  const avg = picked.every((c) => c.elixir != null)
+    ? picked.reduce((s, c) => s + (c.elixir ?? 0), 0) / 8
+    : 99;
+  if (avg > maxAvgElixir + 1e-6) return null;
+  return applySpecialSlotAssignments(picked);
+}
+
 /**
  * Recommends legal 8-card decks from owned cards under the target event's
  * level cap, banned-card rules, and game-mode pacing.
@@ -211,13 +280,14 @@ export function recommendEventDecks(
   ruleset: EventRuleset,
   playerCap: number,
   mechanics: MechanicsCatalog | null,
-  options: { maxElixirOverride?: number } = {},
+  options: { maxElixirOverride?: number; formUsage?: FormUsageStats | null } = {},
 ): EventDeckRecommendation[] {
   if (!ruleset.constructible) return [];
 
   const bannedIds = new Set(ruleset.bannedCardIds);
   const bannedNames = new Set(ruleset.bannedCardNames.map((n) => n.toLowerCase()));
   const effectiveCap = Math.min(playerCap, ruleset.levelCap);
+  const formUsage = options.formUsage ?? null;
 
   const originalById = new Map<number, Card>();
   const normalizedPool: Card[] = [];
@@ -234,11 +304,12 @@ export function recommendEventDecks(
 
   if (normalizedPool.length < 8) return [];
 
+  const maxElixir = options.maxElixirOverride ?? ruleset.maxElixir;
   const constraints: Constraints = {
     ...defaults,
     mode: ruleset.engineMode,
     cap: effectiveCap,
-    maxElixir: options.maxElixirOverride ?? ruleset.maxElixir,
+    maxElixir,
     minLevel: 1,
     include: [],
     exclude: ruleset.bannedCardIds,
@@ -248,53 +319,108 @@ export function recommendEventDecks(
     focus: ruleset.focus,
   });
 
-  return candidates.slice(0, 3).map((candidate) => {
-    const cards = candidate.cards.map((c) => originalById.get(c.id) ?? c);
-    const effLevels = candidate.cards
-      .map((c) => c.level)
-      .filter((l): l is number => typeof l === "number" && Number.isFinite(l));
-    const effectiveAvgLevel = effLevels.length
-      ? Number((effLevels.reduce((a, b) => a + b, 0) / effLevels.length).toFixed(2))
-      : null;
+  const poolDecks: { cards: Card[]; baseScore: number; evalAvg: number | null }[] =
+    candidates.map((c) => ({
+      cards: c.cards,
+      baseScore: c.recommendationScore,
+      evalAvg: c.evaluation.avg,
+    }));
 
-    const audit = deckAudit(candidate.cards);
-    let bonus = 0;
-    const fitNotes: string[] = [];
+  const champSeed = buildEventChampionSeed(normalizedPool, ruleset, maxElixir, formUsage);
+  if (champSeed && !poolDecks.some((d) => key(d.cards) === key(champSeed))) {
+    const ev = evaluate(champSeed, constraints, mechanics);
+    poolDecks.push({
+      cards: champSeed,
+      baseScore: ev.score,
+      evalAvg: ev.avg,
+    });
+  }
 
-    if (ruleset.focus === "heavy-push") {
-      const swarmCount = candidate.cards.filter((c) => c.roles.includes("Swarm control")).length;
-      const heavySpells = candidate.cards.filter((c) => c.roles.includes("Heavy spell")).length;
-      if (swarmCount >= 1) {
-        bonus += 2;
-        fitNotes.push("Splash control handles multi-troop elixir waves");
-      }
-      if (heavySpells >= 1) {
-        bonus += 2;
-        fitNotes.push("Heavy spell converts tower/backline value");
-      }
-    } else if (ruleset.focus === "fast-attack") {
-      if ((candidate.evaluation.avg ?? 99) <= 3.4) {
-        bonus += 3;
-        fitNotes.push("Fast cycle pressures towers early in Sudden Death");
-      }
-      if (candidate.cards.some((c) => c.roles.includes("Building"))) {
-        bonus += 1.5;
-        fitNotes.push("Defensive building protects fragile first-tower lead");
-      }
-    }
+  return poolDecks
+    .map((candidate) => {
+      // Preserve special slot assignments (Evolution / Hero / Wild) while restoring original owned card metadata.
+      const slottedNormalized = applySpecialSlotAssignments(candidate.cards);
+      const cards = applySpecialSlotAssignments(
+        slottedNormalized.map((c) => {
+          const orig = originalById.get(c.id) ?? c;
+          return {
+            ...orig,
+            specialSlot: c.specialSlot,
+            specialSlotPosition: c.specialSlotPosition,
+            active: c.active,
+          };
+        }),
+      );
+      const effLevels = candidate.cards
+        .map((c) => c.level)
+        .filter((l): l is number => typeof l === "number" && Number.isFinite(l));
+      const effectiveAvgLevel = effLevels.length
+        ? Number((effLevels.reduce((a, b) => a + b, 0) / effLevels.length).toFixed(2))
+        : null;
 
-    if (effectiveAvgLevel != null) {
-      fitNotes.push(`Normalized avg level ${effectiveAvgLevel.toFixed(1)}/${effectiveCap} under cap`);
-    }
+      const audit = deckAudit(candidate.cards);
+      const specialCount = assignSpecialSlots(slottedNormalized).length;
+      let bonus = Math.min(3, specialCount);
+      const fitNotes: string[] = [];
 
-    return {
-      cards,
-      eventScore: Number(Math.min(100, candidate.recommendationScore + bonus).toFixed(1)),
-      effectiveAvgLevel,
-      avgElixir: candidate.evaluation.avg != null ? Number(candidate.evaluation.avg.toFixed(2)) : null,
-      auditPassed: audit.passed,
-      auditTotal: audit.total,
-      fitNotes,
-    };
-  }).sort((a, b) => b.eventScore - a.eventScore);
+      if (ruleset.focus === "heavy-push") {
+        const swarmCount = candidate.cards.filter((c) => c.roles.includes("Swarm control")).length;
+        const heavySpells = candidate.cards.filter((c) => c.roles.includes("Heavy spell")).length;
+        if (swarmCount >= 1) {
+          bonus += 2;
+          fitNotes.push("Splash control handles multi-troop elixir waves");
+        }
+        if (heavySpells >= 1) {
+          bonus += 2;
+          fitNotes.push("Heavy spell converts tower/backline value");
+        }
+      } else if (ruleset.focus === "fast-attack") {
+        if ((candidate.evalAvg ?? 99) <= 3.4) {
+          bonus += 3;
+          fitNotes.push("Fast cycle pressures towers early in Sudden Death");
+        }
+        if (candidate.cards.some((c) => c.roles.includes("Building"))) {
+          bonus += 1.5;
+          fitNotes.push("Defensive building protects fragile first-tower lead");
+        }
+      }
+
+      if (formUsage?.cardMatches) {
+        const wrs = candidate.cards
+          .map((c) => {
+            const m = formUsage.cardMatches?.[c.id] ?? 0;
+            const w = formUsage.cardWins?.[c.id] ?? 0;
+            return m >= 5 ? wilsonWinScore(w, m) : null;
+          })
+          .filter((x): x is number => x !== null);
+        if (wrs.length >= 4) {
+          const avgWr = wrs.reduce((s, v) => s + v, 0) / wrs.length;
+          const metaBonus = Math.max(-2, Math.min(4, (avgWr - 50) * 0.15));
+          bonus += metaBonus;
+          if (metaBonus >= 1.5) {
+            fitNotes.push("Backed by strong Top-50 Ranked match performance");
+          }
+        }
+      }
+
+      if (specialCount > 0) {
+        fitNotes.push(`${specialCount}/3 special Evo/Hero/Wild slot(s) filled`);
+      }
+
+      if (effectiveAvgLevel != null) {
+        fitNotes.push(`Normalized avg level ${effectiveAvgLevel.toFixed(1)}/${effectiveCap} under cap`);
+      }
+
+      return {
+        cards,
+        eventScore: Number(Math.min(100, candidate.baseScore + bonus).toFixed(1)),
+        effectiveAvgLevel,
+        avgElixir: candidate.evalAvg != null ? Number(candidate.evalAvg.toFixed(2)) : null,
+        auditPassed: audit.passed,
+        auditTotal: audit.total,
+        fitNotes,
+      };
+    })
+    .sort((a, b) => b.eventScore - a.eventScore)
+    .slice(0, 3);
 }
