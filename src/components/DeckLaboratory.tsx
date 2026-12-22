@@ -43,7 +43,6 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
   const constraints=useMemo<Constraints>(()=>({...defaults,cap:player.cap,maxElixir,minLevel,include:includeIds,exclude:excludeIds}),[player.cap,maxElixir,minLevel,includeIds,excludeIds]);
   const preferenceCards=player.cards.filter(card=>card.owned&&!card.tower);
   useEffect(()=>{setIncludeIds([]);setExcludeIds([]);setCandidates([]);},[player.tag]);
-  const selectedGlobal=candidates.find(c=>key(c.cards)===key(deck));
   function cancel(){
     run.current++;abort.current?.abort();abort.current=null;setBusy(false);setProgress(null);
   }

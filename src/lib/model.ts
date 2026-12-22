@@ -337,6 +337,32 @@ function cosmeticLevel(value: unknown): number | undefined {
   return typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 3
     ? value : undefined;
 }
+export const ARCHER_QUEEN_EVOLUTION_IMAGE =
+  "/game-icons/card-forms/archer-queen-evolution.webp";
+
+function resolveEvolutionImage(
+  id: number,
+  name: string,
+  evolutionMedium: string | undefined,
+  maxEvolutionLevel: number | undefined,
+  evolutionLevel: number | undefined,
+): string | undefined {
+  const isArcherQueen = id === 26000072 || name === "Archer Queen";
+  const hasEvo =
+    Boolean(evolutionMedium) ||
+    (typeof maxEvolutionLevel === "number" &&
+      Number.isInteger(maxEvolutionLevel) &&
+      maxEvolutionLevel >= 0 &&
+      maxEvolutionLevel <= 3 &&
+      !!(maxEvolutionLevel & 1)) ||
+    (typeof evolutionLevel === "number" &&
+      Number.isInteger(evolutionLevel) &&
+      evolutionLevel >= 0 &&
+      evolutionLevel <= 3 &&
+      !!(evolutionLevel & 1));
+  if (isArcherQueen && hasEvo) return ARCHER_QUEEN_EVOLUTION_IMAGE;
+  return evolutionMedium;
+}
 export function card(
   input: unknown,
   owned = false,
@@ -349,7 +375,21 @@ export function card(
     valid =
       flag !== undefined && Number.isInteger(flag) && flag >= 0 && flag <= 3,
     ownedLevel = owned ? level(c.level, c.maxLevel, cap) : null,
-    boost = parseCardBoost(input, { cap, maxLevel: c.maxLevel, ownedLevel });
+    boost = parseCardBoost(input, { cap, maxLevel: c.maxLevel, ownedLevel }),
+    maxEvolutionLevel =
+      typeof c.maxEvolutionLevel === "number" &&
+      Number.isInteger(c.maxEvolutionLevel) &&
+      c.maxEvolutionLevel >= 0 &&
+      c.maxEvolutionLevel <= 3
+        ? c.maxEvolutionLevel
+        : undefined,
+    evolutionImage = resolveEvolutionImage(
+      c.id,
+      c.name,
+      c.iconUrls?.evolutionMedium,
+      maxEvolutionLevel,
+      flag,
+    );
   return {
     id: c.id,
     name: c.name,
@@ -358,14 +398,12 @@ export function card(
     elixir: c.elixirCost ?? null,
     owned,
     image: c.iconUrls?.medium,
-    evolutionImage: c.iconUrls?.evolutionMedium,
+    evolutionImage,
     heroImage: c.iconUrls?.heroMedium,
-    hasEvolution: c.iconUrls?.evolutionMedium ? true :
-      typeof c.maxEvolutionLevel === "number" && Number.isInteger(c.maxEvolutionLevel) &&
-      c.maxEvolutionLevel >= 0 && c.maxEvolutionLevel <= 3 ? !!(c.maxEvolutionLevel & 1) : undefined,
+    hasEvolution: evolutionImage ? true :
+      maxEvolutionLevel !== undefined ? !!(maxEvolutionLevel & 1) : undefined,
     hasHero: c.iconUrls?.heroMedium ? true :
-      typeof c.maxEvolutionLevel === "number" && Number.isInteger(c.maxEvolutionLevel) &&
-      c.maxEvolutionLevel >= 0 && c.maxEvolutionLevel <= 3 ? !!(c.maxEvolutionLevel & 2) : undefined,
+      maxEvolutionLevel !== undefined ? !!(maxEvolutionLevel & 2) : undefined,
     minimumLevel: c.maxLevel && Number.isInteger(c.maxLevel) && c.maxLevel > 0 && c.maxLevel <= cap
       ? cap - c.maxLevel + 1 : undefined,
     starLevel: cosmeticLevel(c.starLevel),

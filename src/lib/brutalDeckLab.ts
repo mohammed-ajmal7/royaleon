@@ -37,7 +37,6 @@ const avg=(cards:Card[])=>cards.every(c=>c.elixir!==null)
   ?cards.reduce((n,c)=>n+(c.elixir??0),0)/cards.length:null;
 const norm=(v:number|null,peak:number)=>v===null||peak<=0?null:clamp(v/peak*100);
 const winNames=new Set(["Hog Rider","Miner","Wall Breakers","Goblin Drill","Royal Hogs","Ram Rider","Battle Ram","Goblin Barrel","Giant","Golem","Goblin Giant","Electro Giant","Lava Hound","Royal Giant","Graveyard","X-Bow","Mortar","Balloon","Electro Giant","Skeleton Barrel"]);
-const heavyWins=new Set(["Giant","Golem","Goblin Giant","Electro Giant","Lava Hound","Royal Giant"]);
 const baitNames=new Set(["Goblin Barrel","Skeleton Barrel","Princess","Dart Goblin","Goblin Gang","Skeleton Army","Guards","Goblins","Bats","Minions","Minion Horde","Wall Breakers","Goblin Drill","Firecracker"]);
 const roleNames=["Win condition","Tank killer","Air defense","Swarm control","Support","Pressure","Ground defense","Building","Small spell","Heavy spell","Cycle"];
 

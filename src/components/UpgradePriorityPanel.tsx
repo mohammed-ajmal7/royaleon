@@ -4,8 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowUpCircle,
   ArrowUpRight,
-  Award,
-  BookmarkCheck,
   CheckCircle2,
   Coins,
   Crosshair,
@@ -27,13 +25,24 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type { Battle, Card } from "../lib/model";
+import { ARCHER_QUEEN_EVOLUTION_IMAGE, type Battle, type Card } from "../lib/model";
 import { safeParseJson } from "../lib/safeFetchJson";
 import { computeBattleUpgradeBonus, summarizeCardBattleTelemetry } from "../lib/upgradeIntelligence";
+import {
+  emptyResources,
+  goldForNextLevel,
+  hasEnteredResources,
+  mergeSavedAndApiResources,
+  simulateResourceUpgradePlan,
+  totalWildCardsCount,
+  type ResourceKey,
+  type SavedResources,
+} from "../lib/upgradeResources";
 import { CardFormIcon } from "./CardFormIcon";
 import { ElixirIcon } from "./ElixirIcon";
+import { ResourcesVaultView, type ResourcePlanScope } from "./ResourcesVaultView";
 
-export type UpgradePrioritySection = "level" | "evolution" | "hero";
+export type UpgradePrioritySection = "level" | "evolution" | "hero" | "resources";
 
 export type UpgradeLevelScope = "all" | "collection" | "deck";
 
@@ -423,13 +432,6 @@ export function rankUpgradePriorities(
     });
 }
 
-type SavedResources = {
-  gold: number;
-  wildCards: number;
-  shards: number;
-  heroCoins: number;
-};
-
 const RARITY_ORDER = ["Common", "Rare", "Epic", "Legendary", "Champion"];
 
 function rarityKey(rarity?: string): string {
@@ -504,7 +506,7 @@ type PlayerInventorySummary = {
   copiesByCardId: Map<number, number>;
   evoShardsByCardId: Map<number, number>;
   heroCoinsByCardId: Map<number, number>;
-  apiBudget: Partial<SavedResources>;
+  apiBudget: Partial<SavedResources> & { shards?: number };
 };
 
 export function extractPlayerInventory(
@@ -595,6 +597,13 @@ export function extractPlayerInventory(
   }
 
   const apiGold = numOrNull(rawObj?.gold) ?? numOrNull(apiResources?.gold) ?? numOrNull(apiWallet?.gold);
+  const apiGems = numOrNull(rawObj?.gems) ?? numOrNull(apiResources?.gems) ?? numOrNull(apiWallet?.gems);
+  const apiCrystals =
+    numOrNull(rawObj?.crystals) ?? numOrNull(apiResources?.crystals) ?? numOrNull(apiWallet?.crystals);
+  const apiBoostPotions =
+    numOrNull(rawObj?.boostPotions) ??
+    numOrNull(apiResources?.boostPotions) ??
+    numOrNull(apiWallet?.boostPotions);
   const apiWild = numOrNull(rawObj?.wildCards) ?? numOrNull(apiResources?.wildCards) ?? numOrNull(apiWallet?.wildCards);
   const apiShards =
     numOrNull(rawObj?.evoShards) ??
@@ -609,9 +618,10 @@ export function extractPlayerInventory(
     numOrNull(apiResources?.heroCoins) ??
     numOrNull(apiWallet?.heroCoins) ??
     itemHeroCoins;
+  const apiStarPoints = numOrNull(rawObj?.starPoints);
 
   return {
-    starPoints: numOrNull(rawObj?.starPoints),
+    starPoints: apiStarPoints,
     totalDonations: numOrNull(rawObj?.totalDonations),
     challengeCardsWon: numOrNull(rawObj?.challengeCardsWon),
     totalCardCopies,
@@ -623,8 +633,12 @@ export function extractPlayerInventory(
     heroCoinsByCardId,
     apiBudget: {
       ...(apiGold != null ? { gold: apiGold } : {}),
-      ...(apiWild != null ? { wildCards: apiWild } : {}),
-      ...(apiShards != null ? { shards: apiShards } : {}),
+      ...(apiGems != null ? { gems: apiGems } : {}),
+      ...(apiStarPoints != null ? { starPoints: apiStarPoints } : {}),
+      ...(apiCrystals != null ? { crystals: apiCrystals } : {}),
+      ...(apiBoostPotions != null ? { boostPotions: apiBoostPotions } : {}),
+      ...(apiWild != null ? { commonWildCards: apiWild } : {}),
+      ...(apiShards != null ? { shards: apiShards, evoShards: apiShards } : {}),
       ...(apiHeroCoins != null ? { heroCoins: apiHeroCoins } : {}),
     },
   };
@@ -871,7 +885,7 @@ function renderProgressMeter({
     const shardsHave =
       item.card.evo === true
         ? 6
-        : Math.min(6, Math.max(0, inventory.evoShardsByCardId.get(item.card.id) ?? resource.shards));
+        : Math.min(6, Math.max(0, inventory.evoShardsByCardId.get(item.card.id) ?? resource.evoShards));
     const reached = item.card.evo === true || shardsHave >= 6;
     return (
       <div className="ri-up-progress-wrap">
@@ -1015,6 +1029,7 @@ export function UpgradePriorityPanel({
   cap,
   battles = [],
   rawProfile,
+  initialSection = "level",
   onSelectCard,
 }: {
   playerTag: string;
@@ -1024,29 +1039,9 @@ export function UpgradePriorityPanel({
   cap: number;
   battles?: Battle[];
   rawProfile?: unknown;
+  initialSection?: UpgradePrioritySection;
   onSelectCard: (card: Card) => void;
 }) {
-  const [resource, setResource] = useState<SavedResources>({
-    gold: 0,
-    wildCards: 0,
-    shards: 0,
-    heroCoins: 0,
-  });
-  const [savedNotice, setSavedNotice] = useState("");
-  const [resourcesOpen, setResourcesOpen] = useState(false);
-  const [section, setSection] = useState<UpgradePrioritySection>("level");
-  const [levelScope, setLevelScope] = useState<UpgradeLevelScope>("all");
-  const [formOwnership, setFormOwnership] = useState<UpgradeFormOwnershipFilter>("all");
-  const [formUsage, setFormUsage] = useState<FormUsageStats | null>(null);
-  const [formUsageStatus, setFormUsageStatus] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
-  const [useBattleSignals, setUseBattleSignals] = useState(true);
-  const [query, setQuery] = useState("");
-  const [rarityFilter, setRarityFilter] = useState("All");
-
-  const scope: UpgradePriorityScope = section === "level" ? levelScope : "forms";
-  const formFilter: UpgradeFormFilter =
-    section === "evolution" ? "evo" : section === "hero" ? "hero" : "all";
-
   const safeCap = Math.max(1, cap);
   const ownedNonTower = useMemo(
     () => cards.filter((c) => c.owned && !c.tower && c.level != null),
@@ -1065,42 +1060,53 @@ export function UpgradePriorityPanel({
     () => extractPlayerInventory(rawProfile, ownedNonTower),
     [rawProfile, ownedNonTower],
   );
+  const apiDefaults = useMemo(
+    () => ({
+      ...inventory.apiBudget,
+      ...(inventory.starPoints != null ? { starPoints: inventory.starPoints } : {}),
+    }),
+    [inventory.apiBudget, inventory.starPoints],
+  );
+
+  const [resource, setResource] = useState<SavedResources>(() =>
+    mergeSavedAndApiResources(null, apiDefaults),
+  );
+  const [savedNotice, setSavedNotice] = useState("");
+  const [section, setSection] = useState<UpgradePrioritySection>(initialSection);
+  const [levelScope, setLevelScope] = useState<UpgradeLevelScope>("all");
+  const [planScope, setPlanScope] = useState<ResourcePlanScope>("deck");
+  const [formOwnership, setFormOwnership] = useState<UpgradeFormOwnershipFilter>("all");
+  const [formUsage, setFormUsage] = useState<FormUsageStats | null>(null);
+  const [formUsageStatus, setFormUsageStatus] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
+  const [useBattleSignals, setUseBattleSignals] = useState(true);
+  const [query, setQuery] = useState("");
+  const [rarityFilter, setRarityFilter] = useState("All");
+
+  const scope: UpgradePriorityScope = section === "evolution" || section === "hero" ? "forms" : levelScope;
+  const formFilter: UpgradeFormFilter =
+    section === "evolution" ? "evo" : section === "hero" ? "hero" : "all";
+
+  const apiBudgetSyncKey = useMemo(
+    () =>
+      JSON.stringify({
+        playerTag,
+        apiDefaults,
+      }),
+    [playerTag, apiDefaults],
+  );
 
   useEffect(() => {
     setSavedNotice("");
-    const apiDefaults: SavedResources = {
-      gold: inventory.apiBudget.gold ?? 0,
-      wildCards: inventory.apiBudget.wildCards ?? 0,
-      shards: inventory.apiBudget.shards ?? 0,
-      heroCoins: inventory.apiBudget.heroCoins ?? 0,
-    };
     try {
       const raw = window.localStorage.getItem("ri-preferences:" + playerTag);
-      if (!raw) {
-        setResource(apiDefaults);
-        return;
-      }
-      const parsed = JSON.parse(raw) as { resource?: Partial<SavedResources> };
-      if (parsed?.resource) {
-        setResource({
-          gold: inventory.apiBudget.gold ?? Math.max(0, Number(parsed.resource.gold) || 0),
-          wildCards: inventory.apiBudget.wildCards ?? Math.max(0, Number(parsed.resource.wildCards) || 0),
-          shards: inventory.apiBudget.shards ?? Math.max(0, Number(parsed.resource.shards) || 0),
-          heroCoins: inventory.apiBudget.heroCoins ?? Math.max(0, Number(parsed.resource.heroCoins) || 0),
-        });
-      } else {
-        setResource(apiDefaults);
-      }
+      const parsed = raw ? (JSON.parse(raw) as { resource?: Record<string, unknown> }) : null;
+      setResource(mergeSavedAndApiResources(parsed?.resource, apiDefaults));
     } catch {
-      setResource(apiDefaults);
+      setResource(mergeSavedAndApiResources(null, apiDefaults));
     }
-  }, [
-    playerTag,
-    inventory.apiBudget.gold,
-    inventory.apiBudget.wildCards,
-    inventory.apiBudget.shards,
-    inventory.apiBudget.heroCoins,
-  ]);
+    // Intentionally sync only when playerTag or raw API resource counts change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apiBudgetSyncKey]);
 
   useEffect(() => {
     if (formUsageStatus !== "idle" || typeof window === "undefined") return;
@@ -1129,13 +1135,26 @@ export function UpgradePriorityPanel({
     };
   }, [formUsageStatus]);
 
-  function saveResources() {
+  function persistResources(next: SavedResources, notice: string) {
     try {
-      window.localStorage.setItem("ri-preferences:" + playerTag, JSON.stringify({ version: 1, resource }));
-      setSavedNotice("Saved on device");
+      window.localStorage.setItem("ri-preferences:" + playerTag, JSON.stringify({ version: 2, resource: next }));
+      setSavedNotice(notice);
     } catch {
       setSavedNotice("Storage unavailable");
     }
+  }
+
+  function handleChangeResource(key: ResourceKey, value: number) {
+    setSavedNotice("");
+    setResource((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function handleResetResources() {
+    const reset = emptyResources({
+      ...(inventory.starPoints != null ? { starPoints: inventory.starPoints } : {}),
+    });
+    setResource(reset);
+    persistResources(reset, "Reset");
   }
 
   const ranked = useMemo(
@@ -1151,6 +1170,76 @@ export function UpgradePriorityPanel({
         useBattleSignals,
       }),
     [cards, catalog, deck, cap, scope, formFilter, formOwnership, formUsage, battles, playerTag, useBattleSignals],
+  );
+
+  const planLevelCandidates = useMemo(
+    () =>
+      section === "level" && levelScope === planScope
+        ? ranked
+        : rankUpgradePriorities(cards, deck, cap, {
+            scope: planScope,
+            catalog,
+            battles,
+            playerTag,
+            useBattleSignals,
+            formUsage,
+          }),
+    [section, levelScope, planScope, ranked, cards, deck, cap, catalog, battles, playerTag, useBattleSignals, formUsage],
+  );
+
+  const lockedEvoPlanCandidates = useMemo(
+    () =>
+      rankUpgradePriorities(cards, deck, cap, {
+        scope: "forms",
+        catalog,
+        formFilter: "evo",
+        formOwnership: "locked",
+        formUsage,
+        battles,
+        playerTag,
+        useBattleSignals,
+      }),
+    [cards, catalog, deck, cap, formUsage, battles, playerTag, useBattleSignals],
+  );
+
+  const lockedHeroPlanCandidates = useMemo(
+    () =>
+      rankUpgradePriorities(cards, deck, cap, {
+        scope: "forms",
+        catalog,
+        formFilter: "hero",
+        formOwnership: "locked",
+        formUsage,
+        battles,
+        playerTag,
+        useBattleSignals,
+      }),
+    [cards, catalog, deck, cap, formUsage, battles, playerTag, useBattleSignals],
+  );
+
+  const resourcePlan = useMemo(
+    () =>
+      simulateResourceUpgradePlan({
+        levelCandidates: planLevelCandidates,
+        evoCandidates: lockedEvoPlanCandidates,
+        heroCandidates: lockedHeroPlanCandidates,
+        copiesByCardId: inventory.copiesByCardId,
+        evoShardsByCardId: inventory.evoShardsByCardId,
+        heroCoinsByCardId: inventory.heroCoinsByCardId,
+        resource,
+        cap: safeCap,
+        requiredCardsForLevel: requiredCardsForNextLevel,
+      }),
+    [
+      planLevelCandidates,
+      lockedEvoPlanCandidates,
+      lockedHeroPlanCandidates,
+      inventory.copiesByCardId,
+      inventory.evoShardsByCardId,
+      inventory.heroCoinsByCardId,
+      resource,
+      safeCap,
+    ],
   );
 
   const availableRarities = useMemo(
@@ -1183,10 +1272,14 @@ export function UpgradePriorityPanel({
   const isUnfiltered = rarityFilter === "All" && !normalizedQuery;
   const topPick =
     ranked.find((item) => item.status === "upgrade" || item.status === "form-locked") ?? ranked[0];
-  const hasVaultNotes =
-    resource.gold > 0 || resource.wildCards > 0 || resource.shards > 0 || resource.heroCoins > 0;
-  const readyEvoUnlocks = Math.floor(resource.shards / 6);
+  const hasVaultNotes = hasEnteredResources(resource);
+  const readyEvoUnlocks = Math.floor(resource.evoShards / 6);
   const readyHeroUnlocks = Math.floor(resource.heroCoins / 200);
+  const readyPlanMoves =
+    resourcePlan.summary.affordableLevelUps +
+    resourcePlan.summary.affordableEvos +
+    resourcePlan.summary.affordableHeroes;
+  const showLevelReadiness = resource.gold > 0 || totalWildCardsCount(resource) > 0;
 
   return (
     <div className="ri-stack ri-up-shell">
@@ -1241,15 +1334,17 @@ export function UpgradePriorityPanel({
               )}
             </div>
             <p>
-              {section === "evolution"
-                ? "Ranks Evolutions used in active Evolution slots only, from most global match wins downward (6 Evo Shards)."
-                : section === "hero"
-                  ? "Ranks Heroes used in active Hero slots only, from most global match wins downward (200 Hero Coins)."
-                  : levelScope === "deck"
-                    ? "Ranks under-cap cards in your active 8-card deck by globally most used winning cards (match wins first)."
-                    : levelScope === "collection"
-                      ? "Ranks your owned under-cap collection by globally most used winning cards (match wins first)."
-                      : "Ranks every Clash Royale card (owned & unowned) by globally most used winning cards (match wins first)."}
+              {section === "resources"
+                ? "Track your Clash Royale Coins, Gems, Star Points, Crystals & Magic Items to build your strongest upgrade sequence."
+                : section === "evolution"
+                  ? "Ranks Evolutions used in active Evolution slots only, from most global match wins downward (6 Evo Shards)."
+                  : section === "hero"
+                    ? "Ranks Heroes used in active Hero slots only, from most global match wins downward (200 Hero Coins)."
+                    : levelScope === "deck"
+                      ? "Ranks under-cap cards in your active 8-card deck by globally most used winning cards (match wins first)."
+                      : levelScope === "collection"
+                        ? "Ranks your owned under-cap collection by globally most used winning cards (match wins first)."
+                        : "Ranks every Clash Royale card (owned & unowned) by globally most used winning cards (match wins first)."}
             </p>
           </div>
 
@@ -1295,10 +1390,20 @@ export function UpgradePriorityPanel({
                 >
                   <img src="/game-icons/card-forms/hero-coin.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" /> Hero
                 </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={section === "resources"}
+                  className={section === "resources" ? "is-active" : ""}
+                  onClick={() => setSection("resources")}
+                >
+                  <Coins size={13} aria-hidden="true" /> Resources
+                  {readyPlanMoves > 0 && <span className="ri-up-tab-count">{readyPlanMoves}</span>}
+                </button>
               </div>
             </div>
 
-            {section === "level" ? (
+            {section === "resources" ? null : section === "level" ? (
               <div className="ri-up-control-group">
                 <span className="ri-up-control-label">
                   <Filter size={11} aria-hidden="true" /> Level scope
@@ -1423,7 +1528,7 @@ export function UpgradePriorityPanel({
             </strong>
             <small>
               {topPick
-                ? topPick.status === "form-locked"
+                ? topPick.status === "form-locked" || topPick.status === "form-unlocked"
                   ? topPick.globalMatchAppearances > 0
                     ? `${topPick.formUnlockLabel} · ${topPick.globalMatchWins} wins (${topPick.globalMatchWinRate}% WR)`
                     : topPick.globalSampleSize > 0
@@ -1446,13 +1551,13 @@ export function UpgradePriorityPanel({
 
           <button
             type="button"
-            className={"ri-up-kpi is-interactive" + (resourcesOpen ? " is-open" : "")}
-            aria-expanded={resourcesOpen}
-            onClick={() => setResourcesOpen((prev) => !prev)}
+            className={"ri-up-kpi is-interactive" + (section === "resources" ? " is-open" : "")}
+            aria-pressed={section === "resources"}
+            onClick={() => setSection((prev) => (prev === "resources" ? "level" : "resources"))}
           >
             <span className="ri-up-kpi-label">
               <img src="/game-icons/stats/star-level.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
-              Player inventory
+              Resources vault
             </span>
             <strong>
               {inventory.starPoints != null
@@ -1464,108 +1569,31 @@ export function UpgradePriorityPanel({
                     : `${inventory.unlockedEvos} Evos`}
             </strong>
             <small>
-              {hasVaultNotes
-                ? `${resource.shards} Shards (${readyEvoUnlocks} Evo) · ${resource.heroCoins} Coins (${readyHeroUnlocks} Hero)`
+              {resource.evoShards > 0 || resource.heroCoins > 0
+                ? `${resource.evoShards} Shards (${readyEvoUnlocks} Evo) · ${resource.heroCoins} Coins (${readyHeroUnlocks} Hero)`
                 : inventory.totalCardCopies > 0
                   ? `${fmtCompact(inventory.totalCardCopies)} card copies · ${inventory.unlockedEvos} Evos · ${inventory.unlockedHeroes} Heroes`
-                  : `${inventory.unlockedEvos} Evos · ${inventory.unlockedHeroes} Heroes · Budget notes`}
+                  : `${inventory.unlockedEvos} Evos · ${inventory.unlockedHeroes} Heroes · Open vault`}
             </small>
           </button>
         </div>
-
-        {resourcesOpen && (
-          <div className="ri-up-vault">
-            <div className="ri-up-api-stats" aria-label="Fetched Clash Royale user details">
-              {inventory.starPoints != null && (
-                <span className="ri-up-api-pill">
-                  <img src="/game-icons/stats/star-level.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
-                  <span>Star Points: <strong>{fmtCompact(inventory.starPoints)}</strong></span>
-                </span>
-              )}
-              {inventory.totalCardCopies > 0 && (
-                <span className="ri-up-api-pill">
-                  <img src="/game-icons/stats/count.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
-                  <span>Card Copies: <strong>{fmtCompact(inventory.totalCardCopies)}</strong></span>
-                </span>
-              )}
-              <span className="ri-up-api-pill">
-                <CardFormIcon form="evolution" className="ri-up-inline-icon" decorative />
-                <span>Evos Unlocked: <strong>{inventory.unlockedEvos}</strong></span>
-              </span>
-              <span className="ri-up-api-pill">
-                <img src="/game-icons/card-forms/hero-coin.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
-                <span>Heroes Unlocked: <strong>{inventory.unlockedHeroes}</strong></span>
-              </span>
-              {inventory.totalDonations != null && (
-                <span className="ri-up-api-pill">
-                  <Trophy size={12} aria-hidden="true" />
-                  <span>Donations: <strong>{fmtCompact(inventory.totalDonations)}</strong></span>
-                </span>
-              )}
-              {inventory.challengeCardsWon != null && (
-                <span className="ri-up-api-pill">
-                  <Award size={12} aria-hidden="true" />
-                  <span>Challenge cards: <strong>{fmtCompact(inventory.challengeCardsWon)}</strong></span>
-                </span>
-              )}
-              {inventory.copiesByRarity.map((entry) => (
-                <span key={entry.rarity} className="ri-up-api-pill">
-                  <i className={"ri-up-rarity-dot is-" + rarityKey(entry.rarity)} aria-hidden="true" />
-                  <span>{entry.rarity}: <strong>{fmtCompact(entry.count)}</strong></span>
-                </span>
-              ))}
-            </div>
-
-            <p className="ri-up-api-note">
-              {inventory.apiBudget.gold != null ||
-              inventory.apiBudget.wildCards != null ||
-              inventory.apiBudget.shards != null ||
-              inventory.apiBudget.heroCoins != null
-                ? "Auto-filled from current player profile details. Unlock cost: 6 Evo Shards = 1 Evolution · 200 Hero Coins = 1 Hero."
-                : "Auto-filled from your Clash Royale account: Star Points, Card Copies by rarity, Evolutions, Heroes & Donations. Gold, Wild Cards, Evo Shards (6/Evo), and Hero Coins (200/Hero) are not returned by Supercell's public API."}
-            </p>
-
-            <div className="ri-revamp-resource-bar">
-              {(["gold", "wildCards", "shards", "heroCoins"] as const).map((key) => (
-                <label key={key} className="ri-field ri-field-small">
-                  <span className="ri-up-vault-label">
-                    {key === "gold" ? (
-                      <Coins size={12} aria-hidden="true" />
-                    ) : key === "wildCards" ? (
-                      <img src="/game-icons/stats/count.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
-                    ) : key === "shards" ? (
-                      <CardFormIcon form="evolution" className="ri-up-inline-icon" decorative />
-                    ) : (
-                      <img src="/game-icons/card-forms/hero-coin.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
-                    )}
-                    {key === "wildCards"
-                      ? "Wild cards"
-                      : key === "shards"
-                        ? "Evo shards (6/Evo)"
-                        : key === "heroCoins"
-                          ? "Hero coins (200/Hero)"
-                          : "Gold"}
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    value={resource[key]}
-                    onChange={(e) => {
-                      setSavedNotice("");
-                      setResource((prev) => ({ ...prev, [key]: Math.max(0, Number(e.target.value) || 0) }));
-                    }}
-                  />
-                </label>
-              ))}
-              <button type="button" className="ri-button-secondary" onClick={saveResources}>
-                <BookmarkCheck size={14} aria-hidden="true" /> Save resources
-              </button>
-              {savedNotice && <span className="ri-tiny ri-muted">{savedNotice}</span>}
-            </div>
-          </div>
-        )}
       </section>
 
+      {section === "resources" ? (
+        <ResourcesVaultView
+          resource={resource}
+          onChangeResource={handleChangeResource}
+          onSaveResources={() => persistResources(resource, "Saved on device")}
+          onResetResources={handleResetResources}
+          savedNotice={savedNotice}
+          inventory={inventory}
+          plan={resourcePlan}
+          planScope={planScope}
+          onChangePlanScope={setPlanScope}
+          cap={safeCap}
+          onSelectCard={onSelectCard}
+        />
+      ) : <>
       {ranked.length > 0 && (
         <div className="ri-up-toolbar">
           <label className="ri-up-search">
@@ -1622,10 +1650,19 @@ export function UpgradePriorityPanel({
                 const rank = i + 1;
                 const tags = Array.from(new Set(item.reason.split(" · ").filter(Boolean)));
                 const copyCount = inventory.copiesByCardId.get(item.card.id);
+                const isArcherQueenEvo =
+                  scope === "forms" &&
+                  formFilter === "evo" &&
+                  (item.card.id === 26000072 || item.card.name === "Archer Queen");
                 const cardArt =
                   scope === "forms"
-                    ? (formFilter === "hero" ? item.card.heroImage : item.card.evolutionImage ?? item.card.heroImage) ?? item.card.image
+                    ? isArcherQueenEvo
+                      ? item.card.evolutionImage ?? ARCHER_QUEEN_EVOLUTION_IMAGE
+                      : (formFilter === "hero"
+                          ? item.card.heroImage
+                          : item.card.evolutionImage ?? item.card.heroImage) ?? item.card.image
                     : item.card.image;
+                const fallbackArt = isArcherQueenEvo ? ARCHER_QUEEN_EVOLUTION_IMAGE : item.card.image;
 
                 return (
                   <div key={item.card.id} className={"ri-up-row" + (rank <= 3 ? " is-top" : "")}>
@@ -1633,7 +1670,19 @@ export function UpgradePriorityPanel({
 
                     <div className="ri-up-thumb is-sm">
                       {cardArt ? (
-                        <img src={cardArt} alt={item.card.name} className="ri-up-card-img" loading="lazy" />
+                        <img
+                          src={cardArt}
+                          alt={item.card.name}
+                          className="ri-up-card-img"
+                          loading="lazy"
+                          onError={(e) => {
+                            const el = e.currentTarget;
+                            if (fallbackArt && fallbackArt !== cardArt && el.dataset.fb !== "1") {
+                              el.dataset.fb = "1";
+                              el.src = fallbackArt;
+                            }
+                          }}
+                        />
                       ) : (
                         <span>{item.card.name.slice(0, 2)}</span>
                       )}
@@ -1678,6 +1727,31 @@ export function UpgradePriorityPanel({
                     <div className="ri-up-row-progress">
                       {renderStatusJump(item, cap)}
                       {renderProgressMeter({ item, section, cap, inventory, resource, slotPrefix: "row" })}
+                      {section === "level" && (() => {
+                        const readiness = resourcePlan.perCardReadiness.get(item.card.id);
+                        const goldCost = goldForNextLevel(item.card.rarity, item.card.level, cap);
+                        if (!readiness && goldCost == null) return null;
+                        if (showLevelReadiness && readiness) {
+                          const label =
+                            readiness.status === "ready-copies"
+                              ? `Ready · ${fmtCompact(readiness.goldCost)} Gold`
+                              : readiness.status === "ready-wilds"
+                                ? `Uses ${fmtCompact(readiness.wildsNeeded)} ${readiness.wildLabel} · ${fmtCompact(readiness.goldCost)} Gold`
+                                : readiness.status === "needs-gold"
+                                  ? `Need ${fmtCompact(readiness.missingGold)} more Gold`
+                                  : `${fmtCompact(readiness.goldCost)} Gold · Need ${fmtCompact(readiness.missingCopies)} cards`;
+                          const tone =
+                            readiness.status === "ready-copies" || readiness.status === "ready-wilds"
+                              ? " is-ready"
+                              : readiness.status === "needs-gold"
+                                ? " is-warn"
+                                : "";
+                          return <span className={`ri-up-resource-hint${tone}`}>{label}</span>;
+                        }
+                        return goldCost != null ? (
+                          <span className="ri-up-resource-hint">Next Lv cost: {fmtCompact(goldCost)} Gold</span>
+                        ) : null;
+                      })()}
                     </div>
 
                     <div className="ri-up-row-actions">
@@ -1718,6 +1792,7 @@ export function UpgradePriorityPanel({
           </p>
         )}
       </section>
+      </>}
     </div>
   );
 }

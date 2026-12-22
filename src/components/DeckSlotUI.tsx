@@ -2,9 +2,9 @@
 
 import type { ReactNode } from "react";
 import { Sparkles } from "lucide-react";
-import { resolveActiveBoost } from "../lib/cardBoost";
+import { resolveActiveBoost, type CardBoost, CARD_BOOST_LEVEL_ICON } from "../lib/cardBoost";
 import type { Card } from "../lib/model";
-import { CardBoostPill, useBoostClock } from "./CardBoostBadge";
+import { useBoostClock } from "./CardBoostBadge";
 import { CardFormIcon } from "./CardFormIcon";
 
 export type ResolvedSlotInfo = {
@@ -155,11 +155,14 @@ export function DeckTileHead({
   slotInfo,
   levelLabel,
   capped = false,
+  boost = null,
 }: {
   slotInfo: ResolvedSlotInfo;
   levelLabel?: string | null;
   capped?: boolean;
+  boost?: CardBoost | null;
 }) {
+  const boostTitle = boost ? `BOOSTED · Level ${boost.level}` : undefined;
   return (
     <div className="ri-overview-deck-card-head">
       {slotInfo.badgeLabel ? (
@@ -185,7 +188,21 @@ export function DeckTileHead({
       ) : (
         <span className="ri-overview-slot-spacer" aria-hidden="true" />
       )}
-      {levelLabel != null && (
+      {boost ? (
+        <span
+          className="ri-overview-level-pill is-boosted"
+          title={boostTitle}
+          aria-label={boostTitle}
+        >
+          <img
+            src={CARD_BOOST_LEVEL_ICON}
+            alt=""
+            className="ri-overview-boost-icon"
+            aria-hidden="true"
+          />
+          <span>{levelLabel ? `${levelLabel} → Lv ${boost.level}` : `Lv ${boost.level}`}</span>
+        </span>
+      ) : levelLabel != null && (
         <span className={"ri-overview-level-pill" + (capped ? " is-capped" : "")}>
           {levelLabel}
         </span>
@@ -223,17 +240,21 @@ export function DeckSlotGrid({
             type="button"
             key={c.id}
             title={slot.tooltip || undefined}
-            className={"ri-deck-tile" + (active === c.id ? " is-selected" : "") + deckSlotStateClasses(slot)}
+            className={
+              "ri-deck-tile" +
+              (active === c.id ? " is-selected" : "") +
+              deckSlotStateClasses(slot) +
+              (activeBoost ? " is-boosted" : "")
+            }
             onClick={() => select?.(c)}
             disabled={!select}
             aria-pressed={select && active !== undefined ? active === c.id : undefined}
             aria-label={c.name + ", level " + (c.level ?? "unknown") + (activeBoost ? ", boosted to level " + activeBoost.level : "")}
           >
-            <DeckTileHead slotInfo={slot} levelLabel={"Lv " + (c.level ?? "?")} />
+            <DeckTileHead slotInfo={slot} levelLabel={"Lv " + (c.level ?? "?")} boost={activeBoost} />
             {renderArt(c, form)}
             <strong>{c.name}</strong>
             <small>{c.specialSlot ? slot.subLabel : extraSub || slot.subLabel}</small>
-            {activeBoost && <CardBoostPill boost={activeBoost} compact />}
           </button>
         );
       })}

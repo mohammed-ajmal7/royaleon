@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BookmarkPlus, Check, Crown, Plus, Scale, Trash2, Trophy } from "lucide-react";
+import { BookmarkPlus, Check, Crown, Lightbulb, Plus, Scale, ShieldAlert, Trash2, Trophy } from "lucide-react";
 import type { Battle, Card } from "../lib/model";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import {
@@ -257,7 +257,7 @@ export function SavedDeckComparisonPanel({
             </table>
           </div>
 
-          {comparedRows.length >= 2 && (
+          {comparedRows.length >= 1 && (
             <div className="ri-revamp-two-col">
               {comparedRows.map((row) => (
                 <article className="ri-dc-card" key={row.record.id}>
@@ -274,8 +274,9 @@ export function SavedDeckComparisonPanel({
                   </header>
                   <div className="ri-dc-mini-deck">
                     {row.cards.map((c) => (
-                      <span className="ri-dc-mini-card" key={c.id} title={c.name}>
+                      <span className="ri-dc-mini-card" key={c.id} title={`${c.name}${c.level != null ? ` · Lv ${c.level}` : ""}`}>
                         {c.image ? <img src={c.image} alt={c.name} loading="lazy" /> : <b>{c.name.slice(0, 3)}</b>}
+                        {c.level != null && <span className="ri-bi-card-lv">{c.level}</span>}
                       </span>
                     ))}
                   </div>
@@ -297,17 +298,35 @@ export function SavedDeckComparisonPanel({
                       </span>
                     )}
                   </div>
-                  <div className="ri-dc-weakness-list">
-                    <small className="ri-muted">Weaknesses &amp; risks</small>
-                    {row.weaknesses.length ? (
-                      <ul>
-                        {row.weaknesses.map((w) => (
-                          <li key={w}>{w}</li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="ri-tiny ri-muted">No recurring weakness observed in current sample.</p>
-                    )}
+                  <div className="ri-dc-guidance-grid">
+                    <div className="ri-dc-weakness-list">
+                      <span className="ri-dc-guidance-title is-risk">
+                        <ShieldAlert size={13} aria-hidden="true" /> Weaknesses &amp; risks
+                      </span>
+                      {row.weaknesses.length ? (
+                        <ul>
+                          {row.weaknesses.map((w) => (
+                            <li key={w}>{w}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="ri-tiny ri-muted">No recurring weakness observed in current sample.</p>
+                      )}
+                    </div>
+                    <div className="ri-dc-win-plan">
+                      <span className="ri-dc-guidance-title is-win">
+                        <Lightbulb size={13} aria-hidden="true" /> How to win next time
+                      </span>
+                      {row.winTips.length ? (
+                        <ul>
+                          {row.winTips.map((tip) => (
+                            <li key={tip}>{tip}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="ri-tiny ri-muted">Play a few matches with this deck to unlock opponent counter tips.</p>
+                      )}
+                    </div>
                   </div>
                 </article>
               ))}

@@ -7,9 +7,11 @@ import {
   applySavedCardBoosts,
   CARD_BOOST_LEVEL_ICON,
   formatBoostRemaining,
+  parseBoostDays,
   readSavedCardBoosts,
   resolveActiveBoost,
   restoreActualDeckLevels,
+  sanitizeBoostDaysInput,
   withEffectiveBoostLevels,
   writeSavedCardBoosts,
   type SavedCardBoostMap,
@@ -135,9 +137,7 @@ export function CardBoostManager({
   const [selectedId, setSelectedId] = useState<string>("");
   const [targetLevel, setTargetLevel] = useState<number>(defaultTarget);
   const [daysText, setDaysText] = useState<string>("30");
-  const parsedDays = /^\d+$/.test(daysText.trim())
-    ? Math.min(365, Math.max(0, Number(daysText.trim())))
-    : 0;
+  const parsedDays = parseBoostDays(daysText);
 
   useEffect(() => {
     setTargetLevel(defaultTarget);
@@ -279,7 +279,7 @@ export function CardBoostManager({
                   aria-label="Boost duration in days"
                   placeholder="Days"
                   value={daysText}
-                  onChange={(e) => setDaysText(e.target.value.replace(/[^\d]/g, "").slice(0, 3))}
+                  onChange={(e) => setDaysText(sanitizeBoostDaysInput(e.target.value))}
                 />
                 <span>days</span>
               </div>

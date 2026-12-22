@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { projectMechanics, resolveMechanics } from "../src/lib/mechanics";
 import { comparisonDelta, detailStats } from "../src/lib/cardDetails";
 import { demo } from "../src/lib/demo";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
+import { ARCHER_QUEEN_EVOLUTION_IMAGE, card } from "../src/lib/model";
 import { heroAbilityIconUrl } from "../src/components/CardAbilityIcon";
 
 test("comparison preserves signed differences and reverses lower-is-better metrics", () => {
@@ -243,4 +244,22 @@ test("every ability stat field carries the same card-specific ability icon",()=>
   assert.match(icon,/size === "small" \? " is-small" : ""/);
   assert.match(css,/\.ri-inspector-ability-field-label/);
   assert.match(css,/\.ri-ability-icon\.is-small/);
+});
+
+test("Archer Queen evolution resolves to verified local Evolution card asset",()=>{
+  assert.equal(existsSync(new URL("../public" + ARCHER_QUEEN_EVOLUTION_IMAGE, import.meta.url)), true);
+  const aq = card({
+    id: 26000072,
+    name: "Archer Queen",
+    rarity: "champion",
+    elixirCost: 5,
+    maxLevel: 8,
+    maxEvolutionLevel: 1,
+    iconUrls: {
+      medium: "https://api-assets.clashroyale.com/cards/300/p7OQMvkUKFH7c5e3.png",
+      evolutionMedium: "https://api-assets.clashroyale.com/cardevolutions/300/broken-404.png",
+    },
+  }, true, false, false, 16);
+  assert.equal(aq.hasEvolution, true);
+  assert.equal(aq.evolutionImage, ARCHER_QUEEN_EVOLUTION_IMAGE);
 });

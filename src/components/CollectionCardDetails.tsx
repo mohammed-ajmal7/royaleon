@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, Crown, X } from "lucide-react";
-import type { Card } from "../lib/model";
+import { ChevronDown, Clock, Crown, X } from "lucide-react";
+import { ARCHER_QUEEN_EVOLUTION_IMAGE, type Card } from "../lib/model";
 import type { CardReferenceSection, CurrentReference } from "../lib/liveCardReference";
 import { getMechanicsRecord, MECHANICS_SOURCE, type MechanicsCatalog } from "../lib/mechanics";
 import { statIconPath, statValueWithUnit } from "../lib/statAssets";
@@ -11,7 +11,12 @@ import { ElixirIcon } from "./ElixirIcon";
 import { CardFormIcon } from "./CardFormIcon";
 import { CardAbilityIcon } from "./CardAbilityIcon";
 import { CardBoostIconOverlay, CardBoostInspectorBanner, useBoostClock } from "./CardBoostBadge";
-import { resolveActiveBoost } from "../lib/cardBoost";
+import {
+  parseBoostDays,
+  remainingBoostDays,
+  resolveActiveBoost,
+  sanitizeBoostDaysInput,
+} from "../lib/cardBoost";
 import { buildUnifiedLevelTable, buildUnifiedStatEntries } from "../lib/cardFormStats";
 
 type Form = "base" | "evolution" | "hero";
@@ -25,7 +30,7 @@ type Props = {
   deckAction?: { label: string; disabled: boolean; run: () => void };
   boostNowMs?: number;
   boostTargetLevel?: number;
-  onApplyBoost?: (level: number) => void;
+  onApplyBoost?: (level: number, durationHours: number) => void;
   onRemoveBoost?: () => void;
   onClose: () => void;
 };
@@ -325,6 +330,19 @@ const formLabels: Record<Form, string> = { base: "Base", evolution: "Evolution",
 export function CollectionCardDetails({ card, initialForm = "base", initialLevel, cap, mechanics, mechanicsLoading, deckAction, boostNowMs, boostTargetLevel, onApplyBoost, onRemoveBoost, onClose }: Props) {
   const nowMs = useBoostClock([card], boostNowMs);
   const activeBoost = resolveActiveBoost(card, nowMs);
+  const [boostDaysText, setBoostDaysText] = useState<string>(() =>
+    String(activeBoost ? remainingBoostDays(activeBoost.expiresAt, nowMs, 30) : 30),
+  );
+  const parsedBoostDays = parseBoostDays(boostDaysText);
+  const canMarkBoost =
+    !activeBoost &&
+    card.owned &&
+    !card.tower &&
+    Boolean(onApplyBoost) &&
+    Boolean(boostTargetLevel) &&
+    (card.level == null || card.level < boostTargetLevel!);
+  const canEditBoostDays = Boolean(activeBoost && activeBoost.source === "manual" && onApplyBoost);
+  const canRemoveBoost = Boolean(activeBoost && activeBoost.source === "manual" && onRemoveBoost);
   const dialog = useRef<HTMLDialogElement>(null);
   const levelPickerRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -414,6 +432,9 @@ export function CollectionCardDetails({ card, initialForm = "base", initialLevel
   const abilitySectionNames = abilitySections.map(section => section.name);
   const description = chosen?.description ?? (form === "base" && !profile ? prior?.description : null);
   const image = (form === "evolution" ? card.evolutionImage : form === "hero" ? card.heroImage : card.image) ?? card.image;
+  const fallbackImage = card.name === "Archer Queen" && form === "evolution"
+    ? ARCHER_QUEEN_EVOLUTION_IMAGE
+    : card.image;
   const fallbackUrl = referenceStatus === "unavailable" && prior ? prior.sourceUrl ?? MECHANICS_SOURCE : null;
   const sourceUrl = reference?.card.sourceUrl ?? fallbackUrl;
   const sourceDate = reference?.updatedAt ?? prior?.sourceUpdatedAt ?? mechanics?.sourceUpdatedAt;
@@ -429,7 +450,20 @@ export function CollectionCardDetails({ card, initialForm = "base", initialLevel
     <article className="ri-inspector-content">
       <header className="ri-inspector-header">
         <div className="ri-inspector-portrait">
-          {image ? <img src={image} alt=""/> : <Crown size={28} aria-hidden="true"/>}
+          {image ? (
+            <img
+              key={image}
+              src={image}
+              alt=""
+              onError={e => {
+                const el = e.currentTarget;
+                if (fallbackImage && fallbackImage !== image && el.dataset.fb !== "1") {
+                  el.dataset.fb = "1";
+                  el.src = fallbackImage;
+                }
+              }}
+            />
+          ) : <Crown size={28} aria-hidden="true"/>}
           <CardBoostIconOverlay card={card} nowMs={nowMs}/>
         </div>
         <div className="ri-inspector-identity">
@@ -441,11 +475,45 @@ export function CollectionCardDetails({ card, initialForm = "base", initialLevel
             {card.elixir != null && <span className="ri-inspector-cost" aria-label={card.elixir+" elixir"}><ElixirIcon cost={card.elixir} size={24} decorative/>Elixir</span>}
           </div>
           <p className="ri-inspector-ownership">{card.owned ? card.level != null ? "Lv "+card.level+" · Current" : "Current" : "Not owned"}</p>
-          <CardBoostInspectorBanner card={card} nowMs={nowMs} onRemove={onRemoveBoost}/>
-          {!activeBoost && card.owned && onApplyBoost && boostTargetLevel && (card.level == null || card.level < boostTargetLevel) && (
-            <button type="button" className="ri-inspector-boost-mark" onClick={() => onApplyBoost(boostTargetLevel)}>
-              Mark boosted to Lv {boostTargetLevel}
-            </button>
+          <CardBoostInspectorBanner card={card} nowMs={nowMs}/>
+          {(canMarkBoost || canEditBoostDays || canRemoveBoost) && (
+            <div className="ri-inspector-boost-actions">
+              {(canMarkBoost || canEditBoostDays) && (
+                <>
+                  <label className="ri-inspector-boost-days">
+                    <Clock size={11} aria-hidden="true"/>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      pattern="[0-9]*"
+                      aria-label="Boost duration in days"
+                      placeholder="30"
+                      value={boostDaysText}
+                      onChange={e => setBoostDaysText(sanitizeBoostDaysInput(e.target.value))}
+                    />
+                    <span>days</span>
+                  </label>
+                  <button
+                    type="button"
+                    className="ri-inspector-boost-mark"
+                    disabled={parsedBoostDays < 1}
+                    onClick={() =>
+                      onApplyBoost?.(
+                        canEditBoostDays ? activeBoost!.level : boostTargetLevel!,
+                        parsedBoostDays * 24,
+                      )
+                    }
+                  >
+                    {canEditBoostDays ? "Set days" : `Mark boosted to Lv ${boostTargetLevel}`}
+                  </button>
+                </>
+              )}
+              {canRemoveBoost && (
+                <button type="button" className="ri-inspector-boost-remove" onClick={onRemoveBoost}>
+                  Remove boost
+                </button>
+              )}
+            </div>
           )}
         </div>
         <button type="button" className="ri-close" aria-label="Close card details" onClick={() => dialog.current?.close()}><X size={21}/></button>
