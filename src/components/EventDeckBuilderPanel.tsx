@@ -13,6 +13,12 @@ import {
   type RawEventItem,
 } from "../lib/eventDeckBuilder";
 import { readApiJson } from "../lib/safeFetchJson";
+import {
+  fetchSharedFormUsage,
+  getCachedFormUsage,
+  subscribeFormUsage,
+  type FormUsageStats,
+} from "../lib/formUsageClient";
 import { ElixirIcon } from "./ElixirIcon";
 import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
 import { GraphicalSelect, type GraphicalSelectOption } from "./GraphicalSelect";
@@ -40,6 +46,17 @@ export function EventDeckBuilderPanel({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedId, setSelectedId] = useState<string>("");
+  const [formUsage, setFormUsage] = useState<FormUsageStats | null>(() => getCachedFormUsage());
+
+  useEffect(() => {
+    const unsubscribe = subscribeFormUsage(setFormUsage);
+    if (!getCachedFormUsage()) {
+      void fetchSharedFormUsage({ fresh: false }).then((u) => {
+        if (u) setFormUsage(u);
+      });
+    }
+    return unsubscribe;
+  }, []);
 
   async function loadEvents() {
     setLoading(true);
@@ -75,8 +92,11 @@ export function EventDeckBuilderPanel({
     allRulesets.find((r) => r.id === selectedId) ?? allRulesets[0];
 
   const recommendations = useMemo(
-    () => recommendEventDecks(ownedCards, currentDeck, activeRule, playerCap, mechanics),
-    [ownedCards, currentDeck, activeRule, playerCap, mechanics],
+    () =>
+      recommendEventDecks(ownedCards, currentDeck, activeRule, playerCap, mechanics, {
+        formUsage,
+      }),
+    [ownedCards, currentDeck, activeRule, playerCap, mechanics, formUsage],
   );
 
   const eventOptions = useMemo<GraphicalSelectOption<string>[]>(

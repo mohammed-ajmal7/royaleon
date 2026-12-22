@@ -6000,6 +6000,67 @@ html:not([data-theme="dark"]) .ri-res-tile {
   color: var(--ri-success);
 }
 
+.ri-up-deck-diag {
+  display: grid;
+  gap: 6px;
+  padding: 11px 14px;
+  border-radius: 13px;
+  border: 1px solid color-mix(in srgb, var(--ri-accent) 26%, var(--ri-border));
+  background: color-mix(in srgb, var(--ri-accent) 6%, var(--ri-surface));
+}
+
+.ri-up-deck-diag-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ri-up-deck-diag-head strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.ri-up-deck-diag-copy {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ri-sub);
+}
+
+.ri-up-tag.is-fit-gap {
+  border-color: color-mix(in srgb, var(--ri-success) 40%, var(--ri-border));
+  background: var(--ri-success-soft);
+  color: var(--ri-success);
+}
+
+.ri-up-tag.is-synergy {
+  border-color: rgba(139, 92, 246, 0.35);
+  background: rgba(139, 92, 246, 0.12);
+  color: #a78bfa;
+}
+
+.ri-up-tag.is-breakpoint {
+  border-color: color-mix(in srgb, var(--ri-accent) 35%, var(--ri-border));
+  background: color-mix(in srgb, var(--ri-accent) 10%, var(--ri-surface-2));
+  color: var(--ri-accent);
+}
+
+.ri-up-tag.is-low-sample {
+  border-color: rgba(245, 158, 11, 0.35);
+  background: rgba(245, 158, 11, 0.1);
+  color: #d97706;
+}
+
+.ri-up-score-pill.is-deck-fit {
+  border-color: rgba(139, 92, 246, 0.38);
+  background: rgba(139, 92, 246, 0.12);
+  color: #a78bfa;
+}
+
 .ri-res-empty,
 .ri-res-potion-callout {
   display: flex;

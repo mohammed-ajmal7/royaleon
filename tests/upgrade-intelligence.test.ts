@@ -401,6 +401,8 @@ test("Evolution and Hero sections rank by top-player usage in strictly decreasin
   assert.equal(liveUsage.heroMatches[16], 1);
   assert.equal(liveUsage.heroWins[16], 1);
   assert.equal(liveUsage.heroWins[15] ?? 0, 0);
+  assert.equal(liveUsage.synergies[14]?.[16], 1);
+  assert.equal(liveUsage.synergies[10]?.[15], 1);
 
   // Evolution and Hero rank strictly by most global Evo/Hero match wins
   const formWinUsage = {
@@ -718,4 +720,74 @@ test("UpgradePriorityPanel Evolution KPI handles already-unlocked top cards and 
   assert.match(html, /archer-queen-evolution\.webp/);
   // Resources tab count still includes the affordable Knight level-up even while viewing Evolution tab.
   assert.match(html, /Resources\s*<span class="ri-up-tab-count">1<\/span>/);
+  assert.match(html, /Best for Deck/);
+  assert.match(html, /Deck Fit Diagnostics/);
+});
+
+test("UpgradePriority deck-fit mode combines deck gaps, Top-50 synergies, Wilson WR, and level-role offline mode", () => {
+  const hog = makeCard(801, "Hog Rider", 13, ["Win condition"]);
+  const knight = makeCard(802, "Knight", 13, ["Mini tank", "Ground defense"]);
+  const cannon = makeCard(803, "Cannon", 13, ["Building", "Ground defense"]);
+  const skeletons = makeCard(804, "Skeletons", 13, ["Cycle"]);
+  const iceSpirit = makeCard(805, "Ice Spirit", 13, ["Cycle"]);
+  const log = makeCard(806, "The Log", 13, ["Spell", "Small spell"]);
+  const bomber = makeCard(807, "Bomber", 13, ["Swarm control"]);
+  const barb = makeCard(808, "Barbarians", 13, ["Tank killer"]);
+  // Current 8-card deck is missing Air defense & Heavy spell!
+  const currentDeck = [hog, knight, cannon, skeletons, iceSpirit, log, bomber, barb];
+
+  const musketeer = makeCard(809, "Musketeer", 11, ["Air defense"]);
+  const outlierClone = makeCard(810, "Clone", 12, ["Support"]);
+  const bench = [musketeer, outlierClone];
+  const catalog = [...currentDeck, ...bench];
+
+  const formUsage = {
+    sampleSize: 50,
+    evolution: {},
+    hero: {},
+    cards: { 809: 20, 810: 1 },
+    matchSampleSize: 200,
+    cardMatches: { 809: 120, 810: 1 },
+    cardWins: { 809: 78, 810: 1 }, // Musketeer 78/120 (65%) vs Clone 1/1 (100% fluke)
+    synergies: {
+      809: { 801: 42, 803: 35, 806: 38 }, // Strong Ranked wins alongside Hog Rider + Cannon + Log
+    },
+  };
+
+  // In deck-fit mode, Musketeer fills the missing Air defense gap, synergizes with Hog/Cannon/Log,
+  // and beats 1/1 Clone fluke easily.
+  const deckFitBench = rankUpgradePriorities(catalog, currentDeck, 16, {
+    scope: "bench",
+    catalog,
+    formUsage,
+    rankingMode: "deck-fit",
+  });
+  assert.deepEqual(
+    deckFitBench.map((c) => c.card.name),
+    ["Musketeer", "Clone"],
+  );
+  assert.ok(deckFitBench[0].filledGaps?.includes("Air defense"));
+  assert.ok(deckFitBench[0].synergyPartners?.includes("Hog Rider"));
+  assert.equal(deckFitBench[1].isLowSample, true);
+
+  // Level & Role Only (useBattleSignals: false) must actually ignore formUsage telemetry!
+  const goblins = makeCard(811, "Goblins", 10, ["Cycle"]);
+  const fireball = makeCard(812, "Fireball", 10, ["Spell", "Heavy spell"]);
+  const levelOnly = rankUpgradePriorities([goblins, fireball], [fireball], 16, {
+    scope: "collection",
+    catalog: [goblins, fireball],
+    useBattleSignals: false,
+    formUsage: {
+      sampleSize: 50,
+      evolution: {},
+      hero: {},
+      matchSampleSize: 200,
+      cardMatches: { 811: 180, 812: 20 },
+      cardWins: { 811: 150, 812: 10 },
+    },
+  });
+  assert.deepEqual(
+    levelOnly.map((c) => c.card.name),
+    ["Fireball", "Goblins"],
+  );
 });

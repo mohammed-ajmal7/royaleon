@@ -12,6 +12,7 @@ import { mechanicsOf } from "./mechanicsScoring";
 import { ownedLevelBenchmark } from "./slotReplacements";
 import { analyseDeckPlaystyle, playstyleCardAffinity, type DeckPlaystyleAnalysis } from "./deckArchetypeScoring";
 import { applySpecialSlotAssignments, assignSpecialSlots } from "./specialDeckSlots";
+import { computeBattleUpgradeBonus, summarizeCardBattleTelemetry } from "./upgradeIntelligence";
 
 /**
  * Independent OWNED-COLLECTION generator. No top-player sample, external
@@ -119,8 +120,13 @@ function scoreDeckSynergy(cards: Card[], mechanics: MechanicsCatalog | null,
         ? clamp(100 - Math.max(0, 4 - avg) * 28 - Math.max(0, avg - 5.2) * 28)
         : clamp(100 - Math.max(0, avg - 4.2) * 30), weight: 8 },
   ];
-  return round(factors.reduce((sum, factor) => sum + factor.score * factor.weight, 0) /
-    factors.reduce((sum, factor) => sum + factor.weight, 0));
+  const hasSiege=cards.some(c=>c.name==="X-Bow"||c.name==="Mortar");
+  const hasSlowBeatdown=cards.some(c=>["Golem","Lava Hound","Electro Giant","Elixir Golem"].includes(c.name));
+  const conflictPenalty=hasSiege&&hasSlowBeatdown?28:0;
+  const cheapCount=count(c=>(c.elixir??99)<=2);
+  const cycleAdjust=focus==="fast-attack"?Math.min(8,cheapCount*3):0;
+  return clamp(round(factors.reduce((sum,factor)=>sum+factor.score*factor.weight,0)/
+    factors.reduce((sum,factor)=>sum+factor.weight,0)+cycleAdjust-conflictPenalty));
 }
 const round = (n: number) => Math.round(n * 10) / 10;
 const role = (c: Card, name: string) => c.roles.includes(name);
@@ -439,37 +445,42 @@ export function generateSelfMadeDecks(
 
   // Constrained slots go first; a forced card with only one legal role is
   // reserved by the feasibility check rather than lost to beam greediness.
-  const order = [...SELF_SLOTS].sort((a, b) =>
-    options.get(a.id)!.length - options.get(b.id)!.length);
-  const maxSpent = q.maxElixir * 8 + 1e-7;
-  let beam: Beam[] = [{ chosen: [], ids: new Set(), spent: 0, value: 0, roleValue: 0 }];
-  for (let index = 0; index < order.length; index++) {
-    const slot = order[index];
-    const remaining = order.slice(index + 1).map(s => s.id);
-    const next: Beam[] = [];
-    for (const state of beam) {
-      for (const candidate of options.get(slot.id)!) {
-        const card = candidate.card;
-        if (state.ids.has(card.id) || state.spent + (card.elixir ?? 0) > maxSpent)
+  const battleSummary=battles.length?summarizeCardBattleTelemetry(battles):null;
+  const order=[...SELF_SLOTS].sort((a,b)=>
+    options.get(a.id)!.length-options.get(b.id)!.length);
+  const maxSpent=q.maxElixir*8+1e-7;
+  let beam:Beam[]=[{chosen:[],ids:new Set(),spent:0,value:0,roleValue:0}];
+  for(let index=0;index<order.length;index++) {
+    const slot=order[index];
+    const remaining=order.slice(index+1).map(s=>s.id);
+    const next:Beam[]=[];
+    for(const state of beam) {
+      for(const candidate of options.get(slot.id)!) {
+        const card=candidate.card;
+        if(state.ids.has(card.id)||state.spent+(card.elixir??0)>maxSpent)
           continue;
-        if (card.rarity.toLowerCase() === "champion" &&
-          state.chosen.filter(x => x.card.rarity.toLowerCase() === "champion").length >= 2)
+        if(card.rarity.toLowerCase()==="champion"&&
+          state.chosen.filter(x=>x.card.rarity.toLowerCase()==="champion").length>=2)
           continue;
-        const ids = new Set(state.ids);
+        const ids=new Set(state.ids);
         ids.add(card.id);
-        if ([...forced].filter(id => !ids.has(id)).length > remaining.length)
+        if([...forced].filter(id=>!ids.has(id)).length>remaining.length)
           continue;
-        if ([...forced].some(id => !ids.has(id) &&
-          !remaining.some(r => options.get(r)!.some(x => x.card.id === id))))
+        if([...forced].some(id=>!ids.has(id)&&
+          !remaining.some(r=>options.get(r)!.some(x=>x.card.id===id))))
           continue;
         // Rank partial decks by measured role power plus a small,
-        // playstyle-specific affinity so archetype-fit candidates survive pruning.
+        // playstyle-specific affinity and personal match performance so top-performing cards survive pruning.
         const affinity=playstyleCardAffinity(slot.id,card,focus);
+        const telemetry=battleSummary?.byCardId.get(card.id);
+        const battleNudge=telemetry&&telemetry.decided>=3
+          ? Math.max(-2,Math.min(4,computeBattleUpgradeBonus(telemetry,card.roles.length).score*0.2))
+          : 0;
         next.push({
-          chosen: [...state.chosen, { id: slot.id, card, grade: candidate.grade }],
-          ids, spent: state.spent + (card.elixir ?? 0),
-          value: state.value + candidate.grade + affinity * .75,
-          roleValue: state.roleValue + candidate.grade,
+          chosen:[...state.chosen,{id:slot.id,card,grade:candidate.grade}],
+          ids,spent:state.spent+(card.elixir??0),
+          value:state.value+candidate.grade+affinity*.75+battleNudge,
+          roleValue:state.roleValue+candidate.grade,
         });
       }
     }

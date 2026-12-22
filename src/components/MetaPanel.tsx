@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { readApiJson, safeParseJson } from "../lib/safeFetchJson";
+import { readApiJson } from "../lib/safeFetchJson";
 import {
   Activity,
   ArrowUpRight,
@@ -20,7 +20,12 @@ import {
   X,
 } from "lucide-react";
 import { ARCHER_QUEEN_EVOLUTION_IMAGE, type Battle, type Card } from "../lib/model";
-import type { FormUsageStats } from "./UpgradePriorityPanel";
+import {
+  fetchSharedFormUsage,
+  getCachedFormUsage,
+  subscribeFormUsage,
+  type FormUsageStats,
+} from "../lib/formUsageClient";
 import type { PublicPlayerProfile } from "../lib/playerComparison";
 import { CardFormIcon } from "./CardFormIcon";
 
@@ -42,7 +47,7 @@ type RankingsPayload = {
 };
 
 type MetaCardCategory = "all" | "evolution" | "hero";
-type MetaCardSort = "winRate" | "usage";
+type MetaCardSort = "winRate" | "wins" | "usage";
 
 function num(source: unknown, key: string): number | null {
   if (!source || typeof source !== "object") return null;
@@ -212,12 +217,22 @@ export function buildGlobalCardLeaderboard(
       if (sortBy === "winRate") {
         return (
           (b.winRate ?? -1) - (a.winRate ?? -1) ||
+          b.wins - a.wins ||
+          b.matches - a.matches ||
+          a.name.localeCompare(b.name)
+        );
+      }
+      if (sortBy === "wins") {
+        return (
+          b.wins - a.wins ||
+          (b.winRate ?? -1) - (a.winRate ?? -1) ||
           b.matches - a.matches ||
           a.name.localeCompare(b.name)
         );
       }
       return (
         b.matches - a.matches ||
+        b.wins - a.wins ||
         (b.winRate ?? -1) - (a.winRate ?? -1) ||
         a.name.localeCompare(b.name)
       );
@@ -246,7 +261,9 @@ export function MetaPanel({
   const [leaderQuery, setLeaderQuery] = useState("");
   const [leaderLimit, setLeaderLimit] = useState<number>(20);
 
-  const [usage, setUsage] = useState<FormUsageStats | null>(initialUsage);
+  const [usage, setUsage] = useState<FormUsageStats | null>(
+    () => initialUsage ?? getCachedFormUsage(),
+  );
   const [usageLoading, setUsageLoading] = useState(false);
   const [cardCategory, setCardCategory] = useState<MetaCardCategory>("all");
   const [cardSort, setCardSort] = useState<MetaCardSort>("winRate");
@@ -281,15 +298,12 @@ export function MetaPanel({
     }
   }
 
-  async function loadUsage() {
+  async function loadUsage(fresh = false) {
     setUsageLoading(true);
     try {
-      const res = await fetch("/api/form-usage?fresh=1", { cache: "no-store" });
-      if (res.ok) {
-        const json = await safeParseJson<FormUsageStats>(res);
-        if (mountedRef.current && json && (json.sampleSize > 0 || (json.matchSampleSize ?? 0) > 0)) {
-          setUsage(json);
-        }
+      const json = await fetchSharedFormUsage({ fresh });
+      if (mountedRef.current && json) {
+        setUsage(json);
       }
     } catch {
       // Optional live telemetry; failure leaves the panel functional.
@@ -319,8 +333,12 @@ export function MetaPanel({
   }
 
   useEffect(() => {
+    const unsubscribe = subscribeFormUsage((next) => {
+      if (mountedRef.current && !initialUsage) setUsage(next);
+    });
     void loadRankings();
-    if (!initialUsage) void loadUsage();
+    if (!initialUsage) void loadUsage(false);
+    return unsubscribe;
   }, [initialUsage]);
 
   const catalogByName = useMemo(() => {
@@ -393,7 +411,7 @@ export function MetaPanel({
             disabled={loading || usageLoading}
             onClick={() => {
               void loadRankings();
-              void loadUsage();
+              void loadUsage(true);
             }}
           >
             <RefreshCw size={13} className={loading || usageLoading ? "ri-spin" : ""} aria-hidden="true" />
@@ -489,6 +507,14 @@ export function MetaPanel({
                 onClick={() => setCardSort("winRate")}
               >
                 Win %
+              </button>
+              <button
+                type="button"
+                aria-pressed={cardSort === "wins"}
+                className={cardSort === "wins" ? "is-active" : ""}
+                onClick={() => setCardSort("wins")}
+              >
+                Most Wins
               </button>
               <button
                 type="button"
