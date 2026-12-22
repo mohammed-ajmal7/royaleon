@@ -166,3 +166,33 @@ test("FavouriteCardBuilderPanel renders unified search combobox, character previ
   assert.match(html, /Why these 7 supporting cards/);
   assert.match(html, /How to play/);
 });
+
+test("buildAroundFavouriteCard supports Champion anchors and uses Top-50 Ranked pair synergies", () => {
+  const sample = demo();
+  const championPool = [
+    makeCard(901, "Archer Queen", 14, 5, ["Air defense", "Tank killer"], {
+      rarity: "Champion",
+      hasHero: true,
+      hero: true,
+    }),
+    ...sample.catalog,
+  ];
+
+  const built = buildAroundFavouriteCard(championPool, 901, {
+    strategy: "balanced",
+    cap: sample.cap,
+    formUsage: {
+      sampleSize: 50,
+      matchSampleSize: 200,
+      evolution: {},
+      hero: {},
+      synergies: {
+        901: Object.fromEntries(sample.catalog.slice(0, 6).map((c) => [c.id, 25])),
+      },
+    },
+  });
+
+  assert.equal(built.issues.length, 0);
+  assert.ok(built.recommendations.length >= 1);
+  assert.ok(built.recommendations[0].cards.some((c) => c.id === 901 && c.specialSlot));
+});

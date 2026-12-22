@@ -26,8 +26,18 @@ import {
   Zap,
 } from "lucide-react";
 import { ARCHER_QUEEN_EVOLUTION_IMAGE, type Battle, type Card } from "../lib/model";
-import { safeParseJson } from "../lib/safeFetchJson";
-import { computeBattleUpgradeBonus, summarizeCardBattleTelemetry } from "../lib/upgradeIntelligence";
+import {
+  fetchSharedFormUsage,
+  getCachedFormUsage,
+  subscribeFormUsage,
+  type FormUsageStats,
+} from "../lib/formUsageClient";
+import {
+  computeBattleUpgradeBonus,
+  computeCardDeckFitSignals,
+  summarizeCardBattleTelemetry,
+  summarizeDeckUpgradeContext,
+} from "../lib/upgradeIntelligence";
 import {
   emptyResources,
   goldForNextLevel,
@@ -52,19 +62,9 @@ export type UpgradePriorityScope = "all" | "collection" | "bench" | "deck" | "fo
 
 export type UpgradeFormFilter = "all" | "evo" | "hero";
 
-export type FormUsageStats = {
-  sampleSize: number;
-  evolution: Record<number, number>;
-  hero: Record<number, number>;
-  cards?: Record<number, number>;
-  matchSampleSize?: number;
-  cardMatches?: Record<number, number>;
-  cardWins?: Record<number, number>;
-  evoMatches?: Record<number, number>;
-  evoWins?: Record<number, number>;
-  heroMatches?: Record<number, number>;
-  heroWins?: Record<number, number>;
-};
+export type { FormUsageStats };
+
+export type UpgradeRankingMode = "global" | "deck-fit" | "level-role";
 
 export type UpgradeCandidateStatus =
   | "upgrade"
@@ -90,6 +90,11 @@ export type UpgradeCandidate = {
   globalMatchWins: number;
   globalMatchWinRate: number | null;
   globalMatchSampleSize: number;
+  deckFitScore?: number;
+  filledGaps?: string[];
+  synergyPartners?: string[];
+  wilsonWinRate?: number;
+  isLowSample?: boolean;
 };
 
 export type RankUpgradeOptions = {
@@ -97,6 +102,8 @@ export type RankUpgradeOptions = {
   battles?: Battle[];
   playerTag?: string;
   useBattleSignals?: boolean;
+  rankingMode?: UpgradeRankingMode;
+  readyCardIds?: ReadonlySet<number>;
   catalog?: Card[];
   formFilter?: UpgradeFormFilter;
   formOwnership?: UpgradeFormOwnershipFilter;
@@ -151,12 +158,16 @@ export function rankUpgradePriorities(
   const scope = options.scope ?? "collection";
   const formFilter = options.formFilter ?? "all";
   const formOwnership = options.formOwnership ?? "all";
-  const formUsage = options.formUsage ?? null;
   const useBattleSignals = options.useBattleSignals ?? true;
+  const rankingMode: UpgradeRankingMode =
+    options.rankingMode ?? (useBattleSignals ? "global" : "level-role");
+  const telemetryEnabled = rankingMode !== "level-role";
+  const formUsage = telemetryEnabled ? (options.formUsage ?? null) : null;
+  const deckContext = summarizeDeckUpgradeContext(deck);
   const deckIds = new Set(deck.map((d) => d.id));
   const seenIds = new Set<number>();
   const telemetrySummary =
-    useBattleSignals && options.battles?.length
+    telemetryEnabled && options.battles?.length
       ? summarizeCardBattleTelemetry(options.battles, options.playerTag)
       : null;
 
@@ -290,10 +301,32 @@ export function rankUpgradePriorities(
                 : formUsage.evoWins || formUsage.heroWins),
         );
 
+      const deckFit = computeCardDeckFitSignals({
+        card,
+        context: deckContext,
+        formUsage,
+        globalWins: globalMatchWins,
+        globalMatches: globalMatchAppearances,
+        globalUsers: globalUsersCount,
+        globalSampleSize,
+        battleBonusScore: battleBonus.score,
+        cap,
+        gameplayScore,
+        isFormsScope: scope === "forms",
+        isReadyNow: options.readyCardIds?.has(card.id) ?? false,
+      });
+
       const formCeiling = (supportsEvo ? 4 : 0) + (supportsHero ? 4 : 0);
       const breadth = Math.min(6, (card.roles ?? []).length * 2);
       let score: number;
-      if (scope === "forms") {
+      if (rankingMode === "deck-fit") {
+        score = deckFit.score;
+      } else if (rankingMode === "level-role") {
+        const deckNeed = inSelectedDeck ? 14 : 0;
+        const levelUrgency = card.owned && card.level != null && card.level < cap ? Math.min(12, gap * 2.5) : 0;
+        const gapFill = deckFit.filledGaps.length > 0 ? Math.min(16, deckFit.filledGaps.length * 10) : 0;
+        score = gameplayScore + breadth + formCeiling + deckNeed + levelUrgency + gapFill;
+      } else if (scope === "forms") {
         // Evolution / Hero priority: rank by most Evo/Hero matches won globally (falling back to top-player usage).
         const formImpact = supportsEvo && supportsHero ? 10 : supportsEvo ? 6 : 5;
         const formTieBreaker = gameplayScore + formImpact + Math.min(4, (card.roles ?? []).length * 2);
@@ -382,7 +415,14 @@ export function rankUpgradePriorities(
         else if (supportsEvo) tags.push(card.evo ? "Evo got" : "Evo");
         else if (supportsHero) tags.push(card.hero ? "Hero got" : "Hero");
       }
-      if (battleBonus.summary) tags.push(battleBonus.summary);
+      if (battleBonus.summary && telemetryEnabled) tags.push(battleBonus.summary);
+      if (telemetryEnabled) {
+        for (const fitTag of deckFit.tags) {
+          if (!tags.includes(fitTag)) tags.push(fitTag);
+        }
+      } else if (deckFit.filledGaps.length > 0) {
+        tags.push(`Fills gap: ${deckFit.filledGaps[0]}`);
+      }
       if (inSelectedDeck) tags.push("Active deck");
 
       return {
@@ -402,9 +442,29 @@ export function rankUpgradePriorities(
         globalMatchWins,
         globalMatchWinRate,
         globalMatchSampleSize,
+        deckFitScore: deckFit.score,
+        filledGaps: deckFit.filledGaps,
+        synergyPartners: deckFit.synergyPartners,
+        wilsonWinRate: deckFit.wilsonWr,
+        isLowSample: deckFit.isLowSample,
       };
     })
     .sort((a, b) => {
+      if (rankingMode === "deck-fit") {
+        if ((b.deckFitScore ?? b.score) !== (a.deckFitScore ?? a.score)) {
+          return (b.deckFitScore ?? b.score) - (a.deckFitScore ?? a.score);
+        }
+        if (b.globalMatchWins !== a.globalMatchWins) return b.globalMatchWins - a.globalMatchWins;
+        if (b.globalUsersCount !== a.globalUsersCount) return b.globalUsersCount - a.globalUsersCount;
+        return a.card.name.localeCompare(b.card.name);
+      }
+      if (rankingMode === "level-role") {
+        if (b.score !== a.score) return b.score - a.score;
+        const aForms = (a.supportsEvo ? 1 : 0) + (a.supportsHero ? 1 : 0);
+        const bForms = (b.supportsEvo ? 1 : 0) + (b.supportsHero ? 1 : 0);
+        if (bForms !== aForms) return bForms - aForms;
+        return a.card.name.localeCompare(b.card.name);
+      }
       if (a.globalMatchSampleSize > 0 || b.globalMatchSampleSize > 0) {
         if (b.globalMatchWins !== a.globalMatchWins) return b.globalMatchWins - a.globalMatchWins;
         if (a.globalMatchWins > 0 && (b.globalMatchWinRate ?? -1) !== (a.globalMatchWinRate ?? -1)) {
@@ -415,6 +475,9 @@ export function rankUpgradePriorities(
         }
         if ((b.globalMatchWinRate ?? -1) !== (a.globalMatchWinRate ?? -1)) {
           return (b.globalMatchWinRate ?? -1) - (a.globalMatchWinRate ?? -1);
+        }
+        if ((b.deckFitScore ?? 0) !== (a.deckFitScore ?? 0)) {
+          return (b.deckFitScore ?? 0) - (a.deckFitScore ?? 0);
         }
         if (b.globalMatchAppearances !== a.globalMatchAppearances) {
           return b.globalMatchAppearances - a.globalMatchAppearances;
@@ -441,6 +504,10 @@ function rarityKey(rarity?: string): string {
 
 function classifyTagTone(tag: string): string {
   if (tag === "Active deck") return "is-deck";
+  if (tag.startsWith("Fills gap:")) return "is-fit-gap";
+  if (tag.startsWith("Synergy w/")) return "is-synergy";
+  if (tag.startsWith("Low sample")) return "is-low-sample";
+  if (tag === "Spell breakpoint" || tag === "Core win-con") return "is-breakpoint";
   if (tag.startsWith("Used ") || tag.endsWith("% WR") || tag.includes("decks")) return "is-battle";
   if (tag.includes("below cap")) return "is-gap";
   return "is-role";
@@ -448,6 +515,10 @@ function classifyTagTone(tag: string): string {
 
 function TagIcon({ tag }: { tag: string }) {
   if (tag === "Active deck") return <Swords size={11} aria-hidden="true" />;
+  if (tag.startsWith("Fills gap:")) return <CheckCircle2 size={11} aria-hidden="true" />;
+  if (tag.startsWith("Synergy w/")) return <Sparkles size={11} aria-hidden="true" />;
+  if (tag.startsWith("Low sample")) return <Gauge size={11} aria-hidden="true" />;
+  if (tag === "Spell breakpoint" || tag === "Core win-con") return <Zap size={11} aria-hidden="true" />;
   if (tag.startsWith("Used ") || tag.endsWith("% WR") || tag.includes("decks")) {
     return <TrendingUp size={11} aria-hidden="true" />;
   }
@@ -689,7 +760,16 @@ function renderScorePill(
   item: UpgradeCandidate,
   scope: UpgradePriorityScope,
   formFilter: UpgradeFormFilter,
+  rankingMode: UpgradeRankingMode,
 ) {
+  if (rankingMode === "deck-fit" && item.deckFitScore != null) {
+    return (
+      <span className="ri-up-score-pill is-deck-fit">
+        <Sparkles size={11} aria-hidden="true" /> Fit {Math.round(item.deckFitScore)}
+        {item.globalMatchWinRate != null ? ` · ${item.globalMatchWinRate}% WR` : ""}
+      </span>
+    );
+  }
   const slotPrefix =
     scope === "forms"
       ? formFilter === "evo"
@@ -1076,11 +1156,15 @@ export function UpgradePriorityPanel({
   const [levelScope, setLevelScope] = useState<UpgradeLevelScope>("all");
   const [planScope, setPlanScope] = useState<ResourcePlanScope>("deck");
   const [formOwnership, setFormOwnership] = useState<UpgradeFormOwnershipFilter>("all");
-  const [formUsage, setFormUsage] = useState<FormUsageStats | null>(null);
-  const [formUsageStatus, setFormUsageStatus] = useState<"idle" | "loading" | "ready" | "unavailable">("idle");
-  const [useBattleSignals, setUseBattleSignals] = useState(true);
+  const [formUsage, setFormUsage] = useState<FormUsageStats | null>(() => getCachedFormUsage());
+  const [formUsageStatus, setFormUsageStatus] = useState<"idle" | "loading" | "ready" | "unavailable">(
+    () => (getCachedFormUsage() ? "ready" : "idle"),
+  );
+  const [formUsageRefreshNonce, setFormUsageRefreshNonce] = useState(0);
+  const [rankingMode, setRankingMode] = useState<UpgradeRankingMode>("global");
   const [query, setQuery] = useState("");
   const [rarityFilter, setRarityFilter] = useState("All");
+  const useBattleSignals = rankingMode !== "level-role";
 
   const scope: UpgradePriorityScope = section === "evolution" || section === "hero" ? "forms" : levelScope;
   const formFilter: UpgradeFormFilter =
@@ -1109,18 +1193,23 @@ export function UpgradePriorityPanel({
   }, [apiBudgetSyncKey]);
 
   useEffect(() => {
-    if (formUsageStatus !== "idle" || typeof window === "undefined") return;
+    const unsubscribe = subscribeFormUsage((next) => {
+      setFormUsage(next);
+      setFormUsageStatus("ready");
+    });
+    return unsubscribe;
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (formUsageStatus !== "idle" && formUsageRefreshNonce === 0) return;
     let active = true;
+    const isFresh = formUsageRefreshNonce > 0;
     setFormUsageStatus("loading");
-    fetch("/api/form-usage?fresh=1", { cache: "no-store" })
-      .then((res) => (res.ok ? safeParseJson<FormUsageStats>(res) : null))
+    fetchSharedFormUsage({ fresh: isFresh })
       .then((data) => {
         if (!active) return;
-        if (
-          data &&
-          typeof data.sampleSize === "number" &&
-          (data.sampleSize > 0 || (data.matchSampleSize ?? 0) > 0)
-        ) {
+        if (data) {
           setFormUsage(data);
           setFormUsageStatus("ready");
         } else {
@@ -1133,7 +1222,7 @@ export function UpgradePriorityPanel({
     return () => {
       active = false;
     };
-  }, [formUsageStatus]);
+  }, [formUsageStatus, formUsageRefreshNonce]);
 
   function persistResources(next: SavedResources, notice: string) {
     try {
@@ -1157,6 +1246,19 @@ export function UpgradePriorityPanel({
     persistResources(reset, "Reset");
   }
 
+  const readyCardIds = useMemo(() => {
+    const set = new Set<number>();
+    for (const item of cards) {
+      if (!item.owned || item.tower || item.level == null || item.level >= safeCap) continue;
+      const req = requiredCardsForNextLevel(item.rarity, item.level, safeCap);
+      const copies = inventory.copiesByCardId.get(item.id) ?? 0;
+      if (req != null && copies >= req) set.add(item.id);
+    }
+    return set;
+  }, [cards, safeCap, inventory.copiesByCardId]);
+
+  const deckContext = useMemo(() => summarizeDeckUpgradeContext(deck), [deck]);
+
   const ranked = useMemo(
     () =>
       rankUpgradePriorities(cards, deck, cap, {
@@ -1168,8 +1270,10 @@ export function UpgradePriorityPanel({
         battles,
         playerTag,
         useBattleSignals,
+        rankingMode,
+        readyCardIds,
       }),
-    [cards, catalog, deck, cap, scope, formFilter, formOwnership, formUsage, battles, playerTag, useBattleSignals],
+    [cards, catalog, deck, cap, scope, formFilter, formOwnership, formUsage, battles, playerTag, useBattleSignals, rankingMode, readyCardIds],
   );
 
   const planLevelCandidates = useMemo(
@@ -1182,9 +1286,11 @@ export function UpgradePriorityPanel({
             battles,
             playerTag,
             useBattleSignals,
+            rankingMode,
+            readyCardIds,
             formUsage,
           }),
-    [section, levelScope, planScope, ranked, cards, deck, cap, catalog, battles, playerTag, useBattleSignals, formUsage],
+    [section, levelScope, planScope, ranked, cards, deck, cap, catalog, battles, playerTag, useBattleSignals, rankingMode, readyCardIds, formUsage],
   );
 
   const lockedEvoPlanCandidates = useMemo(
@@ -1198,8 +1304,10 @@ export function UpgradePriorityPanel({
         battles,
         playerTag,
         useBattleSignals,
+        rankingMode,
+        readyCardIds,
       }),
-    [cards, catalog, deck, cap, formUsage, battles, playerTag, useBattleSignals],
+    [cards, catalog, deck, cap, formUsage, battles, playerTag, useBattleSignals, rankingMode, readyCardIds],
   );
 
   const lockedHeroPlanCandidates = useMemo(
@@ -1213,8 +1321,10 @@ export function UpgradePriorityPanel({
         battles,
         playerTag,
         useBattleSignals,
+        rankingMode,
+        readyCardIds,
       }),
-    [cards, catalog, deck, cap, formUsage, battles, playerTag, useBattleSignals],
+    [cards, catalog, deck, cap, formUsage, battles, playerTag, useBattleSignals, rankingMode, readyCardIds],
   );
 
   const resourcePlan = useMemo(
@@ -1298,7 +1408,7 @@ export function UpgradePriorityPanel({
                 <button
                   type="button"
                   className="ri-up-sample-pill ri-up-retry-btn"
-                  onClick={() => setFormUsageStatus("idle")}
+                  onClick={() => setFormUsageRefreshNonce((n) => n + 1)}
                 >
                   <Trophy size={12} aria-hidden="true" />
                   Global wins unavailable · Retry
@@ -1308,7 +1418,7 @@ export function UpgradePriorityPanel({
                 <button
                   type="button"
                   className="ri-up-sample-pill ri-up-retry-btn"
-                  onClick={() => setFormUsageStatus("idle")}
+                  onClick={() => setFormUsageRefreshNonce((n) => n + 1)}
                   title="Fetch latest global Ranked battle wins"
                 >
                   <Trophy size={12} aria-hidden="true" />
@@ -1319,7 +1429,7 @@ export function UpgradePriorityPanel({
                 <button
                   type="button"
                   className="ri-up-sample-pill ri-up-retry-btn"
-                  onClick={() => setFormUsageStatus("idle")}
+                  onClick={() => setFormUsageRefreshNonce((n) => n + 1)}
                   title="Fetch latest global Ranked battle wins"
                 >
                   <Users size={12} aria-hidden="true" />
@@ -1336,15 +1446,19 @@ export function UpgradePriorityPanel({
             <p>
               {section === "resources"
                 ? "Track your Clash Royale Coins, Gems, Star Points, Crystals & Magic Items to build your strongest upgrade sequence."
-                : section === "evolution"
-                  ? "Ranks Evolutions used in active Evolution slots only, from most global match wins downward (6 Evo Shards)."
-                  : section === "hero"
-                    ? "Ranks Heroes used in active Hero slots only, from most global match wins downward (200 Hero Coins)."
-                    : levelScope === "deck"
-                      ? "Ranks under-cap cards in your active 8-card deck by globally most used winning cards (match wins first)."
-                      : levelScope === "collection"
-                        ? "Ranks your owned under-cap collection by globally most used winning cards (match wins first)."
-                        : "Ranks every Clash Royale card (owned & unowned) by globally most used winning cards (match wins first)."}
+                : rankingMode === "deck-fit"
+                  ? "Ranks cards using missing deck roles, Top-50 Ranked teammate synergy, confidence-adjusted win rate, breakpoints, and your battle performance."
+                  : rankingMode === "level-role"
+                    ? "Ranks cards strictly by active deck priority, level deficit, gameplay role weight, and Evolution/Hero ceiling without global telemetry."
+                    : section === "evolution"
+                      ? "Ranks Evolutions used in active Evolution slots only, from most global match wins downward (6 Evo Shards)."
+                      : section === "hero"
+                        ? "Ranks Heroes used in active Hero slots only, from most global match wins downward (200 Hero Coins)."
+                        : levelScope === "deck"
+                          ? "Ranks under-cap cards in your active 8-card deck by globally most used winning cards (match wins first)."
+                          : levelScope === "collection"
+                            ? "Ranks your owned under-cap collection by globally most used winning cards (match wins first)."
+                            : "Ranks every Clash Royale card (owned & unowned) by globally most used winning cards (match wins first)."}
             </p>
           </div>
 
@@ -1481,17 +1595,25 @@ export function UpgradePriorityPanel({
               <div className="ri-ownership-toggle" role="group" aria-label="Ranking mode">
                 <button
                   type="button"
-                  className={useBattleSignals ? "is-active" : ""}
-                  aria-pressed={useBattleSignals}
-                  onClick={() => setUseBattleSignals(true)}
+                  className={rankingMode === "global" ? "is-active" : ""}
+                  aria-pressed={rankingMode === "global"}
+                  onClick={() => setRankingMode("global")}
                 >
                   <TrendingUp size={13} aria-hidden="true" /> Battle Intelligence
                 </button>
                 <button
                   type="button"
-                  className={!useBattleSignals ? "is-active" : ""}
-                  aria-pressed={!useBattleSignals}
-                  onClick={() => setUseBattleSignals(false)}
+                  className={rankingMode === "deck-fit" ? "is-active" : ""}
+                  aria-pressed={rankingMode === "deck-fit"}
+                  onClick={() => setRankingMode("deck-fit")}
+                >
+                  <Sparkles size={13} aria-hidden="true" /> Best for Deck
+                </button>
+                <button
+                  type="button"
+                  className={rankingMode === "level-role" ? "is-active" : ""}
+                  aria-pressed={rankingMode === "level-role"}
+                  onClick={() => setRankingMode("level-role")}
                 >
                   <SlidersHorizontal size={13} aria-hidden="true" /> Level &amp; Role Only
                 </button>
@@ -1594,6 +1716,30 @@ export function UpgradePriorityPanel({
           onSelectCard={onSelectCard}
         />
       ) : <>
+      {deckContext.hasDeck && (
+        <section className="ri-up-deck-diag" aria-label="Active deck role diagnostics">
+          <div className="ri-up-deck-diag-head">
+            <strong>
+              <Swords size={14} aria-hidden="true" /> Deck Fit Diagnostics · {deckContext.auditPassed}/{deckContext.auditTotal} roles covered
+            </strong>
+            {deckContext.avgDeckLevel != null && (
+              <span className="ri-up-sample-pill">Avg Lv {deckContext.avgDeckLevel.toFixed(1)}</span>
+            )}
+          </div>
+          {deckContext.missingRoleLabels.length > 0 ? (
+            <p className="ri-up-deck-diag-copy">
+              Missing in deck: <strong>{deckContext.missingRoleLabels.join(", ")}</strong> —{" "}
+              {rankingMode === "deck-fit"
+                ? "prioritizing cards that cover these gaps and win alongside your core."
+                : "switch to Best for Deck to rank cards that fill these exact gaps first."}
+            </p>
+          ) : (
+            <p className="ri-up-deck-diag-copy">
+              All 7 core deck roles covered — prioritizing high-synergy upgrades and interaction breakpoints.
+            </p>
+          )}
+        </section>
+      )}
       {ranked.length > 0 && (
         <div className="ri-up-toolbar">
           <label className="ri-up-search">
@@ -1755,7 +1901,7 @@ export function UpgradePriorityPanel({
                     </div>
 
                     <div className="ri-up-row-actions">
-                      {renderScorePill(item, scope, formFilter)}
+                      {renderScorePill(item, scope, formFilter, rankingMode)}
                       <button
                         type="button"
                         className="ri-text-button"

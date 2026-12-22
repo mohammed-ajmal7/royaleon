@@ -61,3 +61,31 @@ test("EventDeckBuilderPanel renders live event and fallback rules cleanly", () =
   assert.match(html, /Live API Event/);
   assert.match(html, /Event option 1/);
 });
+
+test("recommendEventDecks preserves Evolution/Hero special slots and supports Champions", () => {
+  const sample = demo();
+  const cardsWithSpecials = sample.cards.map((c, idx) =>
+    c.name === "Knight" || c.name === "Archers" || idx === 0
+      ? { ...c, evo: true, hasEvolution: true }
+      : c,
+  );
+  const ruleset = parseLiveEventRuleset({
+    title: "Classic Challenge",
+    gameMode: { name: "ClassicChallenge" },
+  }, 0);
+
+  const recs = recommendEventDecks(cardsWithSpecials, sample.deck, ruleset, sample.cap, null, {
+    formUsage: {
+      sampleSize: 50,
+      matchSampleSize: 200,
+      evolution: {},
+      hero: {},
+      cards: {},
+      cardMatches: Object.fromEntries(cardsWithSpecials.map((c) => [c.id, 40])),
+      cardWins: Object.fromEntries(cardsWithSpecials.map((c) => [c.id, 26])),
+    },
+  });
+  assert.ok(recs.length >= 1);
+  const hasAssignedSlot = recs.some((r) => r.cards.some((c) => Boolean(c.specialSlot)));
+  assert.ok(hasAssignedSlot, "Event recommendations must preserve specialSlot assignments");
+});

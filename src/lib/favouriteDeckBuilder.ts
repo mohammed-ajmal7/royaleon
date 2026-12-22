@@ -11,6 +11,7 @@ import {
   type Constraints,
 } from "./engine";
 import { resolveMechanics, type MechanicsCatalog } from "./mechanics";
+import type { FormUsageStats } from "./formUsageClient";
 import type { Card } from "./model";
 import { applySpecialSlotAssignments, assignSpecialSlots, type SpecialSlotAssignment } from "./specialDeckSlots";
 
@@ -141,6 +142,7 @@ function evaluateAnchorSynergy(
   cards: Card[],
   anchor: Card,
   mechanics: MechanicsCatalog | null,
+  formUsage: FormUsageStats | null = null,
 ): number {
   const supporters = cards.filter((c) => c.id !== anchor.id);
   const winCount = cards.filter((c) => hasRole(c, "Win condition")).length;
@@ -170,15 +172,43 @@ function evaluateAnchorSynergy(
     if (HEAVY_SPELLS.has(anchor.name) && smallSpells >= 1) score += 8;
   }
 
-  // Reward Balloon + tank/Lumberjack/Miner, Graveyard + tank/Poison, Bait + Bait synergy using real card roles
+  // Proven archetype core pairings
   if (anchor.name === "Balloon" && supporters.some((c) => ["Lava Hound", "Miner", "Knight", "Valkyrie", "Lumberjack"].includes(c.name))) {
     score += 8;
   }
   if (anchor.name === "Graveyard" && supporters.some((c) => hasRole(c, "Mini tank") || c.name === "Poison")) {
     score += 8;
   }
+  if (anchor.name === "Hog Rider") {
+    if (supporters.some((c) => ["Fireball", "Earthquake"].includes(c.name))) score += 6;
+    if (supporters.some((c) => ["Cannon", "Tesla", "Bomb Tower"].includes(c.name))) score += 5;
+  }
+  if (anchor.name === "Royal Giant") {
+    if (supporters.some((c) => ["Fisherman", "Hunter", "Mother Witch", "Lightning", "Fireball"].includes(c.name))) score += 8;
+  }
+  if (anchor.name === "X-Bow" || anchor.name === "Mortar") {
+    if (supporters.some((c) => ["Tesla", "Knight", "Archers", "Fireball", "Rocket", "The Log"].includes(c.name))) score += 7;
+    if (supporters.some((c) => BEATDOWN_TANKS.has(c.name))) score -= 18;
+  }
+  if (anchor.name === "Goblin Barrel" || anchor.name === "Skeleton Barrel" || anchor.name === "Goblin Drill") {
+    if (supporters.filter((c) => ["Princess", "Dart Goblin", "Goblin Gang", "Skeleton Army", "Wall Breakers", "Inferno Tower"].includes(c.name)).length >= 2) {
+      score += 8;
+    }
+  }
+  if (anchor.name === "Miner" && supporters.some((c) => ["Poison", "Wall Breakers", "Bats", "Balloon"].includes(c.name))) {
+    score += 7;
+  }
   if (hasRole(anchor, "Spawner") || anchor.name === "Elixir Collector") {
     if (supporters.filter((c) => (c.elixir ?? 99) <= 3).length >= 3) score += 8;
+  }
+
+  // Live Top-50 Ranked winning pair synergy around anchor and among teammates
+  if (formUsage?.synergies) {
+    const anchorSyn = formUsage.synergies[anchor.id];
+    if (anchorSyn) {
+      const pairSum = supporters.reduce((s, c) => s + (anchorSyn[c.id] ?? 0), 0);
+      if (pairSum > 0) score += Math.min(14, Math.log2(pairSum + 1) * 3.2);
+    }
   }
 
   return clamp(score);
@@ -191,6 +221,7 @@ function evaluateComposition(
   strategy: FavouriteStrategyOption,
   cap: number,
   mechanics: MechanicsCatalog | null,
+  formUsage: FormUsageStats | null = null,
 ): {
   totalScore: number;
   composition: CompositionScores;
@@ -265,7 +296,7 @@ function evaluateComposition(
       : 0;
   const elixirCycle = round1(clamp(elixirFit * 0.55 + rotationScenario * 0.45 + cycleBonus));
 
-  const anchorSynergy = evaluateAnchorSynergy(cards, anchor, mechanics);
+  const anchorSynergy = evaluateAnchorSynergy(cards, anchor, mechanics, formUsage);
   const pressureScenario = strategyReport.scenarios.find((s) => s.id === "pressure")?.score ?? 0;
   const defensiveBuildings = cards.filter(
     (c) => hasRole(c, "Building") && c.name !== "Elixir Collector",
@@ -403,6 +434,7 @@ function buildSeedDecks(
   strategy: FavouriteStrategyOption,
   cap: number,
   mechanics: MechanicsCatalog | null,
+  formUsage: FormUsageStats | null = null,
 ): Card[][] {
   const candidates = new Map<string, Card[]>();
   const addIfPermitted = (cs: Card[]) => {
@@ -440,6 +472,7 @@ function buildSeedDecks(
 
   // 2) Construct role-balanced anchor seeds directly across multiple win conditions / flex roles.
   const others = pool.filter((c) => c.id !== anchor.id);
+  const anchorSynergies = formUsage?.synergies?.[anchor.id];
   const scoreSeedCard = (c: Card, preferLowCost: boolean) => {
     const levelPart = ((c.level ?? 0) / Math.max(1, cap)) * 12;
     const m = resolveMechanics(c, mechanics);
@@ -451,7 +484,9 @@ function buildSeedDecks(
         : strategy.id === "defensive" && (hasRole(c, "Building") || hasRole(c, "Tank killer"))
           ? 5
           : 0;
-    return levelPart + statBonus + costAdj + styleBias;
+    const rankedSyn = anchorSynergies?.[c.id] ? Math.min(8, Math.log2(anchorSynergies[c.id] + 1) * 2.2) : 0;
+    const slotAdj = (c.evo ? 1.5 : 0) + (c.hero ? 1.2 : 0);
+    return levelPart + statBonus + costAdj + styleBias + rankedSyn + slotAdj;
   };
 
   const winOptions = hasRole(anchor, "Win condition")
@@ -529,10 +564,12 @@ export function buildAroundFavouriteCard(
     cap?: number;
     mechanics?: MechanicsCatalog | null;
     currentDeck?: Card[];
+    formUsage?: FormUsageStats | null;
   } = {},
 ): FavouriteBuildResult {
   const cap = options.cap ?? 16;
   const mechanics = options.mechanics ?? null;
+  const formUsage = options.formUsage ?? null;
 
   const ownedPool = Array.from(
     new Map(
@@ -594,7 +631,7 @@ export function buildAroundFavouriteCard(
     return { anchor, strategy, recommendations: [], issues, eligibleCount: ownedPool.length };
   }
 
-  const seedDecks = buildSeedDecks(anchor, ownedPool, strategy, cap, mechanics);
+  const seedDecks = buildSeedDecks(anchor, ownedPool, strategy, cap, mechanics, formUsage);
   if (seedDecks.length === 0) {
     issues.push(
       `Could not assemble a legal 8-card ${strategy.label} deck around ${anchor.name} within the ${strategy.maxElixir} avg elixir cap.`,
@@ -608,7 +645,7 @@ export function buildAroundFavouriteCard(
     const id = key(cs);
     const cached = memo.get(id);
     if (cached) return cached;
-    const computed = evaluateComposition(cs, anchor, strategy, cap, mechanics);
+    const computed = evaluateComposition(cs, anchor, strategy, cap, mechanics, formUsage);
     memo.set(id, computed);
     return computed;
   };

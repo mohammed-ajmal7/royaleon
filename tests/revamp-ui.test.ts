@@ -289,6 +289,29 @@ test("ClanPanel and MetaPanel render polished states cleanly", () => {
   );
   assert.equal(aqEvoLeaderboard.length, 1);
   assert.equal(aqEvoLeaderboard[0].image, "/game-icons/card-forms/archer-queen-evolution.webp");
+
+  const winsSorted = buildGlobalCardLeaderboard(
+    {
+      sampleSize: 50,
+      matchSampleSize: 200,
+      cards: { 1: 30, 2: 2 },
+      cardMatches: { 1: 120, 2: 2 },
+      cardWins: { 1: 72, 2: 2 },
+      evolution: {},
+      hero: {},
+    },
+    [
+      makeCard({ id: 1, name: "Zap", elixir: 2 }),
+      makeCard({ id: 2, name: "Clone", elixir: 3 }),
+    ],
+    "all",
+    "wins",
+  );
+  assert.deepEqual(
+    winsSorted.map((c) => c.name),
+    ["Zap", "Clone"],
+  );
+  assert.match(metaHtml, /Most Wins/);
 });
 
 test("safeParseJson and readApiJson handle non-JSON upstream errors cleanly", async () => {

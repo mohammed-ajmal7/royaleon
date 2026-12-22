@@ -91,6 +91,7 @@ export const roleGroups: Record<string, string[]> = {
     "Minion Giant",
     "Elixir Golem",
     "Skeleton Barrel",
+    "Rune Giant",
   ],
   "Air defense": [
     "Archers",
@@ -178,6 +179,8 @@ export const roleGroups: Record<string, string[]> = {
     "Hunter",
     "Archer Queen",
     "Mighty Miner",
+    "Lumberjack",
+    "Boss Bandit",
   ],
   "Swarm control": [
     "Valkyrie",
@@ -287,7 +290,7 @@ roleGroups["Support"] = ["Night Witch", "Heal Spirit", "Battle Healer", "Rage", 
   "Goblin Machine", "Rune Giant", "Spirit Empress", "Goblinstein", "Fisherman"];
 roleGroups["Spawner"] = ["Goblin Hut", "Barbarian Hut", "Tombstone", "Furnace", "Witch", "Night Witch"];
 roleGroups["Economy"] = ["Elixir Collector"];
-roleGroups["Small spell"] = ["Arrows", "Zap", "The Log", "Giant Snowball", "Barbarian Barrel", "Royal Delivery"];
+roleGroups["Small spell"] = ["Arrows", "Zap", "The Log", "Giant Snowball", "Barbarian Barrel", "Royal Delivery", "Vines", "Goblin Curse", "Rage"];
 roleGroups["Heavy spell"] = ["Fireball", "Poison", "Lightning", "Rocket", "Earthquake", "Void"];
 roleGroups["Control"] = ["Ice Wizard", "Electro Wizard", "Electro Spirit", "Ice Spirit",
   "Zappies", "Tornado", "Freeze", "Vines", "Fisherman"];
