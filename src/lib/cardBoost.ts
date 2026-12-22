@@ -3,6 +3,29 @@ import type { Card } from "./model";
 
 export const CARD_BOOST_ICON = "/game-icons/card-forms/card-boost.png";
 export const CARD_BOOST_LEVEL_ICON = "/game-icons/card-forms/card-boost-level.svg";
+export const MAX_BOOST_DAYS = 365;
+const MS_PER_DAY = 86_400_000;
+
+export function sanitizeBoostDaysInput(raw: string): string {
+  return raw.replace(/[^\d]/g, "").slice(0, 3);
+}
+
+export function parseBoostDays(raw: string): number {
+  const trimmed = raw.trim();
+  if (!/^\d+$/.test(trimmed)) return 0;
+  return Math.min(MAX_BOOST_DAYS, Math.max(0, Number(trimmed)));
+}
+
+export function remainingBoostDays(
+  expiresAt: string | undefined,
+  nowMs: number = Date.now(),
+  fallback: number = 30,
+): number {
+  if (!expiresAt) return fallback;
+  const ms = Date.parse(expiresAt);
+  if (!Number.isFinite(ms) || ms <= nowMs) return fallback;
+  return Math.min(MAX_BOOST_DAYS, Math.max(1, Math.ceil((ms - nowMs) / MS_PER_DAY)));
+}
 
 export type CardBoost = {
   level: number;

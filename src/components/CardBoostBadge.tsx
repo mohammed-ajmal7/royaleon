@@ -61,10 +61,15 @@ export function CardBoostPill({
   boost: CardBoost;
   compact?: boolean;
 }) {
+  const fullLabel = `BOOSTED · Level ${boost.level}`;
   return (
-    <span className={"ri-card-boost-pill" + (compact ? " is-compact" : "")}>
+    <span
+      className={"ri-card-boost-pill" + (compact ? " is-compact" : "")}
+      title={compact ? fullLabel : undefined}
+      aria-label={compact ? fullLabel : undefined}
+    >
       <img src={CARD_BOOST_LEVEL_ICON} alt="" className="ri-card-boost-pill-icon" aria-hidden="true" />
-      <span>BOOSTED · Level {boost.level}</span>
+      <span>{compact ? `Lv ${boost.level}` : fullLabel}</span>
     </span>
   );
 }

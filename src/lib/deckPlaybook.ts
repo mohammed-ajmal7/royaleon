@@ -58,8 +58,6 @@ const smallSpellCards=new Set(["Arrows","Zap","The Log","Giant Snowball",
   "Barbarian Barrel","Royal Delivery"]);
 const heavySpellCards=new Set(["Fireball","Poison","Lightning","Rocket","Earthquake","Void"]);
 const passiveBuilding=new Set(["Elixir Collector","Goblin Hut","Barbarian Hut"]);
-const cyclingUnits=new Set(["Ice Spirit","Electro Spirit","Fire Spirit","Heal Spirit",
-  "Skeletons","Ice Golem","Goblins","Bats","Spear Goblins"]);
 const specialist:Record<string,{when:string;protect:string}> = {
   "Royal Giant":{when:"After a successful defense or at a manageable elixir advantage; support his ranged tower damage rather than dropping every defender behind him.",protect:"Save a swarm-clearing answer for small defenders; avoid sending him unsupported into a ready building."},
   "Hog Rider":{when:"Use a low-commitment pressure window after the opponent spends their building or key counter.",protect:"Do not pair with all your defense before the opponent's counter cards are known."},

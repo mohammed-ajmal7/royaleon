@@ -82,6 +82,7 @@ test("compareSavedDecks evaluates win rates, crowns, modes and weaknesses side-b
   assert.equal(comparison[1].record.name, "Giant Push");
   assert.equal(comparison[1].winRate, 0);
   assert.ok(comparison[1].weaknesses.some((w) => w.includes("Balloon")));
+  assert.ok(comparison[1].winTips.some((tip) => tip.includes("Balloon")));
 });
 
 test("SavedDeckComparisonPanel renders comparison rows and cards", () => {
@@ -101,4 +102,6 @@ test("SavedDeckComparisonPanel renders comparison rows and cards", () => {
   assert.match(html, /Personal Deck Comparison/);
   assert.match(html, /Hog 2\.6/);
   assert.match(html, /100\.0%/);
+  assert.match(html, /Weaknesses &amp; risks/);
+  assert.match(html, /How to win next time/);
 });

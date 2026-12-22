@@ -5,7 +5,7 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Battle, Card } from "../src/lib/model";
 import { rankUpgradePriorities, UpgradePriorityPanel } from "../src/components/UpgradePriorityPanel";
-import { summarizeEncounteredCards, MetaPanel } from "../src/components/MetaPanel";
+import { summarizeEncounteredCards, buildGlobalCardLeaderboard, MetaPanel } from "../src/components/MetaPanel";
 import { ClanPanel } from "../src/components/ClanPanel";
 import { buildMatchupAlerts, MatchupPanel } from "../src/components/MatchupPanel";
 import { LiveMetaPanel } from "../src/components/LiveMetaPanel";
@@ -41,7 +41,7 @@ test("main workspace removes top-right Advanced button and moves API Explorer to
   assert.match(page, /<ClanPanel /);
   assert.match(page, /<MetaPanel /);
   assert.match(page, /<UpgradePriorityPanel /);
-  assert.match(page, /<SavedDeckComparisonPanel /);
+  assert.doesNotMatch(page, /<SavedDeckComparisonPanel /);
   assert.match(page, /<DeckAnalysisSection /);
   assert.match(adv, /AdvancedRedirect/);
   assert.match(lab, /Global Deck Finder/);
@@ -230,13 +230,65 @@ test("ClanPanel and MetaPanel render polished states cleanly", () => {
           opponent: [{ tag: "#OPP", name: "Opp", crowns: 1, cards: [makeCard({ name: "Hog Rider" })] }],
         },
       ],
+      catalog: [
+        makeCard({ id: 26000021, name: "Hog Rider", elixir: 4, roles: ["Win condition"] }),
+        makeCard({ id: 26000000, name: "Knight", elixir: 3, evo: true }),
+      ],
+      initialUsage: {
+        sampleSize: 100,
+        matchSampleSize: 200,
+        cards: { 26000021: 60 },
+        cardMatches: { 26000021: 120 },
+        cardWins: { 26000021: 72 },
+        evolution: { 26000000: 45 },
+        evoMatches: { 26000000: 80 },
+        evoWins: { 26000000: 48 },
+        hero: {},
+      },
       onInspectPlayer: () => {},
     }),
   );
+  assert.match(metaHtml, /Global Meta Command/);
+  assert.match(metaHtml, /LIVE TELEMETRY/);
+  assert.match(metaHtml, /Global Card &amp; Form Meta/);
+  assert.match(metaHtml, /60\.0%/);
   assert.match(metaHtml, /Global Leaderboards/);
   assert.match(metaHtml, /Opponent Meta/);
   assert.match(metaHtml, /Hog Rider/);
   assert.match(metaHtml, /100%/);
+
+  const evoLeaderboard = buildGlobalCardLeaderboard(
+    {
+      sampleSize: 50,
+      matchSampleSize: 100,
+      evolution: { 26000000: 45 },
+      evoMatches: { 26000000: 80 },
+      evoWins: { 26000000: 48 },
+      hero: {},
+    },
+    [makeCard({ id: 26000000, name: "Knight", elixir: 3, evo: true })],
+    "evolution",
+    "winRate",
+  );
+  assert.equal(evoLeaderboard.length, 1);
+  assert.equal(evoLeaderboard[0].name, "Knight");
+  assert.equal(evoLeaderboard[0].winRate, 60);
+
+  const aqEvoLeaderboard = buildGlobalCardLeaderboard(
+    {
+      sampleSize: 20,
+      matchSampleSize: 40,
+      evolution: { 26000072: 12 },
+      evoMatches: { 26000072: 20 },
+      evoWins: { 26000072: 13 },
+      hero: {},
+    },
+    [makeCard({ id: 26000072, name: "Archer Queen", rarity: "Champion", elixir: 5, hasEvolution: true })],
+    "evolution",
+    "winRate",
+  );
+  assert.equal(aqEvoLeaderboard.length, 1);
+  assert.equal(aqEvoLeaderboard[0].image, "/game-icons/card-forms/archer-queen-evolution.webp");
 });
 
 test("safeParseJson and readApiJson handle non-JSON upstream errors cleanly", async () => {

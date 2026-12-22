@@ -10,9 +10,12 @@ import {
   CARD_BOOST_LEVEL_ICON,
   effectiveCardLevel,
   mergeCardBoosts,
+  parseBoostDays,
   parseCardBoost,
+  remainingBoostDays,
   resolveActiveBoost,
   restoreActualDeckLevels,
+  sanitizeBoostDaysInput,
   soonestBoostExpiryMs,
   withEffectiveBoostLevels,
 } from "../src/lib/cardBoost";
@@ -83,13 +86,14 @@ test("actively boosted card displays boost icon, BOOSTED label, boosted level, a
   );
   assert.match(summaryHtml, /Lv 12 · Evo/);
   assert.match(summaryHtml, /BOOSTED · Level 15/);
+  assert.match(summaryHtml, />Lv 15</);
 
   const lockedCard: Card = { ...boostedFixture(), owned: false, level: null, evo: null, hero: null };
   const lockedHtml = renderToStaticMarkup(
     React.createElement(CollectionCardSummary, { card: lockedCard, form: "base", nowMs: NOW }),
   );
   assert.match(lockedHtml, /Locked/);
-  assert.match(lockedHtml, /BOOSTED · Level 15/);
+  assert.match(lockedHtml, />Lv 15</);
 
   const bannerHtml = renderToStaticMarkup(
     React.createElement(CardBoostInspectorBanner, { card: knight, nowMs: NOW }),
@@ -123,6 +127,8 @@ test("actively boosted card displays boost icon, BOOSTED label, boosted level, a
   );
   assert.match(deckHtml, /Lv 12/);
   assert.match(deckHtml, /BOOSTED · Level 15/);
+  assert.match(deckHtml, /Lv 12 → Lv 15/);
+  assert.ok(!deckHtml.includes("ri-card-boost-pill"));
 
   const gridHtml = renderToStaticMarkup(
     React.createElement(DeckSlotGrid, {
@@ -133,6 +139,8 @@ test("actively boosted card displays boost icon, BOOSTED label, boosted level, a
   );
   assert.match(gridHtml, /Lv 12/);
   assert.match(gridHtml, /BOOSTED · Level 15/);
+  assert.match(gridHtml, /Lv 12 → Lv 15/);
+  assert.ok(!gridHtml.includes("ri-card-boost-pill"));
 });
 
 test("expired boost removes icon, BOOSTED label, and boosted level without changing actual level", () => {
@@ -420,4 +428,57 @@ test("deck builders use active boosted card level while preserving actual owned 
   const freshScanCards = pool.map(({ boost: _drop, ...raw }) => raw);
   const mergedLive = withEffectiveBoostLevels(mergeCardBoosts(freshScanCards, pool, NOW), NOW);
   assert.equal(mergedLive[0].level, 11);
+});
+
+test("card detail modal exposes manual boost days input for unboosted and boosted cards", () => {
+  assert.equal(sanitizeBoostDaysInput("14d!"), "14");
+  assert.equal(sanitizeBoostDaysInput("9999"), "999");
+  assert.equal(parseBoostDays("30"), 30);
+  assert.equal(parseBoostDays("999"), 365);
+  assert.equal(parseBoostDays(""), 0);
+
+  const fourteenDaysIso = new Date(NOW + 14 * 86_400_000).toISOString();
+  assert.equal(remainingBoostDays(fourteenDaysIso, NOW), 14);
+  assert.equal(remainingBoostDays(PAST, NOW, 30), 30);
+
+  const unboosted: Card = { ...boostedFixture(), level: 9, boost: undefined };
+  const unboostedHtml = renderToStaticMarkup(
+    React.createElement(CollectionCardDetails, {
+      card: unboosted,
+      cap: 16,
+      mechanics: null,
+      mechanicsLoading: false,
+      boostNowMs: NOW,
+      boostTargetLevel: 11,
+      onApplyBoost: () => {},
+      onRemoveBoost: () => {},
+      onClose: () => {},
+    }),
+  );
+  assert.match(unboostedHtml, /aria-label="Boost duration in days"/);
+  assert.match(unboostedHtml, /value="30"/);
+  assert.match(unboostedHtml, /Mark boosted to Lv 11/);
+
+  const manualBoosted: Card = {
+    ...boostedFixture(),
+    level: 10,
+    boost: { level: 11, expiresAt: fourteenDaysIso, source: "manual" },
+  };
+  const boostedHtml = renderToStaticMarkup(
+    React.createElement(CollectionCardDetails, {
+      card: manualBoosted,
+      cap: 16,
+      mechanics: null,
+      mechanicsLoading: false,
+      boostNowMs: NOW,
+      boostTargetLevel: 11,
+      onApplyBoost: () => {},
+      onRemoveBoost: () => {},
+      onClose: () => {},
+    }),
+  );
+  assert.match(boostedHtml, /aria-label="Boost duration in days"/);
+  assert.match(boostedHtml, /value="14"/);
+  assert.match(boostedHtml, />Set days</);
+  assert.match(boostedHtml, />Remove boost</);
 });
