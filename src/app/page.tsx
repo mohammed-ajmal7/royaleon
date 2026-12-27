@@ -1,18 +1,16 @@
 "use client";
 import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
-import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronRight, Crown, ExternalLink, Flame, Frown, Globe2, History, Layers3, Repeat2, Search, Shield, Smile, Swords, Trophy, X } from "lucide-react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { ChevronRight, Crown, ExternalLink, Frown, Globe2, History, Layers3, RefreshCw, Repeat2, Search, Shield, Smile, Swords, Trophy, X } from "lucide-react";
 import { ARCHER_QUEEN_EVOLUTION_IMAGE, type Card, type Snapshot } from "../lib/model";
 import { defaults, deckLink, evaluate, stats } from "../lib/engine";
 import { type MechanicsCatalog } from "../lib/mechanics";
-import { generateSelfMadeDecks, type SelfMadeResult } from "../lib/selfMadeDeckLab";
-import { assessStrategy, type StrategyFocus } from "../lib/deckStrategy";
+import { assessStrategy } from "../lib/deckStrategy";
 import { CollectionCardDetails } from "../components/CollectionCardDetails";
 import { CardSortControls } from "../components/CardSortControls";
 import { filterCollection, type CardOwnership, type FormStatusFilter, type CardTypeFilter } from "../lib/collectionFilter";
 import { cardMaxDisplayLevel, sortCardsByStat, type CardStatSortMetric, type CardStatSortMode } from "../lib/cardCollectionSort";
 import { PlayerProfileHeader } from "../components/PlayerProfileHeader";
-import { DeckCandidateAnalysis } from "../components/DeckCandidateAnalysis";
 import { ApiExplorer } from "../components/ApiExplorer";
 import { readLocalHistory, withSnapshot, writeLocalHistory, emptyHistory, type PlayerHistory } from "../lib/localHistory";
 import { ElixirIcon } from "../components/ElixirIcon";
@@ -25,7 +23,7 @@ import { CardBoostManager, usePlayerCardBoosts } from "../components/CardBoostCo
 import { getCardFormBadges } from "../lib/cardFormBadges";
 import { DeckLaboratory } from "../components/DeckLaboratory";
 import { DeckAnalysisSection } from "../components/DeckAnalysisSection";
-import { DeckGeneratorPreferences } from "../components/DeckGeneratorPreferences";
+import { CollectionDeckBuilderPanel } from "../components/CollectionDeckBuilderPanel";
 import { ClanPanel } from "../components/ClanPanel";
 import { MetaPanel, summarizeEncounteredCards } from "../components/MetaPanel";
 import { PlayerComparisonPanel } from "../components/PlayerComparisonPanel";
@@ -37,12 +35,6 @@ import { BattleIntelligencePanel } from "../components/BattleIntelligencePanel";
 import { OpponentThreatsPanel } from "../components/OpponentThreatsPanel";
 import { BattleMatchContext } from "../components/BattleMatchContext";
 import { OverviewCurrentDeck, OverviewDeckShareActions, OverviewSlotSummaryChips } from "../components/OverviewCurrentDeck";
-import {
-  GraphicalSelect,
-  maxElixirSelectOptions,
-  minLevelSelectOptions,
-  playstyleSelectOptions,
-} from "../components/GraphicalSelect";
 import { readApiJson, safeParseJson } from "../lib/safeFetchJson";
 import { DeckSlotGrid } from "../components/DeckSlotUI";
 type Tab = "Profile" | "Cards" | "Decks" | "Battles" | "Clan" | "Meta" | "Explore";
@@ -135,12 +127,6 @@ export default function Home() {
   const [loading,setLoading]=useState(false);
   const [mechanics,setMechanics]=useState<MechanicsCatalog|null>(null);
   const [mechanicsStatus,setMechanicsStatus]=useState<"idle"|"loading"|"ready"|"unavailable">("idle");
-  const [self,setSelf]=useState<SelfMadeResult|null>(null);
-  const [focus,setFocus]=useState<StrategyFocus>("balanced");
-  const [maxElixir,setMaxElixir]=useState(5);
-  const [minDeckLevel,setMinDeckLevel]=useState(1);
-  const [includeCardIds,setIncludeCardIds]=useState<number[]>([]);
-  const [excludeCardIds,setExcludeCardIds]=useState<number[]>([]);
   const [cardsQuery,setCardsQuery]=useState("");
   const [cardsOwnership,setCardsOwnership]=useState<CardOwnership>("Owned");
   const [cardsFilter,setCardsFilter]=useState<CardTypeFilter>("");
@@ -156,15 +142,18 @@ export default function Home() {
   const [localHistory,setLocalHistory]=useState<PlayerHistory>(emptyHistory);
   const [apiReady,setApiReady]=useState<boolean|null>(null);
   const [battleLimit,setBattleLimit]=useState(20);
-  async function loadPlayer(raw:string){
-    setLoading(true);setError("");
+  const loadSeq=useRef(0);
+  async function loadPlayer(raw:string,fresh=true,silent=false){
+    const seq=++loadSeq.current;
+    if(!silent){setLoading(true);setError("");}
     try{
-      const r=await fetch("/api/player?tag="+encodeURIComponent(raw.trim()));
+      const r=await fetch("/api/player?tag="+encodeURIComponent(raw.trim())+(fresh?"&refresh=1":""),{cache:"no-store"});
       const snap=await readApiJson<Snapshot>(r,"Unable to load player.");
+      if(seq!==loadSeq.current)return;
       if(snap.mode!=="live")throw new Error("The official player profile is unavailable.");
-      const equippedSnapshot={...snap,deck:applySpecialSlotAssignments(snap.deck)};setPlayer(equippedSnapshot);setDeck(equippedSnapshot.deck);setSelf(null);setSelectedCard(null);setReplaceId(null);setIncludeCardIds([]);setExcludeCardIds([]);setMinDeckLevel(1);
+      const equippedSnapshot={...snap,deck:applySpecialSlotAssignments(snap.deck)};setPlayer(equippedSnapshot);setDeck(equippedSnapshot.deck);if(!silent){setSelectedCard(null);setReplaceId(null);}
       setTagInput(snap.tag.replace(/^#/,""));
-      setBattleLimit(20);
+      if(!silent)setBattleLimit(20);
       try{
         localStorage.setItem("ri-last-player-tag",snap.tag.replace(/^#/,""));
         const url=new URL(window.location.href);
@@ -175,8 +164,8 @@ export default function Home() {
         setLocalHistory(h);
         setLocalBattles(h.battles);
       }catch{setLocalHistory(emptyHistory());setLocalBattles(snap.battles)}
-    }catch(e){setError((e as Error).message)}
-    finally{setLoading(false)}
+    }catch(e){if(!silent&&seq===loadSeq.current)setError((e as Error).message);}
+    finally{if(!silent&&seq===loadSeq.current)setLoading(false);}
   }
   useEffect(()=>{
     function syncTab(){
@@ -187,14 +176,26 @@ export default function Home() {
     }
     syncTab();
     window.addEventListener("hashchange",syncTab);
-    fetch("/api/status").then(r=>safeParseJson<{live?:boolean}>(r)).then(x=>setApiReady(!!x?.live)).catch(()=>setApiReady(false));
+    fetch("/api/status",{cache:"no-store"}).then(r=>safeParseJson<{live?:boolean}>(r)).then(x=>setApiReady(!!x?.live)).catch(()=>setApiReady(false));
     try{
       const url=new URL(window.location.href);
       const input=url.searchParams.get("tag")||localStorage.getItem("ri-last-player-tag");
-      if(input){setTagInput(input);void loadPlayer(input);}
+      if(input){setTagInput(input);void loadPlayer(input,true);}
     }catch{}
     return ()=>window.removeEventListener("hashchange",syncTab);
   },[]);
+  useEffect(()=>{
+    if(!player?.tag||player.mode!=="live")return;
+    const onVisible=()=>{
+      if(document.visibilityState!=="visible")return;
+      const syncedAt=Date.parse(player.fetchedAt);
+      if(!Number.isFinite(syncedAt)||Date.now()-syncedAt>15000){
+        void loadPlayer(player.tag,true,true);
+      }
+    };
+    document.addEventListener("visibilitychange",onVisible);
+    return ()=>document.removeEventListener("visibilitychange",onVisible);
+  },[player?.tag,player?.mode,player?.fetchedAt]);
   useEffect(()=>{
     if((tab!=="Profile"&&tab!=="Cards"&&tab!=="Decks")||mechanicsStatus!=="idle")return;
     setMechanicsStatus("loading");
@@ -206,20 +207,21 @@ export default function Home() {
   },[tab,mechanicsStatus]);
   const boostCtl=usePlayerCardBoosts(player?.tag,player?.catalog??[],deck,player?.deck,player?.cards);
   const collection=boostCtl.catalog,boostNowMs=boostCtl.nowMs;
+  const deferredCardsQuery=useDeferredValue(cardsQuery);
   const builderPlayer=useMemo(()=>player?{...player,cards:boostCtl.playableCards}:null,[player,boostCtl.playableCards]);
   const visible=useMemo(()=>filterCollection(collection,{
-    ownership:cardsOwnership,type:cardsFilter,formStatus:cardsFormStatus,query:cardsQuery,
-  }),[collection,cardsQuery,cardsOwnership,cardsFilter,cardsFormStatus]);
+    ownership:cardsOwnership,type:cardsFilter,formStatus:cardsFormStatus,query:deferredCardsQuery,
+  }),[collection,deferredCardsQuery,cardsOwnership,cardsFilter,cardsFormStatus]);
   const sortedVisible=useMemo(()=>sortCardsByStat(visible,cardsSort,cardsSortMode,mechanics),
     [visible,cardsSort,cardsSortMode,mechanics]);
-  const current=player?evaluate(boostCtl.playableDeck,{...defaults,cap:player.cap},mechanics):null;
-  const strategy=boostCtl.playableDeck.length===8?assessStrategy(boostCtl.playableDeck,mechanics,{focus}):null;
-  const battleSummary=player?stats(localBattles):null;
-  const matches=localBattles.filter(b=>battleFilter==="All"||
+  const current=useMemo(()=>player?evaluate(boostCtl.playableDeck,{...defaults,cap:player.cap},mechanics):null,[player,boostCtl.playableDeck,mechanics]);
+  const strategy=useMemo(()=>tab==="Decks"&&boostCtl.playableDeck.length===8?assessStrategy(boostCtl.playableDeck,mechanics):null,[tab,boostCtl.playableDeck,mechanics]);
+  const battleSummary=useMemo(()=>player?stats(localBattles):null,[player,localBattles]);
+  const matches=useMemo(()=>localBattles.filter(b=>battleFilter==="All"||
     (battleFilter==="Wins"&&b.outcome==="win")||
-    (battleFilter==="Losses"&&b.outcome==="loss"));
-  const activeCard=selectedCard?collection.find(c=>c.id===selectedCard.id)??selectedCard:null;
-  const recent=matches.slice(0,battleLimit);
+    (battleFilter==="Losses"&&b.outcome==="loss")),[localBattles,battleFilter]);
+  const activeCard=useMemo(()=>selectedCard?collection.find(c=>c.id===selectedCard.id)??selectedCard:null,[selectedCard,collection]);
+  const recent=useMemo(()=>matches.slice(0,battleLimit),[matches,battleLimit]);
   function chooseTab(next:Tab){
     if(next!==tab){
       const url=new URL(window.location.href);
@@ -246,10 +248,16 @@ export default function Home() {
       return;
     }
     setError("");
-    setDeck(next);setSelf(null);setReplaceId(null);
+    setDeck(next);setReplaceId(null);
   }
-  const currentDeck=tab==="Profile"&&player?evaluate(player.deck,{...defaults,cap:player.cap}):null;
+  const currentDeck=useMemo(()=>tab==="Profile"&&player?evaluate(player.deck,{...defaults,cap:player.cap}):null,[tab,player]);
   const currentWinCondition=player?.deck.find(c=>c.roles.includes("Win condition"))?.name??"Custom";
+  const cardsGrid=useMemo(()=>tab==="Cards"&&player?<div className="ri-cards">{sortedVisible.map(c=>
+    <button type="button" key={c.id} className={"ri-card "+(selectedCard?.id===c.id?"is-selected":"")}
+      aria-haspopup="dialog" onClick={()=>{setSelectedCardForm(cardsFilter==="Evolutions"?"evolution":cardsFilter==="Heroes"?"hero":"base");setSelectedCard(c);}}>
+      <CardArt card={c} form={cardsFilter==="Evolutions"?"evolution":cardsFilter==="Heroes"?"hero":"base"} nowMs={boostNowMs}/>
+      <strong>{c.name}</strong><small><CollectionCardSummary card={c} form={cardsFilter==="Evolutions"?"evolution":cardsFilter==="Heroes"?"hero":"base"} nowMs={boostNowMs} compareMode={cardsSortMode} sort={cardsSort} mechanics={mechanics} cap={player.cap}/></small></button>)}</div>:null,
+    [tab,player,sortedVisible,selectedCard?.id,cardsFilter,boostNowMs,cardsSortMode,cardsSort,mechanics]);
   return <div className="ri-shell">
     <header className="ri-header">
       <div className="ri-topbar">
@@ -263,16 +271,19 @@ export default function Home() {
     </header>
     <main className="ri-main">
       <div className="ri-account">
-        <form className="ri-search" onSubmit={e=>{e.preventDefault();void loadPlayer(tagInput);}}>
+        <form className="ri-search" onSubmit={e=>{e.preventDefault();void loadPlayer(tagInput,true);}}>
           <span aria-hidden="true">#</span><input aria-label="Player tag" placeholder="Player tag" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={32} value={tagInput}
             onChange={e=>setTagInput(e.target.value)} required/>
-          <button type="submit" disabled={loading}><Search size={16}/>{loading?"Loading…":"Load player"}</button>
+          <button type="submit" disabled={loading}><Search size={16}/>{loading?"Syncing…":"Load player"}</button>
         </form>
         <div className="ri-row ri-statuses" aria-live="polite">
-          {(loading||apiReady===false)&&<span className="ri-status">{loading?"Loading…":"API unavailable"}</span>}
+          {player&&<button type="button" className="ri-button-secondary ri-refresh-btn" disabled={loading} onClick={()=>void loadPlayer(player.tag,true)}>
+            <RefreshCw size={14} className={loading?"is-spinning":""} aria-hidden="true"/><span>{loading?"Syncing…":"Refresh"}</span>
+          </button>}
+          {(loading||apiReady===false)&&<span className="ri-status">{loading?"Syncing live…":"API unavailable"}</span>}
         </div>
       </div>
-      <RecentPlayerTags activeTag={player?.tag} activeName={player?.name} activeLevel={player?.kingLevel} activeTrophies={player?.trophies} onSelect={t=>{setTagInput(t.replace(/^#/,""));void loadPlayer(t);}}/>
+      <RecentPlayerTags activeTag={player?.tag} activeName={player?.name} activeLevel={player?.kingLevel} activeTrophies={player?.trophies} onSelect={t=>{setTagInput(t.replace(/^#/,""));void loadPlayer(t,true);}}/>
       {error&&<div className="ri-alert" role="alert">{error}</div>}
       {tab==="Explore"?<ApiExplorer playerTag={player?.tag??tagInput} clanTag={clanTag}/>:
       tab==="Meta"?<>
@@ -413,11 +424,7 @@ export default function Home() {
               ? <SpecialFormEmptyState type={cardsFilter} status={cardsFormStatus}
                   onShowAll={()=>{setCardsOwnership("Owned");setCardsFormStatus("All");setSelectedCard(null);}}/>
               : <div className="ri-empty">No cards match these filters.</div>)}
-            <div className="ri-cards">{sortedVisible.map(c=>
-              <button type="button" key={c.id} className={"ri-card "+(selectedCard?.id===c.id?"is-selected":"")}
-                aria-haspopup="dialog" onClick={()=>{setSelectedCardForm(cardsFilter==="Evolutions"?"evolution":cardsFilter==="Heroes"?"hero":"base");setSelectedCard(c);}}>
-                <CardArt card={c} form={cardsFilter==="Evolutions"?"evolution":cardsFilter==="Heroes"?"hero":"base"} nowMs={boostNowMs}/>
-                <strong>{c.name}</strong><small><CollectionCardSummary card={c} form={cardsFilter==="Evolutions"?"evolution":cardsFilter==="Heroes"?"hero":"base"} nowMs={boostNowMs} compareMode={cardsSortMode} sort={cardsSort} mechanics={mechanics} cap={player.cap}/></small></button>)}</div>
+            {cardsGrid}
             </>}
           </div>}
           {tab==="Decks"&&<div className="ri-stack">
@@ -429,7 +436,7 @@ export default function Home() {
               {selectedCard&&deck.some(c=>c.id===selectedCard.id)&&<div className="ri-row ri-selection">
                 <span>{selectedCard.name} selected</span>
                 <button className="ri-text-button" onClick={()=>{setReplaceId(selectedCard.id);setSelectedCard(null);setCardsOwnership("Owned");setCardsFilter("");chooseTab("Cards");}}>Replace card</button>
-                <button className="ri-text-button" onClick={()=>{setDeck(deck.filter(c=>c.id!==selectedCard.id));setSelectedCard(null);setSelf(null);setReplaceId(null);}}>Remove <X size={14}/></button>
+                <button className="ri-text-button" onClick={()=>{setDeck(deck.filter(c=>c.id!==selectedCard.id));setSelectedCard(null);setReplaceId(null);}}>Remove <X size={14}/></button>
               </div>}
               <div className="ri-deck-stats-row">
                 {strategy&&<div className="ri-mini-metrics"><span>Air defense <strong>{strategy.scenarios.find(x=>x.id==="air")?.score??"—"}/100</strong></span>
@@ -453,57 +460,7 @@ export default function Home() {
               </div>
             </section>
             <DeckAnalysisSection player={builderPlayer??player} deck={boostCtl.playableDeck} mechanics={mechanics} battles={localBattles}/>
-            <DeckLaboratory player={builderPlayer??player} deck={boostCtl.playableDeck} onChoose={cards=>{setDeck(boostCtl.restoreDeck(cards));setSelf(null);setSelectedCard(null);}} mechanics={mechanics} battles={localBattles} collectionBuilder={<section className="ri-panel"><div className="ri-section-title"><div><h2>Collection deck builder</h2><p>Build a balanced deck from your owned cards.</p></div></div>
-              <div className="ri-generator-form">
-                <p className="ri-generator-hint">Ranks eligible owned cards by stats, roles, and playstyle.</p>
-                <div className="ri-generator-controls">
-                  <div className="ri-field ri-generator-control"><span><Swords size={15} aria-hidden="true"/> Playstyle</span>
-                    <GraphicalSelect compact ariaLabel="Collection deck playstyle" value={focus} options={playstyleSelectOptions()} onChange={v=>{setFocus(v);setSelf(null);}}/>
-                  </div>
-                  <div className="ri-field ri-field-small ri-generator-control"><span><Flame size={15} aria-hidden="true"/> Max elixir</span>
-                    <GraphicalSelect compact ariaLabel="Collection max elixir" value={maxElixir} options={maxElixirSelectOptions()} onChange={v=>{setMaxElixir(v);setSelf(null);}}/>
-                  </div>
-                  <div className="ri-field ri-field-small ri-generator-control"><span>Minimum card level</span>
-                    <GraphicalSelect compact ariaLabel="Collection minimum card level" value={minDeckLevel} options={minLevelSelectOptions(boostCtl.playableCards)} onChange={v=>{setMinDeckLevel(v);setSelf(null);}}/>
-                  </div>
-                  <button type="button" className="ri-button ri-generator-submit" disabled={mechanicsStatus==="loading"||mechanicsStatus==="idle"} onClick={()=>{
-                    const res=generateSelfMadeDecks(boostCtl.playableCards,{...defaults,maxElixir,minLevel:minDeckLevel,include:includeCardIds,exclude:excludeCardIds,cap:player.cap},mechanics,focus,localBattles);
-                    setSelf(res);if(res.candidates[0])setDeck(boostCtl.restoreDeck(res.candidates[0].cards));
-                  }}>{mechanicsStatus==="loading"||mechanicsStatus==="idle"?"Loading card stats…":"Generate best deck"}</button>
-                </div>
-              </div>
-              <DeckGeneratorPreferences
-                cards={boostCtl.playableCards}
-                includeIds={includeCardIds}
-                excludeIds={excludeCardIds}
-                onInclude={id=>{if(!includeCardIds.includes(id)&&includeCardIds.length<8){setIncludeCardIds(v=>[...v,id]);setExcludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}}
-                onExclude={id=>{if(!excludeCardIds.includes(id)){setExcludeCardIds(v=>[...v,id]);setIncludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}}
-                onRemoveInclude={id=>{setIncludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}
-                onRemoveExclude={id=>{setExcludeCardIds(v=>v.filter(x=>x!==id));setSelf(null);}}
-              />
-              {mechanicsStatus==="unavailable"&&<p className="ri-alert">The external combat reference is unavailable. Only your owned level, costs and classified roles can be compared.</p>}
-              <details className="ri-disclosure"><summary>How recommendations work</summary>
-                <p>Ranks eligible owned cards at current levels using HP, damage, DPS, range, splash, roles, and elixir efficiency. Scores are estimates, not win odds.</p>
-                {mechanics&&<p className="ri-muted ri-tiny">Combat source: {mechanics.source} · {mechanics.sourceUpdatedAt??mechanics.fetchedAt}</p>}
-              </details>
-              {self&&<div className="ri-generated">
-                {self.issues.map((s,i)=><div className="ri-alert" key={i}>{s}</div>)}
-                <p className="ri-muted ri-tiny">{self.eligibleCardCount} eligible cards · {self.candidates.length} teams</p>
-                {self.candidates.map((result,i)=>{
-                  const isSelected=result.cards.length===deck.length&&result.cards.every(card=>deck.some(current=>current.id===card.id));
-                  return <div className={"ri-candidate"+(isSelected?" is-selected":"")} key={i}>
-                  <div className="ri-row ri-space ri-candidate-heading"><div className="ri-candidate-title"><strong>Team {i+1} · {result.score.toFixed(1)}/100 suitability</strong>
-                    <small>{result.playstyle.archetype} · {result.playstyle.score.toFixed(1)}/100 playstyle fit</small></div>
-                    <button type="button" className={"ri-team-select"+(isSelected?" is-selected":"")}
-                      aria-pressed={isSelected} disabled={isSelected}
-                      onClick={()=>setDeck(boostCtl.restoreDeck(result.cards))}>
-                      {isSelected?<><Check size={16} strokeWidth={2.8}/> Selected deck</>:<>Choose this deck <ChevronRight size={17}/></>}
-                    </button></div>
-                  <MiniDeck cards={result.cards}/>
-                  <DeckCandidateAnalysis candidate={result} focus={focus} mechanics={mechanics}/>
-                </div>;})}
-              </div>}
-            </section>}/>
+            <DeckLaboratory player={builderPlayer??player} deck={boostCtl.playableDeck} onChoose={cards=>{setDeck(boostCtl.restoreDeck(cards));setSelectedCard(null);}} mechanics={mechanics} battles={localBattles} collectionBuilder={<CollectionDeckBuilderPanel cards={boostCtl.playableCards} currentDeck={boostCtl.playableDeck} cap={player.cap} playerTag={player.tag} mechanics={mechanics} mechanicsStatus={mechanicsStatus} battles={localBattles} onChooseDeck={cards=>{setDeck(boostCtl.restoreDeck(cards));setSelectedCard(null);}}/>}/>
           </div>}
           {tab==="Battles"&&<div className="ri-stack">
             <BattleIntelligencePanel battles={localBattles} playerTag={player.tag} mechanics={mechanics} onUseDeck={cards=>{setDeck(cards);chooseTab("Decks");}}/>

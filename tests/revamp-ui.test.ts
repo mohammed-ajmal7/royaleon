@@ -45,10 +45,10 @@ test("main workspace removes top-right Advanced button and moves API Explorer to
   assert.match(page, /<DeckAnalysisSection /);
   assert.match(adv, /AdvancedRedirect/);
   assert.match(lab, /Global Deck Finder/);
-  assert.match(lab, /Collection Builder/);
   assert.match(lab, /Favourite Card/);
-  assert.match(lab, /Event Builder/);
-  assert.doesNotMatch(lab, /Matchup Lab|Saved Decks/);
+  assert.match(lab, /Collection Builder/);
+  assert.match(lab, /Excellent Deck/);
+  assert.doesNotMatch(lab, /6-Factor Builder|Event Builder|Matchup Lab|Saved Decks/);
   assert.match(analysis, /Strategy/);
   assert.match(analysis, /Playbook/);
   assert.match(analysis, /Matchup Lab/);

@@ -6,10 +6,11 @@ import type { MechanicsCatalog } from "./mechanics";
 import type { LiveMeta, RankedDeck } from "./liveMeta";
 import { createReplacementAnalyzer, type AssignedReplacement } from "./slotReplacements";
 import { applySpecialSlotAssignments } from "./specialDeckSlots";
+import { evaluateDeckCombos, incrementalComboGain, type DeckComboSummary } from "./deckComboEngine";
 
 export type LiveCandidate = {
   cards: Card[]; evaluation: ReturnType<typeof evaluate>;
-  strategy: ReturnType<typeof assessStrategy>; recommendationScore: number;
+  strategy: ReturnType<typeof assessStrategy>; combos: DeckComboSummary; recommendationScore: number;
   evidence: {
     scanId: string; observedCount: number; requestedCount: number;
     adaptationMethod: "source-deck" | "observed-usage-fallback";
@@ -138,10 +139,12 @@ export async function recommendFromTop100(collection:Card[], q:Constraints, meta
               Math.max(1,state.cards.length);
             const roleCount=Math.max(0,...wanted.roles.map(r=>
               roleUsage.get(r)?.get(c.id)??0));
-            const value=match.score*0.84+
-              (usage.get(c.id)??0)/maxUsage*5+
+            const comboGain=incrementalComboGain(c,state.cards);
+            const value=match.score*0.8+
+              (usage.get(c.id)??0)/maxUsage*4+
               roleCount/maxUsage*4+
-              synergy/maxUsage*7;
+              synergy/maxUsage*7+
+              comboGain*1.15;
             return {card:c,value};
           })
           .filter((x):x is {card:Card;value:number}=>x!==null)
@@ -188,13 +191,14 @@ export async function recommendFromTop100(collection:Card[], q:Constraints, meta
             sum+(pairs.get(pairKey(c.id,option.id))??0),0);
           const specialNudge=(option.evo?1.5:0)+(option.hero?1.2:0);
           const focusAffinity=playstyleCardAffinity("win",option,focus)*0.9;
+          const comboGain=incrementalComboGain(option,state.cards)*1.25;
           const value=state.value+
-            (usage.get(option.id)??0)/maxUsage*34+
-            (option.level??0)/highestLevel*30+
+            (usage.get(option.id)??0)/maxUsage*32+
+            (option.level??0)/highestLevel*28+
             Math.min(3,newRoles)*6+
             auditGain*9+
             together/Math.max(1,state.cards.length*maxUsage)*14+
-            specialNudge+focusAffinity;
+            specialNudge+focusAffinity+comboGain;
           trials.push({cards,value});
         }
       }
@@ -243,10 +247,12 @@ export async function recommendFromTop100(collection:Card[], q:Constraints, meta
     const sourceRoles=sourceRoleCounts(source.cards),ownRoles=sourceRoleCounts(cards);
     const roleFit=100-clamp([...sourceRoles].reduce((sum,[r,n])=>sum+Math.max(0,n-(ownRoles.get(r)??0)),0)*5);
     const cohesion=shared/8*50+together/28*30+roleFit*0.2;
+    const combos=evaluateDeckCombos(cards,mechanics,reasoning.focus,pairs);
+    const teamworkScore=clamp(cohesion*0.52+combos.comboScore*0.48);
     const components=[
-      {name:"Observed deck combinations and role cohesion",score:cohesion,weight:20},
+      {name:"Observed deck combinations, combos and role cohesion",score:teamworkScore,weight:24},
       {name:"Air, ground, tank, swarm and chosen-focus coverage",score:tactical,weight:25},
-      {name:"Owned-card levels and weakest-card readiness",score:readiness,weight:40},
+      {name:"Owned-card levels and weakest-card readiness",score:readiness,weight:36},
       {name:"Observed card frequency",score:popularity,weight:5},
       {name:"Verified functional / elixir slot replacements",score:matchQuality,weight:10},
     ];
@@ -276,7 +282,7 @@ export async function recommendFromTop100(collection:Card[], q:Constraints, meta
         const target=equippedCards.find(x=>x.id===c.id);
         return `${c.name}: source ${c.active}; recommendation assigns ${target?.active??"base"} form${target?.specialSlot?" in the "+target.specialSlot+" slot":""}. Special-form combat effects are not assumed.`;
       });
-    rows.push({cards:equippedCards,evaluation:evaluate(equippedCards,q,mechanics),strategy,
+    rows.push({cards:equippedCards,evaluation:evaluate(equippedCards,q,mechanics),strategy,combos,
       recommendationScore:Math.round(components.reduce((sum,c)=>sum+c.score*c.weight/100,0)*10)/10,
       evidence:{scanId:meta.id,observedCount:meta.sampleSize,requestedCount:meta.requestedCount,
         adaptationMethod:method,sourceRank:source.rank,sourceName:source.name,sourceTag:source.tag,

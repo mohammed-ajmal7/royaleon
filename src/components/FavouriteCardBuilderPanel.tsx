@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { Check, ChevronDown, Lock, Search, Sparkles } from "lucide-react";
 import type { Card } from "../lib/model";
 import type { MechanicsCatalog } from "../lib/mechanics";
@@ -17,6 +17,7 @@ import {
   type FormUsageStats,
 } from "../lib/formUsageClient";
 import { DeckPlaybookPanel } from "./DeckPlaybookPanel";
+import { DeckCombosStrip } from "./DeckCombosStrip";
 import { ElixirIcon } from "./ElixirIcon";
 import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
 
@@ -62,6 +63,8 @@ export function FavouriteCardBuilderPanel({
   const [searchQuery, setSearchQuery] = useState("");
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [formUsage, setFormUsage] = useState<FormUsageStats | null>(() => getCachedFormUsage());
+  const [, startTransition] = useTransition();
+  const deferredStrategyId = useDeferredValue(strategyId);
   const pickerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -86,6 +89,8 @@ export function FavouriteCardBuilderPanel({
       0
     );
   }, [selectableCards, selectedId, currentDeck]);
+
+  const deferredAnchorId = useDeferredValue(activeAnchorId);
 
   const activeAnchor = useMemo(
     () => selectableCards.find((c) => c.id === activeAnchorId) ?? null,
@@ -114,20 +119,22 @@ export function FavouriteCardBuilderPanel({
 
   const result = useMemo(
     () =>
-      buildAroundFavouriteCard(ownedCards, activeAnchorId, {
-        strategy: strategyId,
+      buildAroundFavouriteCard(ownedCards, deferredAnchorId, {
+        strategy: deferredStrategyId,
         cap: playerCap,
         mechanics,
-        currentDeck,
         formUsage,
       }),
-    [ownedCards, activeAnchorId, strategyId, playerCap, mechanics, currentDeck, formUsage],
+    [ownedCards, deferredAnchorId, deferredStrategyId, playerCap, mechanics, formUsage],
   );
+  const isUpdatingCombos = deferredAnchorId !== activeAnchorId || deferredStrategyId !== strategyId;
 
   function chooseFavourite(card: Card) {
-    setSelectedId(card.id);
     setSearchQuery("");
     setDropdownOpen(false);
+    startTransition(() => {
+      setSelectedId(card.id);
+    });
   }
 
   return (
@@ -280,13 +287,15 @@ export function FavouriteCardBuilderPanel({
               type="button"
               aria-pressed={strategyId === opt.id}
               className={strategyId === opt.id ? "is-active" : ""}
-              onClick={() => setStrategyId(opt.id)}
+              onClick={() => startTransition(() => setStrategyId(opt.id))}
             >
               {opt.label}
             </button>
           ))}
         </div>
-        <small className="ri-muted">{result.strategy.description}</small>
+        <small className="ri-muted">
+          {isUpdatingCombos ? "Updating best combos…" : result.strategy.description}
+        </small>
       </div>
 
       {result.issues.length > 0 && (
@@ -384,6 +393,8 @@ export function FavouriteCardBuilderPanel({
                   <span><small>Cycle</small><b>{rec.composition.elixirCycle.toFixed(0)}</b></span>
                   <span><small>Levels</small><b>{rec.composition.levelsAndStats.toFixed(0)}</b></span>
                 </div>
+
+                <DeckCombosStrip summary={rec.combos} />
 
                 <div className="ri-revamp-two-col">
                   <div className="ri-fav-box">

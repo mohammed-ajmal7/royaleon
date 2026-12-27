@@ -291,7 +291,7 @@
 .ri-deck-laboratory>.ri-section-title{align-items:flex-start;margin:0;}
 .ri-deck-laboratory>.ri-section-title h2{display:flex;align-items:center;gap:9px;font-size:18px;}
 .ri-deck-laboratory>.ri-section-title p{max-width:680px;line-height:1.55;}
-.ri-lab-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0;padding:5px;background:var(--ri-surface-2);border-color:var(--ri-border);}
+.ri-lab-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px;margin:0;padding:5px;background:var(--ri-surface-2);border-color:var(--ri-border);}
 .ri-lab-tabs button{min-width:0;min-height:43px;padding:9px 11px;border-color:transparent;color:var(--ri-sub);font-size:12px;}
 .ri-lab-tabs button:hover{background:var(--ri-paper);color:var(--ri-text);}
 .ri-lab-tabs button.is-active{background:var(--ri-paper);border-color:var(--ri-border);color:var(--ri-accent);box-shadow:0 1px 3px #10182812;}
@@ -418,10 +418,10 @@ html[data-theme="dark"] .ri-main .reasoned-micro{color:var(--ri-sub);}
 @media(max-width:760px){.ri-lab-global-controls{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:520px){.ri-deck-laboratory .ri-lab-tabs{grid-template-columns:1fr;}.ri-lab-global-controls{grid-template-columns:1fr;}.ri-lab-global-controls .ri-button{width:100%;}}
 
-/* Four first-class Deck Laboratory workspaces. */
+/* Four first-class Deck Builders: Global Deck Finder, Favourite Card, Collection Builder, Excellent Deck. */
 .ri-deck-laboratory .ri-lab-tabs{grid-template-columns:repeat(4,minmax(0,1fr));}
 @media(max-width:760px){.ri-deck-laboratory .ri-lab-tabs{grid-template-columns:repeat(2,minmax(0,1fr));}}
-@media(max-width:480px){.ri-deck-laboratory .ri-lab-tabs{grid-template-columns:1fr;}}
+@media(max-width:480px){.ri-deck-laboratory .ri-lab-tabs{grid-template-columns:repeat(2,minmax(0,1fr));}}
 .ri-deck-laboratory .ri-lab-collection>.ri-panel{margin-top:0;}
 
 /* Compact quality labels inside the deck metric pills. */

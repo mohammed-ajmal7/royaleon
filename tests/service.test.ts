@@ -45,3 +45,22 @@ test('anonymous lookups do not fall back to another owner saved snapshots',async
   assert.equal((await r.json()).stale,undefined);
   db.raw.close();
 });
+test('player refresh=1 bypasses upstream cache immediately after an in-game card upgrade',async()=>{
+  clearCache();
+  let knightLevel=12;
+  const fake:typeof fetch=async input=>{
+    const u=String(input);
+    const c={id:26000000,name:'Knight',level:knightLevel,maxLevel:16};
+    if(u.endsWith('/cards'))return Response.json({items:[c]});
+    if(u.endsWith('/battlelog')||u.endsWith('/upcomingchests'))return Response.json([]);
+    if(u.includes('/players/'))return Response.json({tag:'#VUYRP9GQL',name:'Test',cards:[c],currentDeck:[c]});
+    return new Response('',{status:404});
+  };
+  const first=await (await api(new Request('https://test.example/api/player?tag=VUYRP9GQL'),{CLASH_API_TOKEN:'test'},fake)).json();
+  assert.equal(first.cards[0].level,12);
+  knightLevel=13;
+  const cached=await (await api(new Request('https://test.example/api/player?tag=VUYRP9GQL'),{CLASH_API_TOKEN:'test'},fake)).json();
+  assert.equal(cached.cards[0].level,12);
+  const refreshed=await (await api(new Request('https://test.example/api/player?tag=VUYRP9GQL&refresh=1'),{CLASH_API_TOKEN:'test'},fake)).json();
+  assert.equal(refreshed.cards[0].level,13);
+});

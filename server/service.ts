@@ -75,12 +75,13 @@ export async function upstream(
     throw new APIError(500, "Unsupported API base URL.");
   const url = base + path,
     c = bypassCache ? undefined : cache.get(url);
-  if (c && Date.now() - c.at < (path === "/cards" ? 21600000 : 60000)) return c;
+  if (c && Date.now() - c.at < (path === "/cards" ? 21600000 : 8000)) return c;
   for (let i = 0; i < 3; i++) {
     let r: Response;
     try {
       r = await fetcher(url, {
         headers: { Authorization: `Bearer ${env.CLASH_API_TOKEN}` },
+        cache: "no-store",
         signal: AbortSignal.timeout(12000),
       });
     } catch {
@@ -117,14 +118,15 @@ export async function load(
   tagInput: string,
   env: Env,
   fetcher: typeof fetch = fetch,
+  fresh = false,
 ) {
   const t = tag(tagInput),
     p = "/players/" + encodeURIComponent(t);
   const result = await Promise.allSettled([
-    upstream(p, env, fetcher),
+    upstream(p, env, fetcher, fresh),
     upstream("/cards", env, fetcher),
-    upstream(p + "/battlelog", env, fetcher),
-    upstream(p + "/upcomingchests", env, fetcher),
+    upstream(p + "/battlelog", env, fetcher, fresh),
+    upstream(p + "/upcomingchests", env, fetcher, fresh),
   ]);
   const [a, b, c, d] = result;
   if (a.status === "rejected") throw a.reason;
@@ -671,8 +673,9 @@ export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch)
       // Public read-only player lookups; private storage still requires identity.
       await throttle(publicBucket, env);
       const t = tag(u.searchParams.get("tag") ?? "");
+      const fresh = u.searchParams.get("refresh") === "1";
       try {
-        const s = await load(t, env, fetcher);
+        const s = await load(t, env, fetcher, fresh);
         if (owner && env.DB) {
           s.stored = true;
           try {

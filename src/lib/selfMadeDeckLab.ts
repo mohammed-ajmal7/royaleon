@@ -1,4 +1,5 @@
 import type { Battle, Card } from "./model";
+import { withEffectiveBoostLevels } from "./cardBoost";
 import type { Constraints } from "./engine";
 import { evaluate, key, legal } from "./engine";
 import { assessStrategy, type StrategyFocus } from "./deckStrategy";
@@ -13,6 +14,13 @@ import { ownedLevelBenchmark } from "./slotReplacements";
 import { analyseDeckPlaystyle, playstyleCardAffinity, type DeckPlaystyleAnalysis } from "./deckArchetypeScoring";
 import { applySpecialSlotAssignments, assignSpecialSlots } from "./specialDeckSlots";
 import { computeBattleUpgradeBonus, summarizeCardBattleTelemetry } from "./upgradeIntelligence";
+import {
+  comboPartnersInDeck,
+  evaluateDeckCombos,
+  incrementalComboGain,
+  topComboPartnersFor,
+  type DeckComboSummary,
+} from "./deckComboEngine";
 
 /**
  * Independent OWNED-COLLECTION generator. No top-player sample, external
@@ -70,6 +78,7 @@ export type SelfMadeCandidate = {
   slots: SelfSlotComparison[];
   averageRolePower: number;
   synergyScore: number;
+  combos: DeckComboSummary;
   ownedEvolutionCount: number;
   suggestedEvolutions: string[];
   specialSlots: { slot:"Evolution"|"Hero"|"Wild"|"Evolved Champion"; card:string; form:"evolution"|"hero"|"champion" }[];
@@ -83,6 +92,23 @@ export type SelfMadeResult = {
   source: string | null;
 };
 
+export type ExactSlotReplacement = {
+  slotId: SelfSlotId;
+  slotLabel: string;
+  exactRoleMatch: boolean;
+  replacingCard: Card;
+  candidate: SelfCardComparison;
+  rank: number;
+  newDeckScore: number;
+  scoreDelta: number;
+  newAvgElixir: number | null;
+  elixirDelta: number | null;
+  newFourCardCycle: number | null;
+  preservedTags: string[];
+  comboPartners: string[];
+  reason: string;
+};
+
 const clamp = (n: number) => Math.min(100, Math.max(0, n));
 
 /**
@@ -90,8 +116,12 @@ const clamp = (n: number) => Math.min(100, Math.max(0, n));
  * This prevents eight individually strong cards from automatically winning
  * when they duplicate jobs, lack answers, or have an incoherent elixir curve.
  */
-function scoreDeckSynergy(cards: Card[], mechanics: MechanicsCatalog | null,
-  focus: StrategyFocus): number {
+function scoreDeckSynergy(
+  cards: Card[],
+  mechanics: MechanicsCatalog | null,
+  focus: StrategyFocus,
+  comboSummary?: DeckComboSummary,
+): number {
   const count = (predicate: (card: Card) => boolean) => cards.filter(predicate).length;
   const win = count(card => role(card, "Win condition"));
   const air = count(card => canSustainAir(card, mechanics));
@@ -125,8 +155,10 @@ function scoreDeckSynergy(cards: Card[], mechanics: MechanicsCatalog | null,
   const conflictPenalty=hasSiege&&hasSlowBeatdown?28:0;
   const cheapCount=count(c=>(c.elixir??99)<=2);
   const cycleAdjust=focus==="fast-attack"?Math.min(8,cheapCount*3):0;
-  return clamp(round(factors.reduce((sum,factor)=>sum+factor.score*factor.weight,0)/
+  const structuralBalance = clamp(round(factors.reduce((sum,factor)=>sum+factor.score*factor.weight,0)/
     factors.reduce((sum,factor)=>sum+factor.weight,0)+cycleAdjust-conflictPenalty));
+  const combo = comboSummary ?? evaluateDeckCombos(cards, mechanics, focus);
+  return clamp(round(structuralBalance * 0.42 + combo.comboScore * 0.58));
 }
 const round = (n: number) => Math.round(n * 10) / 10;
 const role = (c: Card, name: string) => c.roles.includes(name);
@@ -162,101 +194,156 @@ export function qualifiesForSelfSlot(
     case "tank": return role(card, "Tank killer") || defensiveBuildings.has(card.name);
     case "ground": return (
       role(card, "Ground defense") ||
+      role(card, "Tank killer") ||
+      (role(card, "Cycle") && !role(card, "Spell")) ||
+      (role(card, "Support") && !role(card, "Spell")) ||
       (focus === "bridge-pressure" && role(card, "Pressure"))
     ) && isTroopOrBuilding(card);
     case "small": return role(card, "Small spell");
-    case "heavy": return role(card, "Heavy spell");
+    case "heavy": return role(card, "Heavy spell") || card.name === "Tornado" || card.name === "Freeze";
   }
 }
 
 /**
- * Compare only the quantities that actually matter for each position.
- * All percentages are normalised against OTHER ELIGIBLE OWNED CARDS for
- * the same role, at their actual published level. Damage, HP and DPS are
- * never added together as if they have the same physical unit.
+ * Pure card combat evaluation based on owned/boosted Card Level, Hit Damage,
+ * Hit Speed (faster attack interval = stronger), Hitpoints, and Ground/Air/Both targeting.
+ * Does NOT rank cards by DPS.
  */
 type MetricId =
-  "hp" | "damage" | "dps" | "hpPerElixir" | "dpsPerElixir" |
-  "range" | "splash" | "unitCount" | "elixir";
-type MetricSpec = { id: MetricId; label: string; weight: number; unit: string };
+  | "hp"
+  | "damage"
+  | "hitSpeed"
+  | "hpPerElixir"
+  | "damagePerElixir"
+  | "targetScope"
+  | "range"
+  | "splash"
+  | "unitCount"
+  | "elixir";
+type MetricSpec = { id: MetricId; label: string; weight: number; unit: string; lowerIsBetter?: boolean };
 const METRICS: Record<SelfSlotId, readonly MetricSpec[]> = {
   win: [
-    { id:"dps", label:"Sustained damage", weight:28, unit:"DPS" },
-    { id:"damage", label:"Damage per strike", weight:20, unit:"damage" },
-    { id:"hp", label:"Survivability", weight:24, unit:"HP" },
-    { id:"dpsPerElixir", label:"Damage efficiency", weight:18, unit:"DPS/elixir" },
-    { id:"elixir", label:"Deployment cost", weight:10, unit:"elixir" },
+    { id: "damage", label: "Hit damage", weight: 26, unit: "damage" },
+    { id: "hitSpeed", label: "Hit speed", weight: 20, unit: "s", lowerIsBetter: true },
+    { id: "hp", label: "Hitpoints", weight: 28, unit: "HP" },
+    { id: "damagePerElixir", label: "Damage efficiency", weight: 10, unit: "dmg/elixir" },
+    { id: "targetScope", label: "Ground / Air targeting", weight: 6, unit: "targets" },
+    { id: "elixir", label: "Deployment cost", weight: 10, unit: "elixir", lowerIsBetter: true },
   ],
   mini: [
-    { id:"hp", label:"Damage absorption", weight:42, unit:"HP" },
-    { id:"hpPerElixir", label:"Absorption efficiency", weight:38, unit:"HP/elixir" },
-    { id:"dps", label:"Counterattack", weight:12, unit:"DPS" },
-    { id:"elixir", label:"Deployment cost", weight:8, unit:"elixir" },
+    { id: "hp", label: "Hitpoints", weight: 36, unit: "HP" },
+    { id: "hpPerElixir", label: "HP efficiency", weight: 26, unit: "HP/elixir" },
+    { id: "damage", label: "Hit damage", weight: 16, unit: "damage" },
+    { id: "hitSpeed", label: "Hit speed", weight: 14, unit: "s", lowerIsBetter: true },
+    { id: "elixir", label: "Deployment cost", weight: 8, unit: "elixir", lowerIsBetter: true },
   ],
   air: [
-    { id:"dps", label:"Anti-air DPS", weight:38, unit:"DPS" },
-    { id:"dpsPerElixir", label:"Anti-air efficiency", weight:22, unit:"DPS/elixir" },
-    { id:"range", label:"Attack range", weight:18, unit:"tiles" },
-    { id:"damage", label:"Damage per strike", weight:12, unit:"damage" },
-    { id:"hp", label:"Survivability", weight:6, unit:"HP" },
-    { id:"elixir", label:"Deployment cost", weight:4, unit:"elixir" },
+    { id: "damage", label: "Anti-air hit damage", weight: 24, unit: "damage" },
+    { id: "hitSpeed", label: "Hit speed", weight: 28, unit: "s", lowerIsBetter: true },
+    { id: "hp", label: "Hitpoints", weight: 14, unit: "HP" },
+    { id: "targetScope", label: "Ground / Air targeting", weight: 14, unit: "targets" },
+    { id: "range", label: "Attack range", weight: 14, unit: "tiles" },
+    { id: "elixir", label: "Deployment cost", weight: 6, unit: "elixir", lowerIsBetter: true },
   ],
   splash: [
-    { id:"splash", label:"Area radius", weight:28, unit:"tiles" },
-    { id:"dps", label:"Area defender DPS", weight:27, unit:"DPS" },
-    { id:"range", label:"Attack range", weight:16, unit:"tiles" },
-    { id:"damage", label:"Area hit damage", weight:12, unit:"damage" },
-    { id:"hp", label:"Survivability", weight:9, unit:"HP" },
-    { id:"elixir", label:"Deployment cost", weight:8, unit:"elixir" },
+    { id: "splash", label: "Area radius", weight: 24, unit: "tiles" },
+    { id: "damage", label: "Area hit damage", weight: 20, unit: "damage" },
+    { id: "hitSpeed", label: "Hit speed", weight: 22, unit: "s", lowerIsBetter: true },
+    { id: "hp", label: "Hitpoints", weight: 12, unit: "HP" },
+    { id: "targetScope", label: "Ground / Air targeting", weight: 10, unit: "targets" },
+    { id: "range", label: "Attack range", weight: 6, unit: "tiles" },
+    { id: "elixir", label: "Deployment cost", weight: 6, unit: "elixir", lowerIsBetter: true },
   ],
   tank: [
-    { id:"dps", label:"Tank-burning DPS", weight:40, unit:"DPS" },
-    { id:"damage", label:"Damage per strike", weight:21, unit:"damage" },
-    { id:"hp", label:"Survivability", weight:14, unit:"HP" },
-    { id:"range", label:"Attack range", weight:10, unit:"tiles" },
-    { id:"elixir", label:"Deployment cost", weight:15, unit:"elixir" },
+    { id: "damage", label: "Hit damage", weight: 30, unit: "damage" },
+    { id: "hitSpeed", label: "Hit speed", weight: 28, unit: "s", lowerIsBetter: true },
+    { id: "hp", label: "Hitpoints", weight: 16, unit: "HP" },
+    { id: "targetScope", label: "Ground / Air targeting", weight: 8, unit: "targets" },
+    { id: "range", label: "Attack range", weight: 6, unit: "tiles" },
+    { id: "elixir", label: "Deployment cost", weight: 12, unit: "elixir", lowerIsBetter: true },
   ],
   ground: [
-    { id:"hpPerElixir", label:"Defensive durability / elixir", weight:24, unit:"HP/elixir" },
-    { id:"dpsPerElixir", label:"Defensive damage / elixir", weight:24, unit:"DPS/elixir" },
-    { id:"hp", label:"Survivability", weight:15, unit:"HP" },
-    { id:"dps", label:"Damage output", weight:12, unit:"DPS" },
-    { id:"unitCount", label:"Unit count", weight:8, unit:"units" },
-    { id:"elixir", label:"Cycle cost", weight:17, unit:"elixir" },
+    { id: "hp", label: "Hitpoints", weight: 22, unit: "HP" },
+    { id: "damage", label: "Hit damage", weight: 20, unit: "damage" },
+    { id: "hitSpeed", label: "Hit speed", weight: 22, unit: "s", lowerIsBetter: true },
+    { id: "hpPerElixir", label: "HP efficiency", weight: 12, unit: "HP/elixir" },
+    { id: "targetScope", label: "Ground / Air targeting", weight: 10, unit: "targets" },
+    { id: "unitCount", label: "Unit count", weight: 4, unit: "units" },
+    { id: "elixir", label: "Cycle cost", weight: 10, unit: "elixir", lowerIsBetter: true },
   ],
   small: [
-    { id:"damage", label:"Spell hit damage", weight:56, unit:"damage" },
-    { id:"splash", label:"Area of effect", weight:29, unit:"tiles" },
-    { id:"elixir", label:"Deployment cost", weight:15, unit:"elixir" },
+    { id: "damage", label: "Spell hit damage", weight: 48, unit: "damage" },
+    { id: "splash", label: "Area of effect", weight: 28, unit: "tiles" },
+    { id: "targetScope", label: "Ground / Air targeting", weight: 10, unit: "targets" },
+    { id: "elixir", label: "Deployment cost", weight: 14, unit: "elixir", lowerIsBetter: true },
   ],
   heavy: [
-    { id:"damage", label:"Spell hit damage", weight:63, unit:"damage" },
-    { id:"splash", label:"Area of effect", weight:24, unit:"tiles" },
-    { id:"elixir", label:"Deployment cost", weight:13, unit:"elixir" },
+    { id: "damage", label: "Spell hit damage", weight: 52, unit: "damage" },
+    { id: "splash", label: "Area of effect", weight: 24, unit: "tiles" },
+    { id: "targetScope", label: "Ground / Air targeting", weight: 12, unit: "targets" },
+    { id: "elixir", label: "Deployment cost", weight: 12, unit: "elixir", lowerIsBetter: true },
   ],
 };
 type Metrics = Record<MetricId, number | null>;
 const knownNumber = (value: number | null | undefined) =>
   value !== null && value !== undefined && Number.isFinite(value) && value > 0 ?
     value : null;
+function targetScopeScore(m: ReturnType<typeof resolveMechanics>): number | null {
+  if (!m) return null;
+  if (m.targetsAir && m.targetsGround) return 100;
+  if (m.targetsAir || (m.targetsGround && !m.buildingsOnly)) return 64;
+  if (m.buildingsOnly) return 54;
+  return null;
+}
 function measuresOf(card: Card, mechanics: MechanicsCatalog | null): Metrics {
   const m = resolveMechanics(card, mechanics);
   const record = getMechanicsRecord(card, mechanics);
-  // If the source describes one spawned soldier, never rank a multi-unit
-  // deployment as though its published per-soldier HP/DPS were whole-card totals.
-  const group=record?.groupUnits ?? [];
-  const grouped=group.length>1 || group.some(x => (x.count ?? 1)>1);
+  const group = record?.groupUnits ?? [];
   const cost = knownNumber(card.elixir);
-  const hp = grouped ? null : knownNumber(m?.hitpoints);
-  const dps = grouped ? null : knownNumber(m?.dps);
+
+  let hp: number | null = knownNumber(m?.hitpoints);
+  let damage: number | null = knownNumber(m?.damage);
+  let hitSpeed: number | null = knownNumber(m?.hitSpeedSeconds);
+
+  if (group.length > 0) {
+    let hpSum = 0;
+    let hasHp = false;
+    let dmgSum = 0;
+    let hasDmg = false;
+    let fastestHit: number | null = null;
+    for (const member of group) {
+      const cnt = Math.max(1, member.count ?? 1);
+      const mHp = knownNumber(statForLevel(member.hpByLevel, card.level));
+      const mDmg = knownNumber(statForLevel(member.damageByLevel, card.level));
+      const mRate = knownNumber(member.hitSpeedSeconds);
+      if (mHp !== null) {
+        hpSum += mHp * cnt;
+        hasHp = true;
+      }
+      if (mDmg !== null) {
+        dmgSum += mDmg * cnt;
+        hasDmg = true;
+      }
+      if (mRate !== null && (fastestHit === null || mRate < fastestHit)) {
+        fastestHit = mRate;
+      }
+    }
+    if (hasHp) hp = hpSum;
+    if (hasDmg) damage = dmgSum;
+    if (fastestHit !== null) hitSpeed = fastestHit;
+  }
+
   return {
-    hp, damage: grouped ? null : knownNumber(m?.damage), dps,
+    hp,
+    damage,
+    hitSpeed,
     hpPerElixir: hp !== null && cost !== null ? hp / cost : null,
-    dpsPerElixir: dps !== null && cost !== null ? dps / cost : null,
+    damagePerElixir: damage !== null && cost !== null ? damage / cost : null,
+    targetScope: targetScopeScore(m),
     range: knownNumber(m?.rangeTiles),
     splash: knownNumber(m?.splashRadiusTiles),
     unitCount: knownNumber(m?.unitCount),
-    elixir:cost,
+    elixir: cost,
   };
 }
 function roleProfiles(
@@ -269,7 +356,7 @@ function roleProfiles(
   for (const spec of specs) {
     const observed=rows.map(r=>r.values[spec.id]).filter(
       (n):n is number=>n!==null);
-    if (observed.length) peaks.set(spec.id, spec.id==="elixir" ?
+    if (observed.length) peaks.set(spec.id, spec.lowerIsBetter ?
       Math.min(...observed) : Math.max(...observed));
   }
   const highestLevel=Math.max(benchmark,...cards.map(c=>c.level??0));
@@ -281,7 +368,7 @@ function roleProfiles(
     for(const spec of specs) {
       const value=values[spec.id], peak=peaks.get(spec.id);
       if(value===null || peak===undefined || peak<=0)continue;
-      const relative=clamp(100*(spec.id==="elixir"?peak/value:value/peak));
+      const relative=clamp(100*(spec.lowerIsBetter?peak/value:value/peak));
       weightedSum+=relative*spec.weight;
       observedWeight+=spec.weight;
       if(spec.id!=="elixir")availableCombat+=spec.weight;
@@ -293,31 +380,28 @@ function roleProfiles(
     const numericCoverage=combatWeight>0?availableCombat/combatWeight:0;
     const numericScore=availableCombat>0&&observedWeight>0?
       weightedSum/observedWeight:null;
-    // Compare levels inside the eligible owned role, not a pro's card level.
-    const levelScore=clamp(100-Math.max(0,highestLevel-(card.level??0))*13);
+    // Compare owned/boosted levels alongside hit damage, hit speed, HP, and targeting.
+    const levelScore=clamp(100-Math.max(0,highestLevel-(card.level??0))*12);
     const m=resolveMechanics(card, mechanics);
-    let fit=90;
-    if(slot==="air" || slot==="splash")fit+=m?.targetsAir===true?8:0;
+    let fit=88;
+    if(m?.targetsAir && m?.targetsGround) fit+=6;
+    if(slot==="air" || slot==="splash")fit+=m?.targetsAir===true?6:0;
     if(slot==="splash")fit+=m?.targetsGround===true?2:0;
-    if(slot==="ground")fit+=(card.elixir??99)<=3?8:0;
-    if(slot==="mini")fit+=(card.elixir??99)<=3?6:0;
+    if(slot==="ground")fit+=(card.elixir??99)<=3?6:0;
+    if(slot==="mini")fit+=(card.elixir??99)<=3?5:0;
     if(slot==="tank")fit+=defensiveBuildings.has(card.name)?4:0;
     if(slot==="win")fit+=m?.buildingsOnly===true?6:0;
-    // Unlocks, recorded special abilities and verified Evo-form improvements
-    // provide limited option value, never a guessed active-form DPS multiplier.
     const detail=profile(card, mechanics);
     const evo=detail.evolved;
     const improves=(evo?.hp!==null && evo?.hp!==undefined &&
       detail.hp!==null && evo.hp>detail.hp) ||
       (evo?.damage!==null && evo?.damage!==undefined &&
-      detail.damage!==null && evo.damage>detail.damage) ||
-      (evo?.dps!==null && evo?.dps!==undefined &&
-      detail.dps!==null && evo.dps>detail.dps);
+      detail.damage!==null && evo.damage>detail.damage);
     const specialBonus=Math.min(7,(card.evo===true?3:0)+
       (card.hero===true?2:0)+(m?.specialAbility?1:0)+(improves?1:0));
-    const weight=numericScore===null?0:60*numericCoverage;
-    const grade=round(clamp((levelScore*25+clamp(fit)*15+
-      (numericScore??0)*weight)/(40+weight)+specialBonus));
+    const weight=numericScore===null?0:58*numericCoverage;
+    const grade=round(clamp((levelScore*28+clamp(fit)*14+
+      (numericScore??0)*weight)/(42+weight)+specialBonus));
     return {
       ...detail,grade,
       numericScore:numericScore===null?null:round(numericScore),
@@ -348,11 +432,13 @@ function profile(card: Card, mechanics: MechanicsCatalog | null):
   } : null;
   const known: string[] = [];
   if (raw.hp !== null) known.push("HP " + Math.round(raw.hp));
-  if (raw.dps !== null) known.push("DPS " + Math.round(raw.dps));
+  if (raw.damage !== null) known.push("Damage " + Math.round(raw.damage));
+  if (raw.hitSpeed !== null) known.push("Hit " + raw.hitSpeed + "s");
+  if (raw.targets !== "Unknown") known.push(raw.targets);
   if (card.evo === true) known.push("Evolution unlocked");
   if (card.hero === true) known.push("Hero unlocked");
   if (m?.specialAbility) known.push("Special ability recorded");
-  if (evolved && [evolved.hp,evolved.damage,evolved.dps].some(x=>x!==null))
+  if (evolved && [evolved.hp,evolved.damage].some(x=>x!==null))
     known.push("Published " + evolved.form + " stats available");
   return {
     card,hp:raw.hp,damage:raw.damage,dps:raw.dps,
@@ -376,6 +462,146 @@ function planSpecialSlots(cards:Card[]):{
 
 type Assignment = { id: SelfSlotId; card: Card; grade: number };
 type Beam = { chosen: Assignment[]; ids: Set<number>; spent: number; value: number; roleValue: number };
+
+function buildEligibleRoleOptions(
+  collection: Card[],
+  q: Constraints,
+  mechanics: MechanicsCatalog | null,
+  focus: StrategyFocus,
+): { pool: Card[]; options: Map<SelfSlotId, SelfCardComparison[]> } {
+  const effectiveCollection = withEffectiveBoostLevels(collection);
+  const pool = [
+    ...new Map(
+      effectiveCollection
+        .filter(
+          (c) =>
+            c.owned &&
+            !c.tower &&
+            c.level !== null &&
+            Number.isInteger(c.level) &&
+            c.level >= q.minLevel &&
+            c.elixir !== null &&
+            Number.isFinite(c.elixir) &&
+            c.elixir >= 0 &&
+            !q.exclude.includes(c.id),
+        )
+        .map((c) => [c.id, { ...c, active: "base" }]),
+    ).values(),
+  ];
+  const benchmark = ownedLevelBenchmark(pool);
+  const options = new Map<SelfSlotId, SelfCardComparison[]>();
+  for (const slot of SELF_SLOTS) {
+    const eligible = pool.filter((c) => qualifiesForSelfSlot(slot.id, c, mechanics, focus));
+    const matches = roleProfiles(eligible, slot.id, benchmark, mechanics).sort(
+      (a, b) =>
+        b.grade - a.grade ||
+        (b.numericScore ?? -1) - (a.numericScore ?? -1) ||
+        (b.card.level ?? 0) - (a.card.level ?? 0) ||
+        a.card.id - b.card.id,
+    );
+    options.set(slot.id, matches);
+  }
+  return { pool, options };
+}
+
+function buildSelfMadeCandidate(
+  orderedCards: Card[],
+  slotChoiceIds: Map<SelfSlotId, number>,
+  options: Map<SelfSlotId, SelfCardComparison[]>,
+  q: Constraints,
+  mechanics: MechanicsCatalog | null,
+  focus: StrategyFocus,
+  battles: Battle[],
+): SelfMadeCandidate | null {
+  if (!legal(orderedCards)) return null;
+  const evaluation = evaluate(orderedCards, q, mechanics);
+  if (evaluation.avg === null || evaluation.avg > q.maxElixir + 1e-7) return null;
+
+  const strategy = assessStrategy(orderedCards, mechanics, { focus, battles });
+  const playstyle = analyseDeckPlaystyle(orderedCards, focus, mechanics, battles);
+
+  const slots: SelfSlotComparison[] = SELF_SLOTS.map((slot) => {
+    const chosenId = slotChoiceIds.get(slot.id);
+    const slotList = options.get(slot.id) ?? [];
+    const matched =
+      slotList.find((x) => x.card.id === chosenId) ??
+      roleProfiles(
+        orderedCards.filter((c) => c.id === chosenId),
+        slot.id,
+        ownedLevelBenchmark(orderedCards),
+        mechanics,
+      )[0];
+    return {
+      id: slot.id,
+      label:
+        slot.id === "mini" && focus === "bridge-pressure"
+          ? "Mini tank / pressure unit"
+          : slot.id === "mini" && focus === "heavy-push"
+            ? "Mini tank / push support"
+            : slot.label,
+      purpose:
+        slot.id === "ground" && focus === "bridge-pressure"
+          ? "Ground response or second bridge-pressure threat"
+          : slot.purpose,
+      chosen: matched,
+      alternatives: slotList.filter((x) => x.card.id !== matched.card.id),
+      considered: slotList.length,
+    };
+  });
+
+  const averageRolePower = round(
+    slots.reduce((sum, s) => sum + s.chosen.grade, 0) / slots.length,
+  );
+  const combos = evaluateDeckCombos(orderedCards, mechanics, focus);
+  const synergyScore = scoreDeckSynergy(orderedCards, mechanics, focus, combos);
+  const evolutionReady = orderedCards.filter((c) => c.evo === true);
+  const specialSlots = planSpecialSlots(orderedCards);
+  const suggestedEvolutions = specialSlots
+    .filter((x) => x.form === "evolution")
+    .map((x) => x.card);
+  const evolutionBonus = Math.min(3.75, specialSlots.length * 1.25);
+  const extraWins = Math.max(0, orderedCards.filter((c) => role(c, "Win condition")).length - 1);
+  const score = round(
+    clamp(
+      averageRolePower * 0.25 +
+        synergyScore * 0.34 +
+        playstyle.score * 0.17 +
+        strategy.score * 0.14 +
+        evaluation.score * 0.1 +
+        evolutionBonus -
+        extraWins * 2.5,
+    ),
+  );
+
+  const warnings = [
+    "The 2026 deck system has an Evolution, Hero and Wild slot; active forms depend on unlocked slots and the game mode.",
+    "Royaleon automatically assigns eligible cards from this deck to the Evolution, Hero and Wild slots. This is an app-side deck setup and does not change your in-game account.",
+    "Comparison numbers use base forms at your owned level, never invented Evolution damage multipliers.",
+    "Some published combat values may lag the current balance patch.",
+  ];
+  if (slots.some((s) => s.chosen.confidence < 0.4)) {
+    warnings.push("Incomplete HP, damage or targeting values: low-confidence comparisons are clearly marked.");
+  }
+  if (playstyle.score < 55) {
+    warnings.push("This is the strongest legal deck found in your owned pool, but your collection cannot fully satisfy the selected playstyle.");
+  }
+
+  return {
+    cards: applySpecialSlotAssignments(orderedCards),
+    score,
+    evaluation,
+    strategy,
+    playstyle,
+    slots,
+    averageRolePower,
+    synergyScore,
+    combos,
+    ownedEvolutionCount: evolutionReady.length,
+    suggestedEvolutions,
+    specialSlots,
+    warnings,
+  };
+}
 
 /**
  * Bounded beam search compares EVERY eligible owned card for EVERY role.
@@ -403,13 +629,7 @@ export function generateSelfMadeDecks(
     issues.push("The locked, excluded or maximum-elixir filters conflict.");
     return empty();
   }
-  const pool = [...new Map(collection.filter(c =>
-    c.owned && !c.tower &&
-    c.level !== null && Number.isInteger(c.level) && c.level >= q.minLevel &&
-    c.elixir !== null && Number.isFinite(c.elixir) && c.elixir >= 0 &&
-    !q.exclude.includes(c.id),
-  ).map(c => [c.id, { ...c, active: "base" }])).values()];
-  const benchmark = ownedLevelBenchmark(pool);
+  const { pool, options } = buildEligibleRoleOptions(collection, q, mechanics, focus);
   const lockedIds = [...q.include];
   if (focus === "royal-giant" && !lockedIds.some(id =>
     pool.some(c => c.id === id && c.name === "Royal Giant"))) {
@@ -418,16 +638,8 @@ export function generateSelfMadeDecks(
       "Royal Giant focus requires an eligible owned Royal Giant.");
     else lockedIds.push(royalGiant.id);
   }
-  const options = new Map<SelfSlotId, SelfCardComparison[]>();
   for (const slot of SELF_SLOTS) {
-    const eligible = pool.filter(c => qualifiesForSelfSlot(slot.id, c, mechanics, focus));
-    const matches = roleProfiles(eligible, slot.id, benchmark, mechanics)
-      .sort((a, b) => b.grade - a.grade ||
-        (b.numericScore ?? -1) - (a.numericScore ?? -1) ||
-        (b.card.level ?? 0) - (a.card.level ?? 0) ||
-        a.card.id - b.card.id);
-
-    options.set(slot.id, matches);
+    const matches = options.get(slot.id) ?? [];
     slotCounts[slot.id] = matches.length;
     if (!matches.length)
       issues.push("No owned eligible card for " + slot.label +
@@ -476,99 +688,137 @@ export function generateSelfMadeDecks(
         const battleNudge=telemetry&&telemetry.decided>=3
           ? Math.max(-2,Math.min(4,computeBattleUpgradeBonus(telemetry,card.roles.length).score*0.2))
           : 0;
+        const comboGain=incrementalComboGain(card,state.chosen.map(x=>x.card))*1.35;
         next.push({
           chosen:[...state.chosen,{id:slot.id,card,grade:candidate.grade}],
           ids,spent:state.spent+(card.elixir??0),
-          value:state.value+candidate.grade+affinity*.75+battleNudge,
+          value:state.value+candidate.grade+affinity*.75+battleNudge+comboGain,
           roleValue:state.roleValue+candidate.grade,
         });
       }
     }
-    // Never cut the card pool itself: the beam bounds combinations only.
+    // Keep a deep, win-condition-diverse beam (up to 1000 states) so strong
+    // combinations across multiple archetypes survive to final 10-deck ranking.
     next.sort((a, b) => b.value - a.value ||
       a.spent - b.spent ||
       [...a.ids].sort((x,y)=>x-y).join(",").localeCompare(
         [...b.ids].sort((x,y)=>x-y).join(",")));
     const unique = new Set<string>();
-    beam = next.filter(s => {
+    const deduped: Beam[] = [];
+    const perWinCount = new Map<number, number>();
+    const overflow: Beam[] = [];
+    for (const s of next) {
       const id = s.chosen.map(c => c.id + ":" + c.card.id).sort().join("|");
-      if (unique.has(id)) return false;
+      if (unique.has(id)) continue;
       unique.add(id);
-      return true;
-    }).slice(0, 500);
+      const winId = s.chosen.find(c => c.id === "win")?.card.id ?? 0;
+      const seenWin = perWinCount.get(winId) ?? 0;
+      if (seenWin < 180) {
+        deduped.push(s);
+        perWinCount.set(winId, seenWin + 1);
+      } else {
+        overflow.push(s);
+      }
+      if (deduped.length >= 1000) break;
+    }
+    beam = deduped.length >= 1000 ? deduped : [...deduped, ...overflow].slice(0, 1000);
     if (!beam.length) break;
   }
+
   const full: SelfMadeCandidate[] = [];
   const seen = new Set<string>();
+  const tryPushCards = (orderedCards: Card[], choiceIds: Map<SelfSlotId, number>) => {
+    if (!legal(orderedCards)) return null;
+    const deckKey = key(orderedCards);
+    if (seen.has(deckKey)) return null;
+    seen.add(deckKey);
+    const built = buildSelfMadeCandidate(
+      orderedCards,
+      choiceIds,
+      options,
+      q,
+      mechanics,
+      focus,
+      battles,
+    );
+    if (built) full.push(built);
+    return built;
+  };
+
   for (const state of beam) {
     if (state.chosen.length !== 8 || [...forced].some(id => !state.ids.has(id)))
       continue;
     const cards = SELF_SLOTS.map(slot =>
       state.chosen.find(x => x.id === slot.id)!.card);
-    if (!legal(cards) || seen.has(key(cards))) continue;
-    seen.add(key(cards));
-    const evaluation = evaluate(cards, q, mechanics);
-    if (evaluation.avg === null || evaluation.avg > q.maxElixir + 1e-7) continue;
-    const strategy = assessStrategy(cards, mechanics, { focus, battles });
-    const playstyle = analyseDeckPlaystyle(cards, focus, mechanics, battles);
-    const averageRolePower = round(state.roleValue / 8);
-    const synergyScore = scoreDeckSynergy(cards, mechanics, focus);
-    const evolutionReady = cards.filter(c => c.evo === true);
-    const specialSlots = planSpecialSlots(cards);
-    const suggestedEvolutions = specialSlots.filter(x => x.form === "evolution")
-      .map(x => x.card);
-    // The one Evo, one Hero and one Wild slot give only a small
-    // eligibility benefit. They do not multiply base combat statistics.
-    const evolutionBonus = Math.min(3.75, specialSlots.length * 1.25);
-    const extraWins = Math.max(0, cards.filter(c => role(c,"Win condition")).length - 1);
-    // Blend individual role power with whole-deck cohesion and observed
-    // matchup coverage. No score is presented as a predicted win percentage.
-    const score = round(clamp(
-      averageRolePower * .30 + synergyScore * .25 +
-      playstyle.score * .20 + strategy.score * .15 +
-      evaluation.score * .10 + evolutionBonus - extraWins * 2.5,
-    ));
-    const slots: SelfSlotComparison[] = SELF_SLOTS.map(slot => {
-      const chosen = options.get(slot.id)!.find(x =>
-        x.card.id === state.chosen.find(s => s.id === slot.id)!.card.id)!;
-      return {
-        id:slot.id,
-        label:slot.id==="mini"&&focus==="bridge-pressure"?"Mini tank / pressure unit":
-          slot.id==="mini"&&focus==="heavy-push"?"Mini tank / push support":slot.label,
-        purpose:slot.id==="ground"&&focus==="bridge-pressure"
-          ?"Ground response or second bridge-pressure threat":slot.purpose, chosen,
-        // Expose the full ordered owned-card ranking for transparency.
-        alternatives:options.get(slot.id)!.filter(x =>
-          x.card.id !== chosen.card.id),
-        considered:options.get(slot.id)!.length,
-      };
-    });
-    const warnings = [
-      "The 2026 deck system has an Evolution, Hero and Wild slot; active forms depend on unlocked slots and the game mode.",
-      "Royaleon automatically assigns eligible cards from this deck to the Evolution, Hero and Wild slots. This is an app-side deck setup and does not change your in-game account.",
-      "Comparison numbers use base forms at your owned level, never invented Evolution damage multipliers.",
-      "Some published combat values may lag the current balance patch.",
-    ];
-    if (slots.some(s => s.chosen.confidence < .4))
-      warnings.push("Incomplete HP, damage or targeting values: low-confidence comparisons are clearly marked.");
-    if (playstyle.score < 55)
-      warnings.push("This is the strongest legal deck found in your owned pool, but your collection cannot fully satisfy the selected playstyle.");
-    full.push({
-      cards:applySpecialSlotAssignments(cards), score, evaluation, strategy, playstyle, slots, averageRolePower,
-      synergyScore, ownedEvolutionCount:evolutionReady.length, suggestedEvolutions, specialSlots,
-      warnings,
-    });
+    const slotChoiceIds = new Map<SelfSlotId, number>(
+      state.chosen.map((item) => [item.id, item.card.id]),
+    );
+    tryPushCards(cards, slotChoiceIds);
   }
+
+  // Local optimization pass on the top beam seeds so single-card upgrades
+  // across the full eligible pool can push suitability even higher.
   full.sort((a,b) => b.score - a.score ||
     b.playstyle.score - a.playstyle.score ||
     b.averageRolePower - a.averageRolePower ||
     key(a.cards).localeCompare(key(b.cards)));
+
+  const topForPolish = full.slice(0, 18);
+  for (const cand of topForPolish) {
+    let best = cand;
+    const baseIds = new Map<SelfSlotId, number>(
+      best.slots.map((s) => [s.id, s.chosen.card.id]),
+    );
+    const baseCards = best.slots.map((s) => s.chosen.card);
+    for (let sIdx = 0; sIdx < SELF_SLOTS.length; sIdx++) {
+      const slot = SELF_SLOTS[sIdx];
+      const oldCard = baseCards[sIdx];
+      if (!oldCard || forced.has(oldCard.id)) continue;
+      const wantedPartners = new Set(
+        baseCards
+          .filter((_, idx) => idx !== sIdx)
+          .flatMap((partnerCard) => topComboPartnersFor(partnerCard.name, 8)),
+      );
+      const slotPool = options.get(slot.id) ?? [];
+      const topByGrade = slotPool.slice(0, 10);
+      const comboMatches = slotPool.filter(
+        (alt) => wantedPartners.has(alt.card.name) && !topByGrade.some((x) => x.card.id === alt.card.id),
+      );
+      for (const alt of [...topByGrade, ...comboMatches]) {
+        if (best.cards.some((c) => c.id === alt.card.id)) continue;
+        const nextCards = baseCards.map((c, idx) => (idx === sIdx ? alt.card : c));
+        const nextIds = new Map(baseIds);
+        nextIds.set(slot.id, alt.card.id);
+        const improved = tryPushCards(nextCards, nextIds);
+        if (improved && improved.score > best.score) best = improved;
+      }
+    }
+  }
+
+  full.sort((a,b) => b.score - a.score ||
+    b.strategy.score - a.strategy.score ||
+    b.playstyle.score - a.playstyle.score ||
+    b.averageRolePower - a.averageRolePower ||
+    key(a.cards).localeCompare(key(b.cards)));
+
+  // Pick up to 10 distinct combinations: prefer >=2 card differences first,
+  // then allow 1-card variations if fewer than 10 broad cores exist.
   const selected: SelfMadeCandidate[] = [];
-  for (const candidate of full) {
-    if (selected.every(existing =>
-      candidate.cards.filter(c => existing.cards.some(x => x.id === c.id)).length <= 6
-    )) selected.push(candidate);
-    if (selected.length >= 5) break;
+  for (const minDiff of [2, 1]) {
+    for (const candidate of full) {
+      if (selected.length >= 10) break;
+      const deckKey = key(candidate.cards);
+      if (selected.some((existing) => key(existing.cards) === deckKey)) continue;
+      if (
+        selected.every(
+          (existing) =>
+            candidate.cards.filter((c) => !existing.cards.some((x) => x.id === c.id)).length >=
+            minDiff,
+        )
+      ) {
+        selected.push(candidate);
+      }
+    }
   }
   if (!selected.length) issues.push(
     "No eight distinct owned cards can fill all roles within the current lock, level and elixir limits. " +
@@ -578,4 +828,273 @@ export function generateSelfMadeDecks(
     candidates:selected, issues, eligibleCardCount:pool.length,
     slotCounts, source:mechanics?.source ?? null,
   };
+}
+
+function qualifiesAsBackupForSlot(
+  slotId: SelfSlotId,
+  card: Card,
+  mechanics: MechanicsCatalog | null,
+): boolean {
+  if (role(card, "Spell")) {
+    return slotId === "small" || slotId === "heavy";
+  }
+  const m = resolveMechanics(card, mechanics);
+  switch (slotId) {
+    case "win":
+      return role(card, "Win condition") || role(card, "Pressure");
+    case "mini":
+    case "ground":
+      return (role(card, "Mini tank") || role(card, "Ground defense") || role(card, "Tank killer") || role(card, "Support")) && isTroopOrBuilding(card);
+    case "air":
+      return m?.buildingsOnly !== true && m?.targetsAir !== false && (role(card, "Air defense") || m?.targetsAir === true);
+    case "splash":
+      return role(card, "Swarm control") || canSustainAir(card, mechanics);
+    case "tank":
+      return role(card, "Tank killer") || defensiveBuildings.has(card.name) || role(card, "Ground defense");
+    case "small":
+    case "heavy":
+      return false;
+  }
+}
+
+/**
+ * Returns up to `limit` (default 5) exact, legal replacement cards from the
+ * player's eligible collection for a single chosen card in a Collection Builder deck.
+ * Prioritizes exact same-role matches and fills remaining spots (up to 5) with
+ * compatible substitutes if fewer than 5 strict same-slot cards are owned.
+ */
+export function getExactSlotReplacements(
+  candidate: SelfMadeCandidate,
+  targetCardId: number,
+  collection: Card[],
+  constraints: Constraints,
+  mechanics: MechanicsCatalog | null = null,
+  focus: StrategyFocus = "balanced",
+  battles: Battle[] = [],
+  limit = 5,
+): ExactSlotReplacement[] {
+  const targetSlot = candidate.slots.find((s) => s.chosen.card.id === targetCardId);
+  const currentCard = candidate.cards.find((c) => c.id === targetCardId);
+  if (!targetSlot || !currentCard) return [];
+
+  // Allow replacing even if the user had previously locked targetCardId via Must Include
+  const localConstraints: Constraints = {
+    ...constraints,
+    include: constraints.include.filter((id) => id !== targetCardId),
+  };
+
+  const { pool, options } = buildEligibleRoleOptions(collection, localConstraints, mechanics, focus);
+  const poolById = new Map(pool.map((c) => [c.id, c]));
+  const deckIds = new Set(candidate.cards.map((c) => c.id));
+  const strictList = options.get(targetSlot.id) ?? [];
+  const strictIds = new Set(strictList.map((x) => x.card.id));
+
+  // If fewer than 5 strict slot matches are available outside the deck, also score
+  // capability-compatible cards from the eligible owned pool so the user gets up to 5 choices.
+  const outsideStrict = strictList.filter((x) => x.card.id !== targetCardId && !deckIds.has(x.card.id));
+  const backupCards =
+    outsideStrict.length >= limit
+      ? []
+      : pool.filter(
+          (c) =>
+            c.id !== targetCardId &&
+            !deckIds.has(c.id) &&
+            !strictIds.has(c.id) &&
+            qualifiesAsBackupForSlot(targetSlot.id, c, mechanics),
+        );
+  const backupProfiles = backupCards.length
+    ? roleProfiles(backupCards, targetSlot.id, ownedLevelBenchmark(pool), mechanics)
+    : [];
+
+  const mergedCandidates: SelfCardComparison[] = [...strictList, ...backupProfiles];
+
+  const baseOrderedCards = candidate.slots.map(
+    (s) => poolById.get(s.chosen.card.id) ?? s.chosen.card,
+  );
+  const baseChoiceIds = new Map<SelfSlotId, number>(
+    candidate.slots.map((s) => [s.id, s.chosen.card.id]),
+  );
+
+  const scored: { item: Omit<ExactSlotReplacement, "rank">; sortScore: number; exactRoleMatch: boolean }[] = [];
+
+  for (const alt of mergedCandidates) {
+    if (alt.card.id === targetCardId || deckIds.has(alt.card.id)) continue;
+
+    const exactRoleMatch = strictIds.has(alt.card.id);
+    const trialCards = baseOrderedCards.map((c) =>
+      c.id === targetCardId ? alt.card : c,
+    );
+    const trialChoiceIds = new Map(baseChoiceIds);
+    trialChoiceIds.set(targetSlot.id, alt.card.id);
+
+    const expandedOptions = new Map(options);
+    if (!exactRoleMatch) {
+      expandedOptions.set(targetSlot.id, [...strictList, alt]);
+    }
+
+    const rebuilt = buildSelfMadeCandidate(
+      trialCards,
+      trialChoiceIds,
+      expandedOptions,
+      localConstraints,
+      mechanics,
+      focus,
+      battles,
+    );
+    if (!rebuilt) continue;
+
+    const elixirDiff =
+      alt.card.elixir != null && currentCard.elixir != null
+        ? alt.card.elixir - currentCard.elixir
+        : null;
+    const sameElixirBand = elixirDiff != null && Math.abs(elixirDiff) <= 1;
+    const newAvgElixir = rebuilt.evaluation.avg != null ? Number(rebuilt.evaluation.avg.toFixed(2)) : null;
+    const oldAvgElixir = candidate.evaluation.avg != null ? Number(candidate.evaluation.avg.toFixed(2)) : null;
+    const avgElixirDelta =
+      newAvgElixir != null && oldAvgElixir != null
+        ? Number((newAvgElixir - oldAvgElixir).toFixed(2))
+        : null;
+    const scoreDelta = round(rebuilt.score - candidate.score);
+    const comboPartners = comboPartnersInDeck(alt.card, trialCards)
+      .slice(0, 3)
+      .map((item) => item.name);
+
+    const preservedTags: string[] = [
+      exactRoleMatch ? `Exact role: ${targetSlot.label}` : `Compatible fit: ${targetSlot.label}`,
+    ];
+    if (comboPartners.length > 0) preservedTags.push(`Combos with ${comboPartners.join(" & ")}`);
+    if (sameElixirBand) preservedTags.push("Matching elixir curve");
+    if (alt.card.evo) preservedTags.push("Evolution unlocked");
+    if (alt.card.hero) preservedTags.push("Hero unlocked");
+
+    const signedScore = `${scoreDelta >= 0 ? "+" : ""}${scoreDelta.toFixed(1)} pts`;
+    const speedPart = alt.hitSpeed != null ? `${alt.hitSpeed}s hit` : "";
+    const dmgPart = alt.damage != null ? `${Math.round(alt.damage)} dmg` : "";
+    const hpPart = alt.hp != null ? `${Math.round(alt.hp)} HP` : "";
+    const targetPart = alt.target && alt.target !== "Unknown" ? alt.target : "";
+    const comboNote = comboPartners.length > 0 ? `Combos: ${comboPartners.join(", ")}` : "";
+    const costNote =
+      elixirDiff === null
+        ? ""
+        : elixirDiff === 0
+          ? "Same elixir"
+          : elixirDiff < 0
+            ? `${Math.abs(elixirDiff)} elixir lighter`
+            : `+${elixirDiff} elixir heavier`;
+    const reason = [
+      `Lv ${alt.card.level ?? "?"}`,
+      comboNote,
+      costNote,
+      dmgPart,
+      speedPart,
+      hpPart,
+      targetPart,
+      signedScore,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+
+    const sortScore =
+      (exactRoleMatch ? 12 : 0) +
+      rebuilt.score * 0.62 +
+      rebuilt.combos.comboScore * 0.16 +
+      alt.grade * 0.3 +
+      comboPartners.length * 2.5 +
+      (sameElixirBand ? 4 : 0) +
+      (alt.card.evo ? 1.5 : 0) +
+      (alt.card.hero ? 1 : 0);
+
+    scored.push({
+      sortScore,
+      exactRoleMatch,
+      item: {
+        slotId: targetSlot.id,
+        slotLabel: targetSlot.label,
+        exactRoleMatch,
+        replacingCard: currentCard,
+        candidate: alt,
+        newDeckScore: rebuilt.score,
+        scoreDelta,
+        newAvgElixir,
+        elixirDelta: avgElixirDelta,
+        newFourCardCycle: rebuilt.evaluation.cycle,
+        preservedTags,
+        comboPartners,
+        reason,
+      },
+    });
+  }
+
+  return scored
+    .sort(
+      (a, b) =>
+        Number(b.exactRoleMatch) - Number(a.exactRoleMatch) ||
+        b.sortScore - a.sortScore ||
+        b.item.newDeckScore - a.item.newDeckScore ||
+        b.item.candidate.grade - a.item.candidate.grade ||
+        a.item.candidate.card.id - b.item.candidate.card.id,
+    )
+    .slice(0, Math.max(0, Math.min(5, limit)))
+    .map((entry, idx) => ({
+      ...entry.item,
+      rank: idx + 1,
+    }));
+}
+
+/**
+ * Applies a chosen exact replacement card onto a Collection Builder candidate
+ * and recomputes all suitability, strategy, playstyle, and special-slot metadata.
+ */
+export function applySlotReplacementToCandidate(
+  candidate: SelfMadeCandidate,
+  targetCardId: number,
+  replacementCardId: number,
+  collection: Card[],
+  constraints: Constraints,
+  mechanics: MechanicsCatalog | null = null,
+  focus: StrategyFocus = "balanced",
+  battles: Battle[] = [],
+): SelfMadeCandidate | null {
+  const targetSlot = candidate.slots.find((s) => s.chosen.card.id === targetCardId);
+  if (!targetSlot) return null;
+
+  const localConstraints: Constraints = {
+    ...constraints,
+    include: constraints.include.filter((id) => id !== targetCardId),
+  };
+
+  const { pool, options } = buildEligibleRoleOptions(collection, localConstraints, mechanics, focus);
+  const replacementCard = pool.find((c) => c.id === replacementCardId);
+  if (!replacementCard) return null;
+  if (candidate.cards.some((c) => c.id === replacementCardId)) return null;
+
+  const strictList = options.get(targetSlot.id) ?? [];
+  const expandedOptions = new Map(options);
+  if (!strictList.some((x) => x.card.id === replacementCardId)) {
+    const repProfile = roleProfiles([replacementCard], targetSlot.id, ownedLevelBenchmark(pool), mechanics)[0];
+    if (repProfile) expandedOptions.set(targetSlot.id, [...strictList, repProfile]);
+  }
+
+  const poolById = new Map(pool.map((c) => [c.id, c]));
+  const updatedCards = candidate.slots.map((s) =>
+    s.chosen.card.id === targetCardId
+      ? replacementCard
+      : (poolById.get(s.chosen.card.id) ?? s.chosen.card),
+  );
+  const updatedChoiceIds = new Map<SelfSlotId, number>(
+    candidate.slots.map((s) => [
+      s.id,
+      s.chosen.card.id === targetCardId ? replacementCardId : s.chosen.card.id,
+    ]),
+  );
+
+  return buildSelfMadeCandidate(
+    updatedCards,
+    updatedChoiceIds,
+    expandedOptions,
+    localConstraints,
+    mechanics,
+    focus,
+    battles,
+  );
 }

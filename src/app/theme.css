@@ -102,9 +102,7 @@ body {
    -------------------------------------------------------------------------- */
 .ri-shell { background:var(--ri-bg); color:var(--ri-text); }
 .ri-header {
-  background:color-mix(in srgb,var(--ri-paper) 88%,transparent);
-  backdrop-filter:blur(12px);
-  -webkit-backdrop-filter:blur(12px);
+  background:color-mix(in srgb,var(--ri-paper) 97%,transparent);
   border-color:var(--ri-border);
 }
 .ri-brand { color:var(--ri-text); }

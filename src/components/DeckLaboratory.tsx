@@ -1,14 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Calendar, Globe2, Heart, Layers, Trophy } from "lucide-react";
+import { Award, Globe2, Heart, Layers, Trophy } from "lucide-react";
 import type { Card, Snapshot } from "../lib/model";
 import { mergeCardBoosts, withEffectiveBoostLevels } from "../lib/cardBoost";
 import { defaults, type Constraints, key } from "../lib/engine";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import type { StrategyFocus } from "../lib/deckStrategy";
-import { EventDeckBuilderPanel } from "./EventDeckBuilderPanel";
+import { ExcellentDeckBuilderPanel } from "./ExcellentDeckBuilderPanel";
 import { FavouriteCardBuilderPanel } from "./FavouriteCardBuilderPanel";
+import { DeckCombosStrip } from "./DeckCombosStrip";
 import { recommendFromTop100, type LiveCandidate } from "../lib/liveDeckLab";
 import type { GlobalRankedLimit, LabEvent, LabProgress, LiveMeta } from "../lib/liveMeta";
 import { LiveMetaPanel, LiveCandidateEvidence } from "./LiveMetaPanel";
@@ -26,7 +27,7 @@ import {
 
 export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectionBuilder}:{player:Snapshot;deck:Card[];onChoose:(cards:Card[])=>void;mechanics:MechanicsCatalog|null;battles:Snapshot["battles"];collectionBuilder?:ReactNode}) {
   const [focus,setFocus]=useState<StrategyFocus>("balanced");
-  const [view,setView]=useState<"global"|"collection"|"favourite"|"events">("global");
+  const [view,setView]=useState<"global"|"favourite"|"collection"|"excellent">("global");
   const [maxElixir,setMaxElixir]=useState(5);
   const [minLevel,setMinLevel]=useState(1);
   const [includeIds,setIncludeIds]=useState<number[]>([]);
@@ -94,12 +95,12 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
     }
   }
   return <section className="ri-panel ri-deck-laboratory">
-    <div className="ri-section-title"><div><h2><Trophy size={19}/> Deck Builders</h2><p>Build 8-card decks from global Ranked meta, your collection, favourite cards, or events.</p></div></div>
+    <div className="ri-section-title"><div><h2><Trophy size={19}/> Deck Builders</h2><p>Build high-teamwork 8-card combo decks from global Ranked meta, your favourite card, your collection, or the Excellent Cycle formula.</p></div></div>
     <div className="ri-lab-tabs" role="tablist" aria-label="Deck builders">
       <button type="button" role="tab" aria-selected={view==="global"} className={view==="global"?"is-active":""} onClick={()=>setView("global")}><Globe2 size={15}/> <span>Global Deck Finder</span></button>
-      <button type="button" role="tab" aria-selected={view==="collection"} className={view==="collection"?"is-active":""} onClick={()=>setView("collection")}><Layers size={15}/> <span>Collection Builder</span></button>
       <button type="button" role="tab" aria-selected={view==="favourite"} className={view==="favourite"?"is-active":""} onClick={()=>setView("favourite")}><Heart size={15}/> <span>Favourite Card</span></button>
-      <button type="button" role="tab" aria-selected={view==="events"} className={view==="events"?"is-active":""} onClick={()=>setView("events")}><Calendar size={15}/> <span>Event Builder</span></button>
+      <button type="button" role="tab" aria-selected={view==="collection"} className={view==="collection"?"is-active":""} onClick={()=>setView("collection")}><Layers size={15}/> <span>Collection Builder</span></button>
+      <button type="button" role="tab" aria-selected={view==="excellent"} className={view==="excellent"?"is-active":""} onClick={()=>setView("excellent")}><Award size={15}/> <span>Excellent Deck</span></button>
     </div>
     {view==="global"&&<div className="ri-lab-global">
       <div className="ri-section-title"><div><h3><Globe2 size={18}/> Global Deck Finder</h3><p>Adapt global Ranked decks to your owned cards and levels.</p></div></div>
@@ -127,12 +128,13 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
         <div className="ri-row ri-space"><strong>Global recommendation {index+1} · {candidate.recommendationScore.toFixed(1)}/100</strong>
           <button type="button" className="ri-team-select" onClick={()=>onChoose(candidate.cards)} disabled={key(candidate.cards)===key(deck)}>{key(candidate.cards)===key(deck)?"Selected deck":"Use this deck"}</button></div>
         <div className="ri-deck-grid">{(()=>{const hasEvoChamp=candidate.cards.some(c=>c.specialSlot==="Evolved Champion");return candidate.cards.map((card,index)=>{const slotInfo=resolveDeckSlot(card,index,hasEvoChamp);const art=activeCardArt(card);return <div className={"ri-deck-tile"+deckSlotStateClasses(slotInfo)} title={slotInfo.tooltip||undefined} key={card.id}><DeckTileHead slotInfo={slotInfo} levelLabel={"Lv "+(card.level??"?")}/><div className="ri-art">{art&&<img src={art} alt="" loading="lazy"/>}</div><strong>{card.name}</strong><small>{card.specialSlot?" · "+card.specialSlot+" slot · "+(card.active==="evolution"?"Evolution":card.active==="hero"?"Hero":card.active==="champion"?"Champion":"Base"):card.evo===true?"Evo unlocked":card.hero===true?"Hero unlocked":slotInfo.subLabel}</small></div>;});})()}</div>
+        <DeckCombosStrip summary={candidate.combos}/>
         <LiveCandidateEvidence candidate={candidate}/>
       </article>)}
     </div>}
-    {view==="collection"&&<div className="ri-lab-collection">{collectionBuilder??<p className="ri-muted">Collection builder is unavailable.</p>}</div>}
     {view==="favourite"&&<div className="ri-lab-analysis"><FavouriteCardBuilderPanel ownedCards={player.cards} currentDeck={deck} playerCap={player.cap} playerName={player.name} mechanics={mechanics} onUseDeck={onChoose}/></div>}
-    {view==="events"&&<div className="ri-lab-analysis"><EventDeckBuilderPanel ownedCards={player.cards} currentDeck={deck} playerCap={player.cap} mechanics={mechanics} onUseDeck={onChoose}/></div>}
+    {view==="collection"&&<div className="ri-lab-collection">{collectionBuilder??<p className="ri-muted">Collection builder is unavailable.</p>}</div>}
+    {view==="excellent"&&<div className="ri-lab-analysis"><ExcellentDeckBuilderPanel cards={player.cards} currentDeck={deck} cap={player.cap} playerTag={player.tag} mechanics={mechanics} battles={battles} onChooseDeck={onChoose}/></div>}
     <p className="ri-muted ri-tiny">Scores are estimates, not win odds. Missing data is excluded.</p>
   </section>;
 }
