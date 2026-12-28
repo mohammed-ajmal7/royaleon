@@ -1,11 +1,18 @@
 "use client";
 
 import { useId, useMemo } from "react";
-import { Award, BarChart3, Crown, Gauge, History, Layers3, Swords, TrendingUp, Trophy } from "lucide-react";
+import { BarChart3, Gauge, History, TrendingUp } from "lucide-react";
 import type { PlayerHistory } from "../lib/localHistory";
 import type { Battle, Snapshot } from "../lib/model";
 import { analyzePlayerProgress } from "../lib/progressTracker";
 import { CardFormIcon } from "./CardFormIcon";
+import {
+  GameBattleIcon,
+  GameCardsIcon,
+  GameCrownIcon,
+  GameRankedIcon,
+  GameTrophyIcon,
+} from "./GameIcons";
 
 function Sparkline({
   values,
@@ -116,7 +123,7 @@ export function PlayerProgressPanel({
       <div className="ri-pt-grid">
         <div className="ri-pt-card">
           <div className="ri-pt-card-head">
-            <span><Trophy size={14} aria-hidden="true" /> Trophy progression</span>
+            <span><GameTrophyIcon size={16} /> Trophy progression</span>
             <strong>{player.trophies != null ? player.trophies.toLocaleString("en-IN") : "—"}</strong>
           </div>
           <Sparkline
@@ -142,7 +149,7 @@ export function PlayerProgressPanel({
 
         <div className="ri-pt-card">
           <div className="ri-pt-card-head">
-            <span><Award size={14} aria-hidden="true" /> Ranked (Path of Legend)</span>
+            <span><GameRankedIcon size={16} /> Ranked (Path of Legend)</span>
             <strong className={report.ranked.currentRating == null && report.ranked.currentLeague == null ? "is-muted-val" : undefined}>
               {report.ranked.currentRating != null
                 ? `${report.ranked.currentRating.toLocaleString("en-IN")} medals`
@@ -169,7 +176,7 @@ export function PlayerProgressPanel({
 
         <div className="ri-pt-card">
           <div className="ri-pt-card-head">
-            <span><Layers3 size={14} aria-hidden="true" /> Collection growth</span>
+            <span><GameCardsIcon size={16} /> Collection growth</span>
             <strong>
               {report.collection.ownedCount}/{report.collection.catalogCount} ({report.collection.collectionPct}%)
             </strong>
@@ -179,7 +186,7 @@ export function PlayerProgressPanel({
           </div>
           <div className="ri-pt-pills">
             <span><Gauge size={12} aria-hidden="true" /> Avg Lv {report.collection.avgLevel?.toFixed(2) ?? "—"}</span>
-            <span><Crown size={12} aria-hidden="true" /> {report.collection.atCapCount} at Lv {player.cap}</span>
+            <span><GameCrownIcon size={14} /> {report.collection.atCapCount} at Lv {player.cap}</span>
             <span>
               <CardFormIcon form="evolution" className="ri-pt-form-icon" decorative /> {report.collection.evoCount} Evo
             </span>
@@ -269,7 +276,7 @@ export function PlayerProgressPanel({
           {report.lifetime.wins != null && report.lifetime.losses != null && (
             <div className="ri-pt-career-pills">
               <span>
-                <Swords size={12} aria-hidden="true" />
+                <GameBattleIcon size={14} />
                 <b>{report.lifetime.wins.toLocaleString("en-IN")}W–{report.lifetime.losses.toLocaleString("en-IN")}L</b>
               </span>
               {report.lifetime.lifetimeWinRate != null && (
@@ -279,7 +286,7 @@ export function PlayerProgressPanel({
               )}
               {report.lifetime.threeCrownWins != null && (
                 <span>
-                  <Crown size={12} aria-hidden="true" />
+                  <GameCrownIcon size={14} />
                   <b>{report.lifetime.threeCrownWins.toLocaleString("en-IN")}</b> 3-crown
                 </span>
               )}

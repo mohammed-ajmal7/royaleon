@@ -5456,6 +5456,21 @@ html[data-theme="dark"] .ri-bi-elixir-pill {
   min-width: 0;
 }
 
+.ri-clan-search-clear {
+  border: 0;
+  background: transparent;
+  color: var(--ri-sub);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  cursor: pointer;
+}
+
+.ri-clan-search-clear:hover {
+  color: var(--ri-text);
+}
+
 .ri-clan-role-pill {
   display: inline-flex;
   align-items: center;
@@ -5887,27 +5902,40 @@ html:not([data-theme="dark"]) .ri-res-tile {
 
 .ri-res-input-row {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: center;
-  gap: 3px;
-  max-width: 100%;
-  padding: 3px 7px;
-  border-radius: 8px;
+  gap: 2px;
+  width: 100%;
+  max-width: 138px;
+  padding: 2px 4px;
+  border-radius: 9px;
   border: 1px solid var(--ri-border);
   background: var(--ri-surface);
 }
 
 .ri-res-input-row input {
-  width: 56px;
-  min-width: 0;
+  flex: 1 1 28px;
+  width: 44px;
+  min-width: 24px;
   border: 0;
   background: transparent;
   outline: 0;
   text-align: center;
   color: var(--ri-text);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+.ri-res-input-row .ri-gnum-step {
+  width: 19px;
+  height: 19px;
+  border-radius: 5px;
+}
+
+.ri-res-input-row .ri-gnum-suffix {
+  font-size: 10.5px;
+  padding-right: 2px;
 }
 
 .ri-res-cap {
@@ -6530,9 +6558,19 @@ html:not([data-theme="dark"]) .ri-res-tile {
     padding: 8px 6px;
   }
 
+  .ri-res-input-row {
+    padding: 2px 3px;
+    gap: 1px;
+  }
+
   .ri-res-input-row input {
-    width: 42px;
-    font-size: 12px;
+    width: 30px;
+    font-size: 11.5px;
+  }
+
+  .ri-res-input-row .ri-gnum-step {
+    width: 17px;
+    height: 17px;
   }
 
   .ri-res-bottleneck-grid {

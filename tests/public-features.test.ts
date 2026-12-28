@@ -25,7 +25,11 @@ test("anonymous player scouting returns only a valid public deck and never a tok
     });
     return new Response("", { status: 404 });
   };
-  const r = await api(new Request("https://x.test/api/scout?tag=VUYRP9GQL"), apiEnv, mock);
+  const r = await api(new Request("https://x.test/api/scout", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ tag: "VUYRP9GQL" }),
+  }), apiEnv, mock);
   assert.equal(r.status, 200);
   const body = await r.json();
   assert.equal(body.tag, "#VUYRP9GQL");
@@ -131,11 +135,15 @@ test("global leaderboard and events stay read-only, source-backed and recover pa
   assert.ok(!JSON.stringify(body).includes(apiEnv.CLASH_API_TOKEN));
 });
 test("public scouting and clans do not bypass missing API credentials", async () => {
-  for (const path of ["/api/scout?tag=VUYRP9GQL", "/api/clan?tag=PYC98Q", "/api/rankings"]) {
+  for (const spec of [
+    { path: "/api/scout", init: { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ tag: "VUYRP9GQL" }) } },
+    { path: "/api/clan?tag=PYC98Q", init: {} },
+    { path: "/api/rankings", init: {} },
+  ]) {
     clearCache();
-    const response = await api(new Request("https://x.test" + path), {});
+    const response = await api(new Request("https://x.test" + spec.path, spec.init), {});
     // Rankings can report source failures as warnings rather than fabricated entries.
-    if (path.includes("rankings")) {
+    if (spec.path.includes("rankings")) {
       assert.equal(response.status, 200);
       const data = await response.json();
       assert.equal(data.ranked.length, 0);

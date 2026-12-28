@@ -1,7 +1,7 @@
 "use client";
 import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Crown, ExternalLink, Frown, Globe2, History, Layers3, RefreshCw, Repeat2, Search, Shield, Smile, Swords, Trophy, X } from "lucide-react";
+import { ChevronRight, Crown, ExternalLink, Frown, Globe2, History, Layers3, Repeat2, Search, Shield, Smile, Swords, Trophy, X } from "lucide-react";
 import { ARCHER_QUEEN_EVOLUTION_IMAGE, type Card, type Snapshot } from "../lib/model";
 import { defaults, deckLink, evaluate, stats } from "../lib/engine";
 import { type MechanicsCatalog } from "../lib/mechanics";
@@ -29,16 +29,27 @@ import { MetaPanel, summarizeEncounteredCards } from "../components/MetaPanel";
 import { PlayerComparisonPanel } from "../components/PlayerComparisonPanel";
 import { UpgradePriorityPanel } from "../components/UpgradePriorityPanel";
 import { ProfileQuickActions } from "../components/ProfileQuickActions";
-import { RecentPlayerTags } from "../components/RecentPlayerTags";
 import { PlayerProgressPanel } from "../components/PlayerProgressPanel";
 import { BattleIntelligencePanel } from "../components/BattleIntelligencePanel";
 import { OpponentThreatsPanel } from "../components/OpponentThreatsPanel";
 import { BattleMatchContext } from "../components/BattleMatchContext";
 import { OverviewCurrentDeck, OverviewDeckShareActions, OverviewSlotSummaryChips } from "../components/OverviewCurrentDeck";
+import { CommandHeader, type NavTab } from "../components/CommandHeader";
+import { HubShowcase } from "../components/HubShowcase";
+import { PlayerTagVaultModal } from "../components/PlayerTagVaultModal";
+import {
+  fetchServerVault,
+  mutateServerVault,
+  readLocalVaultCache,
+  stripTagFromBrowserUrl,
+  writeLocalVaultCache,
+  type ClientVaultState,
+} from "../lib/playerTagVault";
+import { NavGameBadge, cardFrameClass } from "../components/GameIcons";
 import { readApiJson, safeParseJson } from "../lib/safeFetchJson";
 import { DeckSlotGrid } from "../components/DeckSlotUI";
 type Tab = "Profile" | "Cards" | "Decks" | "Battles" | "Clan" | "Meta" | "Explore";
-const NAV: {name:Exclude<Tab,"Explore">;Icon:typeof Trophy}[] = [
+const NAV: {name:NavTab;Icon:typeof Trophy}[] = [
   {name:"Profile",Icon:Trophy},
   {name:"Cards",Icon:Layers3},
   {name:"Decks",Icon:Swords},
@@ -46,6 +57,7 @@ const NAV: {name:Exclude<Tab,"Explore">;Icon:typeof Trophy}[] = [
   {name:"Clan",Icon:Shield},
   {name:"Meta",Icon:Globe2},
 ];
+const NAV_TABS: readonly NavTab[] = NAV.map(item=>item.name);
 const fmt=(v:number|null|undefined)=>v==null?"—":v.toLocaleString("en-IN");
 const text=(v:unknown)=>typeof v==="string"||typeof v==="number"?String(v):"";
 const asObject=(v:unknown):Record<string,unknown> =>
@@ -142,12 +154,21 @@ export default function Home() {
   const [localHistory,setLocalHistory]=useState<PlayerHistory>(emptyHistory);
   const [apiReady,setApiReady]=useState<boolean|null>(null);
   const [battleLimit,setBattleLimit]=useState(20);
+  const [vaultOpen,setVaultOpen]=useState(false);
+  const [vault,setVault]=useState<ClientVaultState>({activeTag:null,tags:[]});
   const loadSeq=useRef(0);
   async function loadPlayer(raw:string,fresh=true,silent=false){
     const seq=++loadSeq.current;
     if(!silent){setLoading(true);setError("");}
     try{
-      const r=await fetch("/api/player?tag="+encodeURIComponent(raw.trim())+(fresh?"&refresh=1":""),{cache:"no-store"});
+      const cleaned=raw.trim();
+      const r=await fetch("/api/player",{
+        method:"POST",
+        cache:"no-store",
+        credentials:"same-origin",
+        headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({...(cleaned?{tag:cleaned}:{}),refresh:fresh}),
+      });
       const snap=await readApiJson<Snapshot>(r,"Unable to load player.");
       if(seq!==loadSeq.current)return;
       if(snap.mode!=="live")throw new Error("The official player profile is unavailable.");
@@ -156,9 +177,10 @@ export default function Home() {
       if(!silent)setBattleLimit(20);
       try{
         localStorage.setItem("ri-last-player-tag",snap.tag.replace(/^#/,""));
-        const url=new URL(window.location.href);
-        url.searchParams.set("tag",snap.tag.replace(/^#/,""));
-        window.history.replaceState(null,"",url);
+        const nextTags=[{tag:snap.tag,name:snap.name,kingLevel:snap.kingLevel,trophies:snap.trophies,savedAt:new Date().toISOString()},...vault.tags.filter(t=>t.tag!==snap.tag)].slice(0,12);
+        const nextVault:ClientVaultState={activeTag:snap.tag,tags:nextTags};
+        setVault(nextVault);
+        writeLocalVaultCache(nextVault);
         const h=withSnapshot(readLocalHistory(snap.tag),snap);
         writeLocalHistory(snap.tag,h);
         setLocalHistory(h);
@@ -177,11 +199,19 @@ export default function Home() {
     syncTab();
     window.addEventListener("hashchange",syncTab);
     fetch("/api/status",{cache:"no-store"}).then(r=>safeParseJson<{live?:boolean}>(r)).then(x=>setApiReady(!!x?.live)).catch(()=>setApiReady(false));
-    try{
-      const url=new URL(window.location.href);
-      const input=url.searchParams.get("tag")||localStorage.getItem("ri-last-player-tag");
-      if(input){setTagInput(input);void loadPlayer(input,true);}
-    }catch{}
+    const migratedTag=stripTagFromBrowserUrl();
+    const cached=readLocalVaultCache();
+    setVault(cached);
+    void (async()=>{
+      let serverVault:ClientVaultState|null=null;
+      try{serverVault=await fetchServerVault();setVault(serverVault);}catch{}
+      const legacy=typeof window!=="undefined"?localStorage.getItem("ri-last-player-tag"):null;
+      const initial=migratedTag||serverVault?.activeTag||cached.activeTag||(legacy??null);
+      if(initial){
+        setTagInput(initial.replace(/^#/,""));
+        void loadPlayer(initial,true);
+      }
+    })();
     return ()=>window.removeEventListener("hashchange",syncTab);
   },[]);
   useEffect(()=>{
@@ -206,9 +236,10 @@ export default function Home() {
       }).catch(()=>setMechanicsStatus("unavailable"));
   },[tab,mechanicsStatus]);
   const boostCtl=usePlayerCardBoosts(player?.tag,player?.catalog??[],deck,player?.deck,player?.cards);
+  const mainRef=useRef<HTMLElement|null>(null);
   const collection=boostCtl.catalog,boostNowMs=boostCtl.nowMs;
   const deferredCardsQuery=useDeferredValue(cardsQuery);
-  const builderPlayer=useMemo(()=>player?{...player,cards:boostCtl.playableCards}:null,[player,boostCtl.playableCards]);
+  const builderPlayer=useMemo(()=>player?{...player,cards:boostCtl.playableCards,catalog:collection}:null,[player,boostCtl.playableCards,collection]);
   const visible=useMemo(()=>filterCollection(collection,{
     ownership:cardsOwnership,type:cardsFilter,formStatus:cardsFormStatus,query:deferredCardsQuery,
   }),[collection,deferredCardsQuery,cardsOwnership,cardsFilter,cardsFormStatus]);
@@ -229,6 +260,7 @@ export default function Home() {
       window.history.pushState(null,"",url);
       setTab(next);
     }
+    mainRef.current?.scrollTo({top:0});
     window.scrollTo({top:0});
   }
   function inspectPlayerTag(targetTag:string){
@@ -252,38 +284,78 @@ export default function Home() {
   }
   const currentDeck=useMemo(()=>tab==="Profile"&&player?evaluate(player.deck,{...defaults,cap:player.cap}):null,[tab,player]);
   const currentWinCondition=player?.deck.find(c=>c.roles.includes("Win condition"))?.name??"Custom";
+  async function disconnectPlayer(){
+    loadSeq.current++;
+    setPlayer(null);setDeckState([]);setError("");setSelectedCard(null);setReplaceId(null);setTagInput("");
+    setLocalHistory(emptyHistory());setLocalBattles([]);
+    try{
+      localStorage.removeItem("ri-last-player-tag");
+      const nextVault=await mutateServerVault({action:"disconnect"});
+      setVault(nextVault);
+    }catch{
+      const fallback={...vault,activeTag:null};
+      setVault(fallback);writeLocalVaultCache(fallback);
+    }
+  }
   const cardsGrid=useMemo(()=>tab==="Cards"&&player?<div className="ri-cards">{sortedVisible.map(c=>
-    <button type="button" key={c.id} className={"ri-card "+(selectedCard?.id===c.id?"is-selected":"")}
+    <button type="button" key={c.id} className={"ri-card "+cardFrameClass(c)+" "+(selectedCard?.id===c.id?"is-selected":"")}
       aria-haspopup="dialog" onClick={()=>{setSelectedCardForm(cardsFilter==="Evolutions"?"evolution":cardsFilter==="Heroes"?"hero":"base");setSelectedCard(c);}}>
       <CardArt card={c} form={cardsFilter==="Evolutions"?"evolution":cardsFilter==="Heroes"?"hero":"base"} nowMs={boostNowMs}/>
       <strong>{c.name}</strong><small><CollectionCardSummary card={c} form={cardsFilter==="Evolutions"?"evolution":cardsFilter==="Heroes"?"hero":"base"} nowMs={boostNowMs} compareMode={cardsSortMode} sort={cardsSort} mechanics={mechanics} cap={player.cap}/></small></button>)}</div>:null,
     [tab,player,sortedVisible,selectedCard?.id,cardsFilter,boostNowMs,cardsSortMode,cardsSort,mechanics]);
   return <div className="ri-shell">
-    <header className="ri-header">
-      <div className="ri-topbar">
-        <button type="button" className="ri-brand" onClick={()=>chooseTab("Profile")} aria-label="Royaleon home">
-          <span className="ri-logo"><img src="/brand/royaleon-mark.svg" width={34} height={34} alt="" /></span><span>Royaleon</span>
-        </button>
-        <nav className="ri-nav" aria-label="Main navigation">{NAV.map(({name})=>
-          <button key={name} type="button" onClick={()=>chooseTab(name)}
-            className={tab===name?"is-active":""} aria-current={tab===name?"page":undefined}>{name}</button>)}</nav>
-      </div>
-    </header>
-    <main className="ri-main">
-      <div className="ri-account">
-        <form className="ri-search" onSubmit={e=>{e.preventDefault();void loadPlayer(tagInput,true);}}>
-          <span aria-hidden="true">#</span><input aria-label="Player tag" placeholder="Player tag" autoCapitalize="characters" autoCorrect="off" spellCheck={false} maxLength={32} value={tagInput}
-            onChange={e=>setTagInput(e.target.value)} required/>
-          <button type="submit" disabled={loading}><Search size={16}/>{loading?"Syncing…":"Load player"}</button>
-        </form>
-        <div className="ri-row ri-statuses" aria-live="polite">
-          {player&&<button type="button" className="ri-button-secondary ri-refresh-btn" disabled={loading} onClick={()=>void loadPlayer(player.tag,true)}>
-            <RefreshCw size={14} className={loading?"is-spinning":""} aria-hidden="true"/><span>{loading?"Syncing…":"Refresh"}</span>
-          </button>}
-          {(loading||apiReady===false)&&<span className="ri-status">{loading?"Syncing live…":"API unavailable"}</span>}
-        </div>
-      </div>
-      <RecentPlayerTags activeTag={player?.tag} activeName={player?.name} activeLevel={player?.kingLevel} activeTrophies={player?.trophies} onSelect={t=>{setTagInput(t.replace(/^#/,""));void loadPlayer(t,true);}}/>
+    <CommandHeader
+      brandLabel="Royaleon"
+      brandMark="/brand/royaleon-mark.svg"
+      navItems={NAV_TABS}
+      tab={tab}
+      onSelectTab={(next,opts)=>{if(opts?.cardsMode)setCardsMode(opts.cardsMode);chooseTab(next);}}
+      player={player}
+      collection={collection}
+      savedBoosts={boostCtl.savedBoosts}
+      battles={localBattles}
+      apiReady={apiReady}
+      loading={loading}
+      error={error}
+      nowMs={boostNowMs}
+      tagInput={tagInput}
+      onTagInputChange={setTagInput}
+      onLoadTag={(t,fresh)=>void loadPlayer(t,fresh)}
+      onRefresh={()=>{if(player)void loadPlayer(player.tag,true);}}
+      onLogout={()=>void disconnectPlayer()}
+      onSelectCard={c=>{setSelectedCardForm("base");setSelectedCard(c);}}
+      vaultTags={vault.tags}
+      onOpenVault={()=>setVaultOpen(true)}
+      onRemoveVaultTag={target=>{void mutateServerVault({action:"remove",tag:target}).then(setVault).catch(()=>{});}}
+    />
+    <PlayerTagVaultModal
+      open={vaultOpen}
+      onClose={()=>setVaultOpen(false)}
+      tags={vault.tags}
+      activeTag={vault.activeTag}
+      loading={loading}
+      onSaveTag={async ({tag,label,activate})=>{
+        const next=await mutateServerVault({action:activate?"activate":"save",tag,label});
+        setVault(next);
+        if(activate)await loadPlayer(tag,true);
+      }}
+      onActivateTag={t=>{setTagInput(t.replace(/^#/,""));void loadPlayer(t,true);}}
+      onTogglePin={async entry=>{
+        const next=await mutateServerVault({action:"update",tag:entry.tag,pinned:!entry.pinned});
+        setVault(next);
+      }}
+      onRemoveTag={async target=>{
+        const next=await mutateServerVault({action:"remove",tag:target});
+        setVault(next);
+        if(player?.tag===target)void disconnectPlayer();
+      }}
+      onClearAll={async ()=>{
+        const next=await mutateServerVault({action:"clear"});
+        setVault(next);
+        void disconnectPlayer();
+      }}
+    />
+    <main ref={mainRef} className="ri-main">
       {error&&<div className="ri-alert" role="alert">{error}</div>}
       {tab==="Explore"?<ApiExplorer playerTag={player?.tag??tagInput} clanTag={clanTag}/>:
       tab==="Meta"?<>
@@ -292,10 +364,21 @@ export default function Home() {
         <MetaPanel battles={localBattles} catalog={player?.catalog} onInspectPlayer={inspectPlayerTag} onUseDeck={player?cards=>{setDeck(cards);chooseTab("Decks");}:undefined}/>
         <PlayerComparisonPanel player={player} mechanics={mechanics} onInspectPlayer={inspectPlayerTag}/>
       </>:<>
-        <div className="ri-heading"><h1>{tab}</h1>
+        <div className={tab==="Profile"?"ri-heading ri-sr-only":"ri-heading"}><h1>{tab}</h1>
           {player&&<span className="ri-tag">#{player.tag.replace(/^#/,"")}</span>}</div>
-        {!player?<div className="ri-welcome" aria-busy={loading}>
-          <Crown size={27} aria-hidden="true"/><h2>{loading?"Loading profile…":"Enter a player tag above"}</h2>
+        {!player&&tab==="Profile" ? (
+          <HubShowcase
+            player={null}
+            collection={collection}
+            loading={loading}
+            vaultCount={vault.tags.length}
+            onOpenVault={()=>setVaultOpen(true)}
+            onSearchSubmit={raw=>{setTagInput(raw.replace(/^#/,""));void loadPlayer(raw,true);}}
+            onOpenTab={(next,opts)=>{if(opts?.cardsMode)setCardsMode(opts.cardsMode);chooseTab(next);}}
+            onSelectCard={(c,form)=>{setSelectedCardForm(form??"base");setSelectedCard(c);}}
+          />
+        ) : !player?<div className="ri-welcome" aria-busy={loading}>
+          <Crown size={27} aria-hidden="true"/><h2>{loading?"Loading profile…":"Enter a player tag in the top bar"}</h2>
         </div>:<>
           {tab==="Profile"&&<div className="ri-stack ri-overview-stack">
             <PlayerProfileHeader player={player} metrics={{
@@ -307,6 +390,16 @@ export default function Home() {
                 ? Math.round(100*battleSummary.wins/(battleSummary.wins+battleSummary.losses))+"%"
                 : "—",
             }}/>
+            <HubShowcase
+              player={player}
+              collection={collection}
+              loading={loading}
+              vaultCount={vault.tags.length}
+              onOpenVault={()=>setVaultOpen(true)}
+              onSearchSubmit={raw=>{setTagInput(raw.replace(/^#/,""));void loadPlayer(raw,true);}}
+              onOpenTab={(next,opts)=>{if(opts?.cardsMode)setCardsMode(opts.cardsMode);chooseTab(next);}}
+              onSelectCard={(c,form)=>{setSelectedCardForm(form??"base");setSelectedCard(c);}}
+            />
             <section className="ri-panel ri-overview-deck" aria-labelledby="ri-overview-deck-heading">
               <div className="ri-section-title ri-overview-deck-heading">
                 <div className="ri-overview-deck-title">
@@ -345,7 +438,7 @@ export default function Home() {
               onOpenMeta={()=>chooseTab("Meta")}
             />
             <PlayerProgressPanel player={player} history={localHistory} battles={localBattles}/>
-            {player.warnings.length>0&&<details className="ri-muted ri-tiny"><summary>Data notes ({player.warnings.length})</summary><ul>{player.warnings.map((w,i)=><li key={i}>{w}</li>)}</ul></details>}
+            {player.warnings.length>0&&<details className="ri-disclosure ri-muted ri-tiny"><summary><ChevronRight size={13} className="ri-disclosure-chevron" aria-hidden="true"/> Data notes ({player.warnings.length})</summary><ul>{player.warnings.map((w,i)=><li key={i}>{w}</li>)}</ul></details>}
           </div>}
           {tab==="Cards"&&<div className="ri-stack">
             <div className="ri-revamp-subnav">
@@ -554,8 +647,8 @@ export default function Home() {
           <a href="https://developer.clashroyale.com/#/documentation" target="_blank" rel="noreferrer">Supercell API</a>
         </div></footer>
     </main>
-    <nav className="ri-mobile-nav" aria-label="Mobile navigation">{NAV.map(({name,Icon})=>
+    <nav className="ri-mobile-nav" aria-label="Mobile navigation">{NAV.map(({name})=>
       <button key={name} aria-current={tab===name?"page":undefined} className={tab===name?"is-active":""}
-        onClick={()=>chooseTab(name)}><Icon size={18}/><span>{name}</span></button>)}</nav>
+        onClick={()=>chooseTab(name)}><NavGameBadge tab={name} size={24}/><span>{name}</span></button>)}</nav>
   </div>;
 }

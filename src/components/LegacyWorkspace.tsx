@@ -70,6 +70,12 @@ import type { GlobalRankedLimit, LabEvent, LabProgress, LiveMeta } from "../lib/
 import { LiveMetaPanel, LiveCandidateEvidence } from "../components/LiveMetaPanel";
 import { CardDetails } from "../components/CardDetails";
 import { DeckItemView } from "../components/DeckItemView";
+import { GraphicalSelect } from "./GraphicalSelect";
+import {
+  GraphicalCardMultiPicker,
+  GraphicalNumberInput,
+  GraphicalRange,
+} from "./GraphicalControls";
 const nav = [
   ["Overview", LayoutDashboard],
   ["My Collection", Layers3],
@@ -360,10 +366,16 @@ export default function App() {
       })
       .catch((error: Error) => setMechanicsError(error.message))
       .finally(() => setMechanicsLoading(false));
-    let requestedTag = new URLSearchParams(window.location.search).get("tag");
-    if (!requestedTag) {
-      try { requestedTag = localStorage.getItem("ri-last-player-tag"); } catch {}
-    }
+    let requestedTag: string | null = null;
+    try {
+      const url = new URL(window.location.href);
+      requestedTag = url.searchParams.get("tag");
+      if (url.searchParams.has("tag")) {
+        url.searchParams.delete("tag");
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+      }
+      if (!requestedTag) requestedTag = localStorage.getItem("ri-last-player-tag");
+    } catch {}
     if (requestedTag) {
       setTag(requestedTag);
       void connect(requestedTag);
@@ -531,9 +543,11 @@ export default function App() {
     setError("");
     setLoading(true);
     try {
-      const result: Snapshot = await request(
-        "/api/player?tag=" + encodeURIComponent(searchTag),
-      );
+      const result: Snapshot = await request("/api/player", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tag: searchTag.trim(), refresh: true }),
+      });
       setS(result);
       setClan(null);
       setClanError("");
@@ -544,13 +558,6 @@ export default function App() {
       } catch {
         setResource({ gold: 0, wildCards: 0, shards: 0 });
       }
-      window.history.replaceState(
-        null,
-        "",
-        window.location.pathname +
-          "?tag=" + encodeURIComponent(result.tag.replace(/^#/, "")) +
-          window.location.hash,
-      );
       setDeck(result.deck);
       setAiReview(null);
       setAiReviewError("");
@@ -768,9 +775,11 @@ export default function App() {
     setScouting(kind);
     setError("");
     try {
-      const player: ScoutedPlayer = await request(
-        "/api/scout?tag=" + encodeURIComponent(tagToSearch),
-      );
+      const player: ScoutedPlayer = await request("/api/scout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tag: tagToSearch.trim() }),
+      });
       if (player.deck.length !== 8) throw new Error("This player's selected eight-card deck is unavailable.");
       if (kind === "opponent") {
         setScouted(player);
@@ -978,12 +987,11 @@ export default function App() {
             placeholder="Search your cards…"
           />
         </label>
-        <select
-          aria-label="Card filter"
+        <GraphicalSelect
+          compact
+          ariaLabel="Card filter"
           value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        >
-          {[
+          options={[
             "All cards",
             "Owned",
             "Unowned",
@@ -996,19 +1004,16 @@ export default function App() {
             "legendary",
             "champion",
             ...Object.keys(roleGroups),
-          ].map((x) => (
-            <option key={x}>{x}</option>
-          ))}
-        </select>
-        <select
-          aria-label="Sort cards"
+          ].map((x) => ({ value: x, label: x }))}
+          onChange={(v) => setFilter(String(v))}
+        />
+        <GraphicalSelect
+          compact
+          ariaLabel="Sort cards"
           value={sort}
-          onChange={(e) => setSort(e.target.value)}
-        >
-          {["Level", "Name", "Elixir"].map((x) => (
-            <option key={x}>{x}</option>
-          ))}
-        </select>
+          options={["Level", "Name", "Elixir"].map((x) => ({ value: x, label: x }))}
+          onChange={(v) => setSort(String(v))}
+        />
       </div>
     );
   }
@@ -1614,18 +1619,22 @@ export default function App() {
                   <div>
                     <label htmlFor="global-ranked-size">Ranked players to scan</label>
                   </div>
-                  <select id="global-ranked-size" value={globalTopLimit}
+                  <GraphicalSelect
+                    compact
+                    ariaLabel="Ranked players to scan"
+                    value={globalTopLimit}
                     disabled={busy}
-                    onChange={event=>{
-                      const chosen=Number(event.target.value);
-                      if(chosen!==100&&chosen!==200&&chosen!==300)return;
+                    options={[
+                      { value: 100, label: "Top 100 global players" },
+                      { value: 200, label: "Top 200 global players" },
+                      { value: 300, label: "Top 300 global players" },
+                    ]}
+                    onChange={(chosen) => {
+                      if (chosen !== 100 && chosen !== 200 && chosen !== 300) return;
                       setGlobalTopLimit(chosen);
                       setDeck(s.deck);
-                    }}>
-                    <option value={100}>Top 100 global players</option>
-                    <option value={200}>Top 200 global players</option>
-                    <option value={300}>Top 300 global players</option>
-                  </select>
+                    }}
+                  />
                 </div>
                 <div className="mode-tabs smart-modes" aria-label="Choose deck playstyle">
                   {[
@@ -1648,15 +1657,21 @@ export default function App() {
                   <div>
                     <label htmlFor="deck-reasoning-focus">Playstyle</label>
                   </div>
-                  <select id="deck-reasoning-focus" value={focus}
-                    onChange={event=>{
-                      setFocus(event.target.value as StrategyFocus);
+                  <GraphicalSelect
+                    compact
+                    ariaLabel="Playstyle"
+                    value={focus}
+                    options={focusChoices.map((item) => ({
+                      value: item.value,
+                      label: item.label,
+                      subtitle: item.explanation,
+                    }))}
+                    onChange={(nextFocus) => {
+                      setFocus(nextFocus as StrategyFocus);
                       setCandidates([]);
                       setAiReview(null);
-                    }}>
-                    {focusChoices.map(item=><option key={item.value}
-                      value={item.value}>{item.label}</option>)}
-                  </select>
+                    }}
+                  />
                   <small>{focusChoices.find(item=>item.value===focus)?.explanation}</small>
                 </div>
                 <div className="actions">
@@ -1947,105 +1962,90 @@ export default function App() {
                   </Panel>
                   <Panel title="Make it yours">
                     <div className="form-grid">
-                      <label>
-                        Optimization mode
-                        <select
+                      <div className="detail-field">
+                        <span>Optimization mode</span>
+                        <GraphicalSelect
+                          compact
+                          ariaLabel="Optimization mode"
                           value={q.mode}
-                          onChange={(e) => setQ({ ...q, mode: e.target.value })}
-                        >
-                          {modes.map((m) => (
-                            <option key={m}>{m}</option>
-                          ))}
-                        </select>
-                      </label>
-                      <label>
-                        Maximum average elixir
-                        <input
-                          type="number"
-                          min="1"
-                          max="10"
-                          step="0.1"
+                          options={modes.map((m) => ({ value: m, label: m }))}
+                          onChange={(v) => setQ({ ...q, mode: String(v) })}
+                        />
+                      </div>
+                      <div className="detail-field">
+                        <span>Maximum average elixir</span>
+                        <GraphicalNumberInput
+                          compact
+                          allowDecimal
+                          min={1}
+                          max={10}
+                          step={0.1}
+                          ariaLabel="Maximum average elixir"
                           value={q.maxElixir}
-                          onChange={(e) =>
+                          onChangeText={(next) =>
                             setQ({
                               ...q,
-                              maxElixir: Math.max(
-                                1,
-                                Math.min(10, Number(e.target.value)),
-                              ),
+                              maxElixir: Math.max(1, Math.min(10, Number(next) || 1)),
                             })
                           }
                         />
-                      </label>
-                      <label>
-                        Minimum display level
-                        <input
-                          type="number"
-                          min="1"
+                      </div>
+                      <div className="detail-field">
+                        <span>Minimum display level</span>
+                        <GraphicalNumberInput
+                          compact
+                          min={1}
                           max={s.cap}
+                          ariaLabel="Minimum display level"
                           value={q.minLevel}
-                          onChange={(e) =>
+                          onChangeText={(next) =>
                             setQ({
                               ...q,
-                              minLevel: Math.max(1, Number(e.target.value)),
+                              minLevel: Math.max(1, Number(next) || 1),
                             })
                           }
                         />
-                      </label>
-                      <label>
-                        Confirmed reference level
-                        <input
-                          type="number"
-                          min="1"
-                          max="30"
+                      </div>
+                      <div className="detail-field">
+                        <span>Confirmed reference level</span>
+                        <GraphicalNumberInput
+                          compact
+                          min={1}
+                          max={30}
+                          ariaLabel="Confirmed reference level"
                           value={q.cap}
-                          onChange={(e) =>
+                          onChangeText={(next) =>
                             setQ({
                               ...q,
-                              cap: Math.max(
-                                1,
-                                Math.min(30, Number(e.target.value)),
-                              ),
+                              cap: Math.max(1, Math.min(30, Number(next) || 1)),
                             })
                           }
                         />
-                      </label>
+                      </div>
                       {(["include", "exclude"] as const).map((k) => (
-                        <label key={k}>
-                          Must {k}
-                          <select
-                            multiple
-                            value={q[k].map(String)}
-                            onChange={(e) =>
-                              setQ({
-                                ...q,
-                                [k]: Array.from(e.target.selectedOptions).map(
-                                  (o) => Number(o.value),
-                                ),
-                              })
-                            }
-                          >
-                            {s.cards.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.name}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
+                        <div className="detail-field" key={k}>
+                          <span>Must {k}</span>
+                          <GraphicalCardMultiPicker
+                            cards={s.cards}
+                            selectedIds={q[k]}
+                            tone={k}
+                            ariaLabel={`Must ${k}`}
+                            placeholder={`Select card to ${k}…`}
+                            onChangeIds={(nextIds) => setQ({ ...q, [k]: nextIds })}
+                          />
+                        </div>
                       ))}
                       {(["defense", "offense"] as const).map((k) => (
-                        <label key={k}>
-                          {k} priority · {q[k]}
-                          <input
-                            type="range"
-                            min="5"
-                            max="80"
+                        <div className="detail-field" key={k}>
+                          <span>{k} priority · {q[k]}</span>
+                          <GraphicalRange
+                            ariaLabel={`${k} priority`}
+                            min={5}
+                            max={80}
                             value={q[k]}
-                            onChange={(e) =>
-                              setQ({ ...q, [k]: Number(e.target.value) })
-                            }
+                            onChange={(next) => setQ({ ...q, [k]: next })}
                           />
-                        </label>
+                        </div>
                       ))}
                     </div>
                     {q.mode.includes("2v2") && (
@@ -2064,37 +2064,26 @@ export default function App() {
                         </div>
                         <small>Loads your teammate's real selected deck. Edit it below if necessary.</small>
                       </label>
-                      <label>
-                        Teammate’s eight cards
-                        <select
-                          multiple
-                          value={(q.teammate ?? []).map((c) => String(c.id))}
-                          onChange={(e) => {
-                            const ids = Array.from(
-                              e.target.selectedOptions,
-                            ).map((o) => Number(o.value));
-                            if (ids.length <= 8)
-                              setQ({
-                                ...q,
-                                teammate: s.catalog.filter((c) =>
-                                  ids.includes(c.id),
-                                ),
-                              });
-                          }}
-                        >
-                          {s.catalog
-                            .filter((c) => !c.tower)
-                            .map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.name}
-                              </option>
-                            ))}
-                        </select>
+                      <div className="detail-field">
+                        <span>Teammate’s eight cards</span>
+                        <GraphicalCardMultiPicker
+                          cards={s.catalog.filter((c) => !c.tower)}
+                          selectedIds={(q.teammate ?? []).map((c) => c.id)}
+                          ariaLabel="Teammate’s eight cards"
+                          placeholder="Add teammate card…"
+                          maxCount={8}
+                          onChangeIds={(ids) =>
+                            setQ({
+                              ...q,
+                              teammate: s.catalog.filter((c) => ids.includes(c.id)),
+                            })
+                          }
+                        />
                         <small>
                           {q.teammate?.length ?? 0}/8 selected. Role complement
                           applies only with all eight.
                         </small>
-                      </label>
+                      </div>
                       </>
                     )}
                     <p className="micro">
@@ -2410,30 +2399,20 @@ export default function App() {
                     </button>
                   </div>
                 </label>
-                <label>
-                  Or select eight opponent cards
-                  <select
-                    multiple
-                    value={enemy.map((c) => String(c.id))}
-                    onChange={(e) => {
-                      const ids = Array.from(e.target.selectedOptions).map(
-                        (o) => Number(o.value),
-                      );
-                      if (ids.length <= 8) {
-                        setEnemy(s.catalog.filter((c) => ids.includes(c.id)));
-                        setScouted(null);
-                      }
+                <div className="detail-field">
+                  <span>Or select eight opponent cards</span>
+                  <GraphicalCardMultiPicker
+                    cards={s.catalog.filter((c) => !c.tower)}
+                    selectedIds={enemy.map((c) => c.id)}
+                    ariaLabel="Or select eight opponent cards"
+                    placeholder="Add opponent card…"
+                    maxCount={8}
+                    onChangeIds={(ids) => {
+                      setEnemy(s.catalog.filter((c) => ids.includes(c.id)));
+                      setScouted(null);
                     }}
-                  >
-                    {s.catalog
-                      .filter((c) => !c.tower)
-                      .map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name}
-                        </option>
-                      ))}
-                  </select>
-                </label>
+                  />
+                </div>
               </Panel>
               <div className="two-col">
                 <Panel title="Your selected deck">
@@ -2482,17 +2461,16 @@ export default function App() {
           {page === "Battle History" && (
             <>
               <div className="filters">
-                <select
-                  aria-label="Battle mode"
+                <GraphicalSelect
+                  compact
+                  ariaLabel="Battle mode"
                   value={modeFilter}
-                  onChange={(e) => setModeFilter(e.target.value)}
-                >
-                  {["All modes", ...new Set(all.map((b) => b.mode))].map(
-                    (m) => (
-                      <option key={m}>{m}</option>
-                    ),
-                  )}
-                </select>
+                  options={["All modes", ...new Set(all.map((b) => b.mode))].map((m) => ({
+                    value: m,
+                    label: m,
+                  }))}
+                  onChange={(m) => setModeFilter(String(m))}
+                />
                 <span className="muted">
                   {battles.length} battles · {st.wins} wins · {st.losses} losses
                   · {st.unknown} unknown
@@ -2597,20 +2575,22 @@ export default function App() {
                 <Panel title="Your manual resources">
                   <div className="form-grid">
                     {(["gold", "wildCards", "shards"] as const).map((k) => (
-                      <label key={k}>
-                        {k}
-                        <input
-                          type="number"
-                          min="0"
+                      <div className="detail-field" key={k}>
+                        <span>{k}</span>
+                        <GraphicalNumberInput
+                          compact
+                          min={0}
+                          step={k === "gold" ? 1000 : 1}
+                          ariaLabel={k}
                           value={resource[k]}
-                          onChange={(e) =>
+                          onChangeText={(next) =>
                             setResource({
                               ...resource,
-                              [k]: Math.max(0, Number(e.target.value)),
+                              [k]: Math.max(0, Number(next) || 0),
                             })
                           }
                         />
-                      </label>
+                      </div>
                     ))}
                   </div>
                   <button

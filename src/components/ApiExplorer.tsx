@@ -54,10 +54,27 @@ export function ApiExplorer({ playerTag, clanTag }: { playerTag: string; clanTag
     setError("");
     setResult(null);
     try {
-      const q = new URLSearchParams({ resource, limit: pageSize });
-      for (const field of selected.needs) q.set(field, values[field]);
-      if (after) q.set("after", after);
-      const response = await fetch("/api/resources?" + q.toString());
+      const hasPlayerTag = ["player", "battles", "chests"].includes(resource);
+      let response: Response;
+      if (hasPlayerTag) {
+        response = await fetch("/api/resources", {
+          method: "POST",
+          cache: "no-store",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            resource,
+            limit: pageSize,
+            ...(selected.needs.reduce((acc, field) => ({ ...acc, [field]: values[field] }), {})),
+            ...(after ? { after } : {}),
+          }),
+        });
+      } else {
+        const q = new URLSearchParams({ resource, limit: pageSize });
+        for (const field of selected.needs) q.set(field, values[field]);
+        if (after) q.set("after", after);
+        response = await fetch("/api/resources?" + q.toString(), { credentials: "same-origin" });
+      }
       const json = await readApiJson<{ data: unknown; fetchedAt: string }>(
         response,
         "The API request failed.",

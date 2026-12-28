@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   ChevronRight,
   Clock,
-  Crown,
   Droplet,
   Flame,
   Layers,
@@ -15,12 +14,12 @@ import {
   Swords,
   TrendingDown,
   TrendingUp,
-  Trophy,
 } from "lucide-react";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import type { Battle, Card } from "../lib/model";
 import { analyzeBattleIntelligence, compareBattleTimeDesc } from "../lib/battleIntelligence";
 import { formatBattleDate } from "../lib/battlePresentation";
+import { GameBattleIcon, GameCrownIcon, GameTrophyIcon } from "./GameIcons";
 
 const WINDOW_OPTIONS = [
   { value: 0, label: "All observed" },
@@ -201,7 +200,7 @@ export function BattleIntelligencePanel({
       <div className="ri-section-title ri-bi-head">
         <div className="ri-bi-title-wrap">
           <span className="ri-bi-title-icon" aria-hidden="true">
-            <Activity size={17} />
+            <GameBattleIcon size={20} />
           </span>
           <div>
             <h2>Personal Battle Intelligence</h2>
@@ -230,7 +229,7 @@ export function BattleIntelligencePanel({
       <div className="ri-bi-kpis">
         <div className={`ri-bi-kpi ${winRateTone}`}>
           <span className="ri-bi-kpi-label">
-            <span className="ri-bi-kpi-icon" aria-hidden="true"><Swords size={13} /></span>
+            <span className="ri-bi-kpi-icon" aria-hidden="true"><GameBattleIcon size={15} /></span>
             Win rate
           </span>
           <strong>{report.winRate != null ? `${report.winRate.toFixed(1)}%` : "—"}</strong>
@@ -253,7 +252,7 @@ export function BattleIntelligencePanel({
 
         <div className="ri-bi-kpi is-crown">
           <span className="ri-bi-kpi-label">
-            <span className="ri-bi-kpi-icon" aria-hidden="true"><Crown size={13} /></span>
+            <span className="ri-bi-kpi-icon" aria-hidden="true"><GameCrownIcon size={15} /></span>
             Avg crowns
           </span>
           <strong>
@@ -289,7 +288,7 @@ export function BattleIntelligencePanel({
               <>
                 {trendDeltaText} ·{" "}
                 <span className="ri-inline-metric">
-                  <Trophy size={11} aria-hidden="true" />
+                  <GameTrophyIcon size={13} />
                   {report.netTrophies > 0 ? "+" : ""}
                   {report.netTrophies} (n={report.trophySampleSize})
                 </span>
@@ -372,13 +371,13 @@ export function BattleIntelligencePanel({
                       <div className="ri-bi-mode-nums">
                         {m.avgCrownsFor != null && (
                           <span className="ri-inline-metric">
-                            <Crown size={11} aria-hidden="true" />
+                            <GameCrownIcon size={13} />
                             {m.avgCrownsFor.toFixed(1)}
                           </span>
                         )}
                         {m.netTrophies != null && (
                           <span className={`ri-inline-metric ${m.netTrophies >= 0 ? "is-pos" : "is-neg"}`}>
-                            <Trophy size={11} aria-hidden="true" />
+                            <GameTrophyIcon size={13} />
                             {m.netTrophies > 0 ? "+" : ""}
                             {m.netTrophies}
                           </span>
@@ -550,13 +549,13 @@ export function BattleIntelligencePanel({
                               <span>{d.wins}W–{d.losses}L (n={d.battles})</span>
                               {d.avgCrownsFor != null && (
                                 <span className="ri-inline-metric">
-                                  <Crown size={11} aria-hidden="true" />
+                                  <GameCrownIcon size={13} />
                                   {d.avgCrownsFor.toFixed(1)}
                                 </span>
                               )}
                               {d.netTrophies != null && (
                                 <span className="ri-inline-metric">
-                                  <Trophy size={11} aria-hidden="true" />
+                                  <GameTrophyIcon size={13} />
                                   {d.netTrophies > 0 ? "+" : ""}
                                   {d.netTrophies}
                                 </span>

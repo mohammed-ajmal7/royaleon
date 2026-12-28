@@ -18,6 +18,7 @@ import {
   comboPartnersInDeck,
   evaluateDeckCombos,
   incrementalComboGain,
+  pairComboWeight,
   topComboPartnersFor,
   type DeckComboSummary,
 } from "./deckComboEngine";
@@ -158,7 +159,23 @@ function scoreDeckSynergy(
   const structuralBalance = clamp(round(factors.reduce((sum,factor)=>sum+factor.score*factor.weight,0)/
     factors.reduce((sum,factor)=>sum+factor.weight,0)+cycleAdjust-conflictPenalty));
   const combo = comboSummary ?? evaluateDeckCombos(cards, mechanics, focus);
-  return clamp(round(structuralBalance * 0.42 + combo.comboScore * 0.58));
+  let activePairs = 0;
+  let strongPairBonus = 0;
+  const linkCounts = new Map<number, number>();
+  for (let i = 0; i < cards.length; i++) {
+    for (let j = i + 1; j < cards.length; j++) {
+      const w = pairComboWeight(cards[i], cards[j]);
+      if (w > 0) {
+        activePairs++;
+        linkCounts.set(cards[i].id, (linkCounts.get(cards[i].id) ?? 0) + 1);
+        linkCounts.set(cards[j].id, (linkCounts.get(cards[j].id) ?? 0) + 1);
+        if (w >= 7) strongPairBonus += 1.2;
+      }
+    }
+  }
+  const isolatedCount = cards.filter((c) => (linkCounts.get(c.id) ?? 0) === 0).length;
+  const pairDensity = clamp(32 + activePairs * 3.1 + Math.min(18, strongPairBonus) - isolatedCount * 8);
+  return clamp(round(structuralBalance * 0.34 + combo.comboScore * 0.44 + pairDensity * 0.22));
 }
 const round = (n: number) => Math.round(n * 10) / 10;
 const role = (c: Card, name: string) => c.roles.includes(name);
@@ -563,10 +580,10 @@ function buildSelfMadeCandidate(
   const extraWins = Math.max(0, orderedCards.filter((c) => role(c, "Win condition")).length - 1);
   const score = round(
     clamp(
-      averageRolePower * 0.25 +
-        synergyScore * 0.34 +
-        playstyle.score * 0.17 +
-        strategy.score * 0.14 +
+      averageRolePower * 0.24 +
+        synergyScore * 0.4 +
+        playstyle.score * 0.14 +
+        strategy.score * 0.12 +
         evaluation.score * 0.1 +
         evolutionBonus -
         extraWins * 2.5,
@@ -763,7 +780,7 @@ export function generateSelfMadeDecks(
     b.averageRolePower - a.averageRolePower ||
     key(a.cards).localeCompare(key(b.cards)));
 
-  const topForPolish = full.slice(0, 18);
+  const topForPolish = full.slice(0, 24);
   for (const cand of topForPolish) {
     let best = cand;
     const baseIds = new Map<SelfSlotId, number>(
@@ -777,22 +794,68 @@ export function generateSelfMadeDecks(
       const wantedPartners = new Set(
         baseCards
           .filter((_, idx) => idx !== sIdx)
-          .flatMap((partnerCard) => topComboPartnersFor(partnerCard.name, 8)),
+          .flatMap((partnerCard) => topComboPartnersFor(partnerCard.name, 10)),
       );
       const slotPool = options.get(slot.id) ?? [];
-      const topByGrade = slotPool.slice(0, 10);
+      const topByGrade = slotPool.slice(0, 14);
       const comboMatches = slotPool.filter(
         (alt) => wantedPartners.has(alt.card.name) && !topByGrade.some((x) => x.card.id === alt.card.id),
       );
       for (const alt of [...topByGrade, ...comboMatches]) {
         if (best.cards.some((c) => c.id === alt.card.id)) continue;
-        const nextCards = baseCards.map((c, idx) => (idx === sIdx ? alt.card : c));
-        const nextIds = new Map(baseIds);
+        const nextCards = best.slots.map((s, idx) => (idx === sIdx ? alt.card : s.chosen.card));
+        const nextIds = new Map(best.slots.map((s) => [s.id, s.chosen.card.id] as const));
         nextIds.set(slot.id, alt.card.id);
         const improved = tryPushCards(nextCards, nextIds);
         if (improved && improved.score > best.score) best = improved;
       }
     }
+
+    // Coordinated 2-slot combo polish: jointly optimize win/support/spell pairs so
+    // mutually dependent combo partners unlock together.
+    const pairSlotGroups: [SelfSlotId, SelfSlotId][] = [
+      ["mini", "heavy"],
+      ["mini", "small"],
+      ["splash", "heavy"],
+      ["air", "tank"],
+      ["ground", "small"],
+    ];
+    for (const [slotAId, slotBId] of pairSlotGroups) {
+      const idxA = SELF_SLOTS.findIndex((s) => s.id === slotAId);
+      const idxB = SELF_SLOTS.findIndex((s) => s.id === slotBId);
+      if (idxA < 0 || idxB < 0) continue;
+      const currentA = best.slots[idxA]?.chosen.card;
+      const currentB = best.slots[idxB]?.chosen.card;
+      if (!currentA || !currentB || forced.has(currentA.id) || forced.has(currentB.id)) continue;
+      const winCard = best.slots[0]?.chosen.card;
+      const anchorNames = new Set(
+        [winCard, currentA, currentB]
+          .filter((x): x is Card => Boolean(x))
+          .flatMap((x) => topComboPartnersFor(x.name, 8)),
+      );
+      const poolA = (options.get(slotAId) ?? [])
+        .filter((alt) => anchorNames.has(alt.card.name) || (options.get(slotAId) ?? []).slice(0, 5).includes(alt))
+        .slice(0, 7);
+      const poolB = (options.get(slotBId) ?? [])
+        .filter((alt) => anchorNames.has(alt.card.name) || (options.get(slotBId) ?? []).slice(0, 5).includes(alt))
+        .slice(0, 7);
+      for (const altA of poolA) {
+        if (best.slots.some((s, idx) => idx !== idxA && idx !== idxB && s.chosen.card.id === altA.card.id)) continue;
+        for (const altB of poolB) {
+          if (altA.card.id === altB.card.id) continue;
+          if (best.slots.some((s, idx) => idx !== idxA && idx !== idxB && s.chosen.card.id === altB.card.id)) continue;
+          const nextCards = best.slots.map((s, idx) =>
+            idx === idxA ? altA.card : idx === idxB ? altB.card : s.chosen.card,
+          );
+          const nextIds = new Map(best.slots.map((s) => [s.id, s.chosen.card.id] as const));
+          nextIds.set(slotAId, altA.card.id);
+          nextIds.set(slotBId, altB.card.id);
+          const improved = tryPushCards(nextCards, nextIds);
+          if (improved && improved.score > best.score) best = improved;
+        }
+      }
+    }
+    void baseIds;
   }
 
   full.sort((a,b) => b.score - a.score ||

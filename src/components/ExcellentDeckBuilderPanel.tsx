@@ -288,7 +288,7 @@ export function ExcellentDeckBuilderPanel({
 
                 {cand.playbook && (
                   <details className="ri-disclosure">
-                    <summary>How to play &amp; win matchups</summary>
+                    <summary><ChevronRight size={13} className="ri-disclosure-chevron" aria-hidden="true" /> How to play &amp; win matchups</summary>
                     <DeckPlaybookPanel guide={cand.playbook} />
                   </details>
                 )}

@@ -60,9 +60,10 @@ test("Deck Laboratory removes Brutal Mode and parses live global deck events",()
   const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
   const css=readFileSync(new URL("../src/app/deck-generator.css",import.meta.url),"utf8");
   assert.doesNotMatch(lab,/Brutal Mode|generateBrutalDecks|BrutalDeckPanel|100% WIN/);
-  assert.match(lab,/useState<"global"\|"favourite"\|"collection"\|"excellent">\("global"\)/);
+  assert.match(lab,/useState<"global"\|"favourite"\|"collection"\|"excellent"\|"syncing">\("global"\)/);
   assert.match(lab,/Global Deck Finder/);
   assert.match(lab,/Favourite Card/);
+  assert.match(lab,/Most Syncing Decks/);
   assert.match(lab,/Excellent Deck/);
   assert.doesNotMatch(lab,/6-Factor Builder|Event Builder|CoverageDeckBuilderPanel|EventDeckBuilderPanel/);
   assert.match(lab,/<span>Playstyle<\/span><GraphicalSelect compact ariaLabel="Global deck playstyle" value=\{focus\}/);
@@ -74,7 +75,7 @@ test("Deck Laboratory removes Brutal Mode and parses live global deck events",()
   assert.match(lab,/Collection Builder/);
   assert.match(page,/<DeckLaboratory[\s\S]*collectionBuilder=\{<CollectionDeckBuilderPanel/);
   assert.doesNotMatch(page,/ri-deck-workspace-tabs|deckWorkspace/);
-  assert.match(css,/\.ri-deck-laboratory \.ri-lab-tabs\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css,/\.ri-deck-laboratory \.ri-lab-tabs\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
 });
 
 test("Collection builder is a first-class Deck Laboratory workspace",()=>{
@@ -86,7 +87,7 @@ test("Collection builder is a first-class Deck Laboratory workspace",()=>{
   assert.match(lab,/collectionBuilder\?:ReactNode/);
   assert.match(page,/<DeckLaboratory[\s\S]*collectionBuilder=\{<CollectionDeckBuilderPanel/);
   assert.doesNotMatch(page,/ri-deck-workspace-tabs|deckWorkspace/);
-  assert.match(css,/\.ri-deck-laboratory \.ri-lab-tabs\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css,/\.ri-deck-laboratory \.ri-lab-tabs\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
 });
 
 test("deck summary pills label average elixir and four-card cycle quality",()=>{
@@ -127,12 +128,13 @@ test("Advanced Workspace and every optimizer use shared special-slot assignments
   const selfPanel=readFileSync(new URL("../src/components/SelfMadeDeckPanel.tsx",import.meta.url),"utf8");
   const slots=readFileSync(new URL("../src/lib/specialDeckSlots.ts",import.meta.url),"utf8");
   const brutalPanel=readFileSync(new URL("../src/components/BrutalDeckPanel.tsx",import.meta.url),"utf8");
-  const lab=readFileSync(new URL("../src/components/DeckLaboratory.tsx",import.meta.url),"utf8");
+  const globalStudio=readFileSync(new URL("../src/components/GlobalDeckFinderStudio.tsx",import.meta.url),"utf8");
   assert.ok(selfPanel.includes("item.cards.map((card, position)"));
   assert.ok(slots.includes('position:slot==="Evolution"?1:slot==="Hero"?2:3'));
   assert.ok(slots.includes('position: 3'));
   assert.ok(brutalPanel.includes("card.specialSlot"));
-  assert.ok(lab.includes('card.specialSlot?" · "+card.specialSlot+" slot · "+'));
+  assert.ok(globalStudio.includes("applySpecialSlotAssignments"));
+  assert.ok(globalStudio.includes("resolveDeckSlot(card, slotIdx, hasEvoChamp)"));
 });
 
 test("SelfMadeDeckPanel labels Archer Queen Evolution slot exceptions accurately",()=>{

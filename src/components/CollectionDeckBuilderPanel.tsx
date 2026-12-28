@@ -274,7 +274,7 @@ export function CollectionDeckBuilderPanel({
       )}
 
       <details className="ri-disclosure">
-        <summary>How recommendations work</summary>
+        <summary><ChevronRight size={13} className="ri-disclosure-chevron" aria-hidden="true" /> How recommendations work</summary>
         <p>
           Ranks eligible owned cards at current/boosted levels using Hitpoints, Hit Damage, Hit
           Speed (faster attacks score higher), Ground/Air/Both targeting, range, splash, roles,

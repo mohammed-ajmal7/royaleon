@@ -19,6 +19,8 @@ import {
 import { verifiedStats } from "../lib/references";
 import { defaultItemOptions, rankDeckItems } from "../lib/deckItem";
 import { GroupUnitDetails } from "./GroupUnitDetails";
+import { GraphicalSelect } from "./GraphicalSelect";
+import { GraphicalCheckbox, GraphicalNumberInput } from "./GraphicalControls";
 
 type Props = {
   card: Card;
@@ -206,47 +208,48 @@ export function CardDetails({
               onChange={(e) => setQuery(e.target.value)}
             />
           </label>
-          <label>
-            Compare against
-            <select
-              aria-label="Comparison card"
+          <div className="detail-field">
+            <span>Compare against</span>
+            <GraphicalSelect
+              compact
+              searchable
+              ariaLabel="Comparison card"
               value={right?.id ?? 0}
-              onChange={(e) => setOtherId(Number(e.target.value))}
-            >
-              <option value={0}>Choose a second card…</option>
-              {choices.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                  {!c.owned ? " · not owned" : ""}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={[
+                { value: 0, label: "Choose a second card…", subtitle: "Compare side-by-side" },
+                ...choices.map((c) => ({
+                  value: c.id,
+                  label: c.name,
+                  subtitle: c.owned ? `Owned · Lv ${c.level ?? "?"}` : "Not owned",
+                  badge: c.elixir != null ? `${c.elixir}⚡` : undefined,
+                  icon: c.image ? <img src={c.image} alt="" width={24} height={28} /> : undefined,
+                })),
+              ]}
+              onChange={(v) => setOtherId(Number(v))}
+            />
+          </div>
         </div>
         <div className="detail-level-controls">
-          <label>
-            <input
-              type="checkbox"
-              checked={equalLevels}
-              onChange={(e) => setEqualLevels(e.target.checked)}
-            />{" "}
-            Compare at the same level
-          </label>
+          <GraphicalCheckbox
+            checked={equalLevels}
+            onChange={(checked) => setEqualLevels(checked)}
+            label="Compare at the same level"
+          />
           {equalLevels && (
-            <label>
-              Display level
-              <select
-                aria-label="Comparison level"
+            <div className="detail-field">
+              <span>Display level</span>
+              <GraphicalSelect
+                compact
+                ariaLabel="Comparison level"
                 value={level}
-                onChange={(e) => setLevel(Number(e.target.value))}
-              >
-                {Array.from({ length: 16 }, (_, i) => (
-                  <option key={i + 1} value={i + 1}>
-                    {i + 1}
-                  </option>
-                ))}
-              </select>
-            </label>
+                options={Array.from({ length: 16 }, (_, i) => ({
+                  value: i + 1,
+                  label: `Level ${i + 1}`,
+                  badge: i + 1 === 11 ? "Tournament" : undefined,
+                }))}
+                onChange={(v) => setLevel(Number(v))}
+              />
+            </div>
           )}
         </div>
         <div className={`detail-portraits ${right ? "is-comparing" : ""}`}>
@@ -343,17 +346,18 @@ export function CardDetails({
         </div>
         <div className="detail-hit-input">
           <Shield size={20} />
-          <label>
-            Incoming damage per hit
-            <input
-              aria-label="Details incoming damage per hit"
-              type="number"
+          <div className="detail-field">
+            <span>Incoming damage per hit</span>
+            <GraphicalNumberInput
+              compact
               min={1}
               max={100000}
+              step={25}
+              ariaLabel="Details incoming damage per hit"
               value={damage}
-              onChange={(e) => setDamage(e.target.value)}
+              onChangeText={(next) => setDamage(next)}
             />
-          </label>
+          </div>
           <p>
             Hits to defeat = ceiling(HP ÷ damage), including the final hit.
             Excludes shields, reduction, decay and healing.

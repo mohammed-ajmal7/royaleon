@@ -43,7 +43,15 @@ test("/api/scout returns extended public profile and collection without requesti
     return new Response("", { status: 404 });
   };
 
-  const r = await api(new Request("https://x.test/api/scout?tag=VUYRP9GQL"), apiEnv, mock);
+  const r = await api(
+    new Request("https://x.test/api/scout", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ tag: "VUYRP9GQL" }),
+    }),
+    apiEnv,
+    mock,
+  );
   assert.equal(r.status, 200);
   const body = (await r.json()) as PublicPlayerProfile;
   assert.equal(body.trophies, 7200);

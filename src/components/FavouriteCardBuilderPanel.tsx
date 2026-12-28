@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Check, ChevronDown, Lock, Search, Sparkles } from "lucide-react";
+import { Check, ChevronDown, ChevronRight, Lock, Search, Sparkles } from "lucide-react";
 import type { Card } from "../lib/model";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import { key } from "../lib/engine";
@@ -424,7 +424,7 @@ export function FavouriteCardBuilderPanel({
                 </div>
 
                 <details className="ri-disclosure">
-                  <summary>Why these 7 supporting cards</summary>
+                  <summary><ChevronRight size={13} className="ri-disclosure-chevron" aria-hidden="true" /> Why these 7 supporting cards</summary>
                   <div className="ri-fav-support-list">
                     {rec.supportingCards.map((item) => (
                       <div className="ri-fav-support-row" key={item.card.id}>
@@ -439,7 +439,7 @@ export function FavouriteCardBuilderPanel({
                 </details>
 
                 <details className="ri-disclosure">
-                  <summary>How to play</summary>
+                  <summary><ChevronRight size={13} className="ri-disclosure-chevron" aria-hidden="true" /> How to play</summary>
                   <DeckPlaybookPanel guide={rec.playbook} />
                 </details>
               </article>

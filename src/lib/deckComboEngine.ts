@@ -9,6 +9,12 @@ export type ComboCategory =
   | "Bait Overload"
   | "Counterpush";
 
+export type PairComboDetail = {
+  weight: number;
+  category: ComboCategory;
+  reason: string;
+};
+
 export type DetectedCombo = {
   id: string;
   title: string;
@@ -60,6 +66,20 @@ const ZAP_BAIT_CARDS = new Set([
   "Skeleton Barrel",
   "Mighty Miner",
   "Spear Goblins",
+]);
+
+const FIREBALL_BAIT_CARDS = new Set([
+  "Royal Hogs",
+  "Flying Machine",
+  "Zappies",
+  "Mother Witch",
+  "Magic Archer",
+  "Three Musketeers",
+  "Barbarians",
+  "Elixir Collector",
+  "Goblin Cage",
+  "Wizard",
+  "Furnace",
 ]);
 
 const SPLASH_FOR_TORNADO = new Set([
@@ -472,6 +492,74 @@ const DIRECTED_COMBOS: Record<string, SynergySpec[]> = {
     { partner: "Lava Hound", weight: 8, category: "Counterpush", reason: "Aerial mode thrives behind Lava Hound tanking anti-air." },
     { partner: "Knight", weight: 7, category: "Counterpush", reason: "Flexible ground/air pressure backed by solid frontline soak." },
   ],
+  Firecracker: [
+    { partner: "Knight", weight: 8, category: "Defense Combo", reason: "Knight anchors frontline so Firecracker fires safely down the lane." },
+    { partner: "Earthquake", weight: 8, category: "Spell Synergy", reason: "Clears buildings & cheap swarms shielding Hog/Drill + Firecracker pushes." },
+    { partner: "Tornado", weight: 8, category: "Counterpush", reason: "Pulls units tight into Firecracker splash cones." },
+    { partner: "Goblin Drill", weight: 8, category: "Counterpush", reason: "Clips Drill defenders while Drill forces instant lane answers." },
+    { partner: "Mortar", weight: 8, category: "Counterpush", reason: "Protects Mortar from swarms & punishes bridge blocks." },
+  ],
+  "Inferno Dragon": [
+    { partner: "Freeze", weight: 7, category: "Defense Combo", reason: "Holds tanks & tower long enough for Inferno Dragon's ramp beam." },
+    { partner: "Barbarian Barrel", weight: 7, category: "Defense Combo", reason: "Clears cheap swarm distractions chasing Inferno Dragon." },
+    { partner: "Valkyrie", weight: 7, category: "Defense Combo", reason: "Ground cleave stops swarms while Inferno Dragon melts the tank." },
+  ],
+  Executioner: [
+    { partner: "Valkyrie", weight: 8, category: "Defense Combo", reason: "Classic Exe-Valkyrie-Nado ground/air brick wall." },
+    { partner: "Hog Rider", weight: 8, category: "Counterpush", reason: "Surviving Executioner converts straight into a lethal Hog counterpush." },
+    { partner: "Rocket", weight: 8, category: "Spell Synergy", reason: "Paired with Tornado to punish any heavy beatdown stack." },
+  ],
+  "Ice Wizard": [
+    { partner: "Knight", weight: 8, category: "Defense Combo", reason: "Ice Wiz slow doubles Knight's tanking uptime on defense." },
+    { partner: "Barbarian Barrel", weight: 7, category: "Defense Combo", reason: "Delivers distracted frontline tank inside Ice Wiz chill zone." },
+    { partner: "Tesla", weight: 8, category: "Defense Combo", reason: "IceBow lock wall freezing pushes in front of Tesla DPS." },
+  ],
+  "Flying Machine": [
+    { partner: "Zappies", weight: 9, category: "Bait Overload", reason: "Double Fireball-bait defense locking both lanes down." },
+    { partner: "Goblin Cage", weight: 8, category: "Defense Combo", reason: "Snipes ranged threats over Goblin Cage pulls + counterpush Brawler." },
+    { partner: "Mother Witch", weight: 8, category: "Bait Overload", reason: "Triples Fireball bait pressure in Recruits/Hogs control." },
+  ],
+  "Royal Recruits": [
+    { partner: "Royal Hogs", weight: 9, category: "Win Core", reason: "Dual-lane split Recruits + Royal Hogs overwhelm single-lane defenses." },
+    { partner: "Flying Machine", weight: 9, category: "Bait Overload", reason: "Fireball-bait air sniper tucked cleanly behind split Recruits." },
+    { partner: "Zappies", weight: 9, category: "Bait Overload", reason: "Dual-lane stun wall shielding split Recruits counterpushes." },
+    { partner: "Goblin Cage", weight: 8, category: "Defense Combo", reason: "Brawler anchors center while Recruits counterpush both lanes." },
+    { partner: "Arrows", weight: 8, category: "Spell Synergy", reason: "Sweeps swarms & Firecrackers trying to snipe Recruits." },
+  ],
+  "Elite Barbarians": [
+    { partner: "Heal Spirit", weight: 8, category: "Counterpush", reason: "Keeps surviving Elite Barbarians healthy right into tower hits." },
+    { partner: "Rage", weight: 8, category: "Spell Synergy", reason: "Sudden bridge speed burst paired with instant skeleton/bat wipe." },
+    { partner: "Zap", weight: 7, category: "Spell Synergy", reason: "Instant Skeleton Army / Inferno reset mid-bridge rush." },
+  ],
+  "Mini P.E.K.K.A": [
+    { partner: "Ice Spirit", weight: 7, category: "Defense Combo", reason: "Stops swarms & freezes bridge blockers for clean Mini P.E.K.K.A swings." },
+    { partner: "The Log", weight: 7, category: "Spell Synergy", reason: "Sweeps ground skeletons/goblins so Mini P.E.K.K.A stays locked." },
+    { partner: "Electro Wizard", weight: 7, category: "Defense Combo", reason: "Clears air + resets charges while Mini P.E.K.K.A shreds tanks." },
+  ],
+  Witch: [
+    { partner: "Giant", weight: 8, category: "Counterpush", reason: "Skeleton spawns distract Inferno/Mini PEKKA behind Giant." },
+    { partner: "Graveyard", weight: 7, category: "Counterpush", reason: "Double skeleton pressure overwhelming splash cooldowns." },
+    { partner: "Knight", weight: 7, category: "Defense Combo", reason: "Absorbs single-target focus while Witch ramps skeleton waves." },
+  ],
+  Knight: [
+    { partner: "Archers", weight: 8, category: "Defense Combo", reason: "3-elixir tank-and-range backbone guarding every lane cleanly." },
+    { partner: "The Log", weight: 7, category: "Spell Synergy", reason: "Budget ground control core in fast cycle & Siege builds." },
+    { partner: "Ice Spirit", weight: 7, category: "Defense Combo", reason: "Ultra-cheap defense duo halting bridge pushes for positive trades." },
+  ],
+  Valkyrie: [
+    { partner: "Tesla", weight: 8, category: "Defense Combo", reason: "Airtight ground-cleave + air-building defense pairing." },
+    { partner: "Firecracker", weight: 8, category: "Counterpush", reason: "Valkyrie soaks while Firecracker snipes from behind." },
+    { partner: "Bomber", weight: 7, category: "Defense Combo", reason: "Locks down heavy ground bridge spam cleanly." },
+  ],
+  Musketeer: [
+    { partner: "Ice Golem", weight: 8, category: "Defense Combo", reason: "2.6 defense staple: Ice Golem kites while Musketeer clears safely." },
+    { partner: "Cannon", weight: 8, category: "Defense Combo", reason: "Classic 7-elixir anti-tank + anti-air defense duo." },
+    { partner: "Skeletons", weight: 7, category: "Defense Combo", reason: "Buys extra shots for Musketeer against single-target threats." },
+  ],
+  "Electro Wizard": [
+    { partner: "Inferno Dragon", weight: 7, category: "Defense Combo", reason: "Covers air/ground stuns while Inferno Dragon burns heavy tanks." },
+    { partner: "Dark Prince", weight: 7, category: "Counterpush", reason: "Resets + shielded splash clearing fast bridge spam paths." },
+  ],
 };
 
 type SymmetricEdge = {
@@ -521,6 +609,73 @@ for (const list of NEIGHBORS.values()) {
 /** Returns top curated Clash Royale combo partners for a given card name. */
 export function topComboPartnersFor(cardName: string, limit = 10): string[] {
   return (NEIGHBORS.get(cardName) ?? []).slice(0, limit).map((item) => item.partner);
+}
+
+/** Returns explicit curated or role-based synergy detail between two cards. */
+export function getPairComboDetail(cardA: Card, cardB: Card): PairComboDetail | null {
+  if (cardA.id === cardB.id) return null;
+  const explicit = PAIR_LOOKUP.get(edgeKey(cardA.name, cardB.name));
+  const w = pairComboWeight(cardA, cardB);
+  if (w <= 0) return null;
+  if (explicit) {
+    return {
+      weight: Math.max(w, explicit.weight),
+      category: explicit.category,
+      reason: explicit.reason,
+    };
+  }
+  if (
+    (hasRole(cardA, "Small spell") && hasRole(cardB, "Heavy spell")) ||
+    (hasRole(cardB, "Small spell") && hasRole(cardA, "Heavy spell"))
+  ) {
+    return {
+      weight: w,
+      category: "Spell Synergy",
+      reason: `${cardA.name} clears swarms while ${cardB.name} removes buildings & supports.`,
+    };
+  }
+  if (
+    (LOG_BAIT_CARDS.has(cardA.name) && LOG_BAIT_CARDS.has(cardB.name)) ||
+    (ZAP_BAIT_CARDS.has(cardA.name) && ZAP_BAIT_CARDS.has(cardB.name)) ||
+    (FIREBALL_BAIT_CARDS.has(cardA.name) && FIREBALL_BAIT_CARDS.has(cardB.name))
+  ) {
+    return {
+      weight: w,
+      category: "Bait Overload",
+      reason: `Both force the same defensive spell, letting the second threat run unchecked.`,
+    };
+  }
+  if (
+    (HEAVY_THREAT_CARDS.has(cardA.name) && RESET_OR_ZAP_CARDS.has(cardB.name)) ||
+    (HEAVY_THREAT_CARDS.has(cardB.name) && RESET_OR_ZAP_CARDS.has(cardA.name))
+  ) {
+    return {
+      weight: w,
+      category: "Spell Synergy",
+      reason: `Instant stun/reset keeps Inferno Towers and swarms from stopping the push.`,
+    };
+  }
+  if (
+    (cardA.name === "Tornado" && SPLASH_FOR_TORNADO.has(cardB.name)) ||
+    (cardB.name === "Tornado" && SPLASH_FOR_TORNADO.has(cardA.name))
+  ) {
+    return {
+      weight: w,
+      category: "Defense Combo",
+      reason: `Tornado groups enemy troops tightly inside overlapping splash hits.`,
+    };
+  }
+  if (
+    (FRONTLINE_TANKS.has(cardA.name) && BACKLINE_SHOOTERS.has(cardB.name)) ||
+    (FRONTLINE_TANKS.has(cardB.name) && BACKLINE_SHOOTERS.has(cardA.name))
+  ) {
+    return {
+      weight: w,
+      category: "Counterpush",
+      reason: `Frontline tank absorbs hits cleanly while ranged support clears safely.`,
+    };
+  }
+  return null;
 }
 
 /**
@@ -585,6 +740,9 @@ export function pairComboWeight(cardA: Card, cardB: Card): number {
   if (ZAP_BAIT_CARDS.has(cardA.name) && ZAP_BAIT_CARDS.has(cardB.name)) {
     score += explicit ? 0.8 : 2.5;
   }
+  if (FIREBALL_BAIT_CARDS.has(cardA.name) && FIREBALL_BAIT_CARDS.has(cardB.name)) {
+    score += explicit ? 0.8 : 3.2;
+  }
   if (
     (cardA.name === "Tornado" && SPLASH_FOR_TORNADO.has(cardB.name)) ||
     (cardB.name === "Tornado" && SPLASH_FOR_TORNADO.has(cardA.name))
@@ -627,6 +785,10 @@ export function incrementalComboGain(candidate: Card, existing: Card[]): number 
   if (ZAP_BAIT_CARDS.has(candidate.name)) {
     const zapPeers = existing.filter((c) => ZAP_BAIT_CARDS.has(c.name)).length;
     if (zapPeers >= 1) baitMomentum += Math.min(3.5, zapPeers * 1.4);
+  }
+  if (FIREBALL_BAIT_CARDS.has(candidate.name)) {
+    const fbPeers = existing.filter((c) => FIREBALL_BAIT_CARDS.has(c.name)).length;
+    if (fbPeers >= 1) baitMomentum += Math.min(4.2, fbPeers * 1.6);
   }
 
   // Discourage stacking >= 2 heavy spells unless explicit combo (e.g. Exenado+Rocket)
@@ -733,6 +895,19 @@ export function evaluateDeckCombos(
       reason: `${zapBait.map((c) => c.name).join(", ")} force the opponent to burn reset spells early.`,
     });
     positiveWeightSum += zapBait.length * 3;
+  }
+
+  const fbBait = cards.filter((c) => FIREBALL_BAIT_CARDS.has(c.name));
+  if (fbBait.length >= 3) {
+    combos.push({
+      id: "cluster-fireball-bait",
+      title: `Fireball bait cluster (${fbBait.length} threats)`,
+      category: "Bait Overload",
+      cards: fbBait.map((c) => c.name),
+      strength: Math.min(100, 72 + fbBait.length * 6.8),
+      reason: `${fbBait.map((c) => c.name).join(", ")} exhaust medium spells so surviving supports take towers.`,
+    });
+    positiveWeightSum += fbBait.length * 3.4;
   }
 
   const tornado = cards.find((c) => c.name === "Tornado");

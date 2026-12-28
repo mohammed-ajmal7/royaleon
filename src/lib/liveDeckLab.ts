@@ -300,8 +300,8 @@ export async function recommendFromTop100(collection:Card[], q:Constraints, meta
   }
   rows.sort((a,b)=>b.recommendationScore-a.recommendationScore||key(a.cards).localeCompare(key(b.cards)));
   const result:LiveCandidate[]=[];
-  for(const row of rows)if(result.every(old=>row.cards.filter(c=>old.cards.some(x=>x.id===c.id)).length<=6)) {
-    result.push(row);if(result.length===5)break;
+  for(const row of rows)if(result.every(old=>row.cards.filter(c=>old.cards.some(x=>x.id===c.id)).length<=7)) {
+    result.push(row);if(result.length===18)break;
   }
   return result;
 }

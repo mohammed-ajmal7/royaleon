@@ -1,8 +1,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import {
+  GraphicalCheckbox,
+  GraphicalNumberInput,
+  GraphicalProgress,
+  GraphicalRange,
+} from "../src/components/GraphicalControls";
 import type { Card } from "../src/lib/model";
 import {
   CardPreferenceChips,
@@ -121,4 +127,70 @@ test("small-phone stylesheet compacts forms and anchors dropdown drawers safely"
   assert.match(revampCss, /\.ri-gs-dropdown/);
   assert.match(revampCss, /@media \(max-width: 560px\)/);
   assert.match(revampCss, /grid-template-columns: repeat\(2, minmax\(0, 1fr\)\) !important/);
+});
+
+test("zero native system UI controls remain across all TSX components and routes", () => {
+  const dirs = [
+    new URL("../src/app/", import.meta.url),
+    new URL("../src/components/", import.meta.url),
+  ];
+  const checkedFiles: string[] = [];
+  for (const dir of dirs) {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith(".tsx")) continue;
+      checkedFiles.push(entry.name);
+      const raw = readFileSync(new URL(entry.name, dir), "utf8");
+      const content = raw.replace(/\/\*[\s\S]*?\*\//g, "");
+      assert.doesNotMatch(content, /<select[\s>]/, `${entry.name} should not use native <select>`);
+      assert.doesNotMatch(
+        content,
+        /type=["'](?:checkbox|radio|number|search|range|date|time|datetime-local|month|week|color|file)["']/,
+        `${entry.name} should not use native OS input controls`,
+      );
+      assert.doesNotMatch(content, /<progress[\s>]/, `${entry.name} should not use native <progress>`);
+      assert.doesNotMatch(content, /<meter[\s>]/, `${entry.name} should not use native <meter>`);
+    }
+  }
+  assert.ok(checkedFiles.length >= 30);
+});
+
+test("GraphicalControls render accessible custom checkbox, stepper, range, and progress UI", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(
+      "div",
+      null,
+      React.createElement(GraphicalCheckbox, {
+        checked: true,
+        label: "Compare at same level",
+        onChange: () => {},
+      }),
+      React.createElement(GraphicalNumberInput, {
+        ariaLabel: "Gold balance",
+        value: 50000,
+        min: 0,
+        suffix: "/ 5000000",
+        onChangeText: () => {},
+      }),
+      React.createElement(GraphicalRange, {
+        ariaLabel: "Defense priority",
+        value: 45,
+        min: 5,
+        max: 80,
+        onChange: () => {},
+      }),
+      React.createElement(GraphicalProgress, {
+        ariaLabel: "Sync progress",
+        value: 3,
+        max: 10,
+      }),
+    ),
+  );
+  assert.match(html, /role="checkbox"/);
+  assert.match(html, /aria-checked="true"/);
+  assert.match(html, /Decrease Gold balance/);
+  assert.match(html, /Increase Gold balance/);
+  assert.match(html, /role="slider"/);
+  assert.match(html, /aria-valuenow="45"/);
+  assert.match(html, /role="progressbar"/);
+  assert.match(html, /width:30%/);
 });
