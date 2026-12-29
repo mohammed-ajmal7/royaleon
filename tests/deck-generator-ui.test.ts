@@ -9,17 +9,17 @@ import { rolesFor, type Card } from "../src/lib/model";
 import { generateSelfMadeDecks } from "../src/lib/selfMadeDeckLab";
 
 test("Deck generator places icon-led Playstyle and Max elixir controls at the lower right",()=>{
-  const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
+  const collectionPanel=readFileSync(new URL("../src/components/CollectionDeckBuilderPanel.tsx",import.meta.url),"utf8");
   const layout=readFileSync(new URL("../src/app/layout.tsx",import.meta.url),"utf8");
   const analysis=readFileSync(new URL("../src/components/DeckCandidateAnalysis.tsx",import.meta.url),"utf8");
   const css=readFileSync(new URL("../src/app/deck-generator.css",import.meta.url),"utf8");
 
   assert.ok(layout.includes('import "./deck-generator.css"'));
-  assert.ok(page.includes('<Swords size={15} aria-hidden="true"/> Playstyle'));
-  assert.ok(page.includes('<Flame size={15} aria-hidden="true"/> Max elixir'));
-  assert.ok(page.includes("Generate best deck"));
-  assert.ok(page.includes("mechanics,focus,localBattles"));
-  assert.ok(page.includes("<DeckCandidateAnalysis candidate={result}"));
+  assert.ok(collectionPanel.includes("<Swords size={15} aria-hidden=\"true\" /> Playstyle"));
+  assert.ok(collectionPanel.includes("<Flame size={15} aria-hidden=\"true\" /> Max elixir"));
+  assert.ok(collectionPanel.includes("Generate best deck"));
+  assert.ok(collectionPanel.includes("mechanics, focus, battles"));
+  assert.ok(collectionPanel.includes("<DeckCandidateAnalysis candidate={cand}"));
   assert.ok(analysis.includes("candidate.playstyle.factors"));
   assert.ok(analysis.includes("candidate.playstyle.tradeoffs"));
   assert.ok(analysis.includes("[slot.chosen,...slot.alternatives]"));
@@ -31,8 +31,9 @@ test("Deck generator places icon-led Playstyle and Max elixir controls at the lo
   const preferences=readFileSync(new URL("../src/components/DeckGeneratorPreferences.tsx",import.meta.url),"utf8");
   assert.ok(preferences.includes("Must include — cards you like"));
   assert.ok(preferences.includes("Avoid — cards you do not want"));
-  assert.ok(page.includes("minLevel:minDeckLevel"));
-  assert.ok(page.includes("include:includeCardIds,exclude:excludeCardIds"));
+  assert.ok(collectionPanel.includes("minLevel,"));
+  assert.ok(collectionPanel.includes("include: includeIds,"));
+  assert.ok(collectionPanel.includes("exclude: excludeIds,"));
   assert.ok(css.includes(".ri-generator-preferences"));
   assert.ok(css.includes("html[data-theme=\"dark\"] .ri-deck-laboratory"));
 });
@@ -59,8 +60,12 @@ test("Deck Laboratory removes Brutal Mode and parses live global deck events",()
   const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
   const css=readFileSync(new URL("../src/app/deck-generator.css",import.meta.url),"utf8");
   assert.doesNotMatch(lab,/Brutal Mode|generateBrutalDecks|BrutalDeckPanel|100% WIN/);
-  assert.match(lab,/useState<"global"\|"collection"\|"favourite"\|"events">\("global"\)/);
+  assert.match(lab,/useState<"global"\|"favourite"\|"collection"\|"excellent"\|"syncing">\("global"\)/);
   assert.match(lab,/Global Deck Finder/);
+  assert.match(lab,/Favourite Card/);
+  assert.match(lab,/Most Syncing Decks/);
+  assert.match(lab,/Excellent Deck/);
+  assert.doesNotMatch(lab,/6-Factor Builder|Event Builder|CoverageDeckBuilderPanel|EventDeckBuilderPanel/);
   assert.match(lab,/<span>Playstyle<\/span><GraphicalSelect compact ariaLabel="Global deck playstyle" value=\{focus\}/);
   assert.doesNotMatch(lab,/<select/);
   assert.match(lab,/buffer\.split\("\\n"\)/);
@@ -68,9 +73,9 @@ test("Deck Laboratory removes Brutal Mode and parses live global deck events",()
   assert.match(lab,/Minimum card level/);
   assert.match(lab,/include:includeIds,exclude:excludeIds/);
   assert.match(lab,/Collection Builder/);
-  assert.match(page,/<DeckLaboratory[\s\S]*collectionBuilder=\{<section/);
+  assert.match(page,/<DeckLaboratory[\s\S]*collectionBuilder=\{<CollectionDeckBuilderPanel/);
   assert.doesNotMatch(page,/ri-deck-workspace-tabs|deckWorkspace/);
-  assert.match(css,/\.ri-deck-laboratory \.ri-lab-tabs\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css,/\.ri-deck-laboratory \.ri-lab-tabs\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
 });
 
 test("Collection builder is a first-class Deck Laboratory workspace",()=>{
@@ -80,9 +85,9 @@ test("Collection builder is a first-class Deck Laboratory workspace",()=>{
   assert.match(lab,/view==="collection"&&<div className="ri-lab-collection">\{collectionBuilder/);
   assert.match(lab,/Collection Builder/);
   assert.match(lab,/collectionBuilder\?:ReactNode/);
-  assert.match(page,/<DeckLaboratory[\s\S]*collectionBuilder=\{<section/);
+  assert.match(page,/<DeckLaboratory[\s\S]*collectionBuilder=\{<CollectionDeckBuilderPanel/);
   assert.doesNotMatch(page,/ri-deck-workspace-tabs|deckWorkspace/);
-  assert.match(css,/\.ri-deck-laboratory \.ri-lab-tabs\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css,/\.ri-deck-laboratory \.ri-lab-tabs\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
 });
 
 test("deck summary pills label average elixir and four-card cycle quality",()=>{
@@ -119,16 +124,17 @@ test("Advanced Workspace and every optimizer use shared special-slot assignments
   assert.ok(legacy.includes("setSnapshotState({...snapshot,deck:applySpecialSlotAssignments(snapshot.deck)})"));
   assert.ok(brutal.includes("cards:applySpecialSlotAssignments(cards)"));
   assert.ok(live.includes("cards:equippedCards"));
-  assert.ok(selfMade.includes("cards:applySpecialSlotAssignments(cards)"));
+  assert.match(selfMade,/cards:\s*applySpecialSlotAssignments\(orderedCards\)/);
   const selfPanel=readFileSync(new URL("../src/components/SelfMadeDeckPanel.tsx",import.meta.url),"utf8");
   const slots=readFileSync(new URL("../src/lib/specialDeckSlots.ts",import.meta.url),"utf8");
   const brutalPanel=readFileSync(new URL("../src/components/BrutalDeckPanel.tsx",import.meta.url),"utf8");
-  const lab=readFileSync(new URL("../src/components/DeckLaboratory.tsx",import.meta.url),"utf8");
+  const globalStudio=readFileSync(new URL("../src/components/GlobalDeckFinderStudio.tsx",import.meta.url),"utf8");
   assert.ok(selfPanel.includes("item.cards.map((card, position)"));
   assert.ok(slots.includes('position:slot==="Evolution"?1:slot==="Hero"?2:3'));
   assert.ok(slots.includes('position: 3'));
   assert.ok(brutalPanel.includes("card.specialSlot"));
-  assert.ok(lab.includes('card.specialSlot?" · "+card.specialSlot+" slot · "+'));
+  assert.ok(globalStudio.includes("applySpecialSlotAssignments"));
+  assert.ok(globalStudio.includes("resolveDeckSlot(card, slotIdx, hasEvoChamp)"));
 });
 
 test("SelfMadeDeckPanel labels Archer Queen Evolution slot exceptions accurately",()=>{

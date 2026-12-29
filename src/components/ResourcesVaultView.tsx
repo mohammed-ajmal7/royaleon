@@ -27,6 +27,7 @@ import {
 } from "../lib/upgradeResources";
 import { CardFormIcon } from "./CardFormIcon";
 import { ElixirIcon } from "./ElixirIcon";
+import { GraphicalNumberInput } from "./GraphicalControls";
 import { ResourceIcon } from "./ResourceIcon";
 
 export type ResourcePlanScope = "deck" | "collection" | "all";
@@ -93,9 +94,21 @@ export function ResourcesVaultView({
     const ratio = item.cap ? Math.min(100, Math.round((val / item.cap) * 100)) : 0;
     const isFull = item.cap != null && val >= item.cap;
     const synced = isApiSyncedKey(item.key, inventory);
+    const step =
+      item.key === "gold"
+        ? 1000
+        : item.key === "starPoints" || item.key === "crystals"
+          ? 100
+          : item.key === "commonWildCards"
+            ? 50
+            : item.key === "rareWildCards"
+              ? 10
+              : item.key === "epicWildCards"
+                ? 5
+                : 1;
 
     return (
-      <label
+      <div
         key={item.key}
         className={`ri-res-tile is-${item.tone}${isFull ? " is-full" : ""}`}
       >
@@ -113,19 +126,18 @@ export function ResourcesVaultView({
           <ResourceIcon resource={item.key} size={36} className="ri-res-svg" />
         </div>
 
-        <div className="ri-res-input-row">
-          <input
-            type="number"
-            min={0}
-            inputMode="numeric"
-            aria-label={item.label}
-            value={val}
-            onChange={(e) =>
-              onChangeResource(item.key, Math.max(0, Math.trunc(Number(e.target.value) || 0)))
-            }
-          />
-          {item.cap != null && <span className="ri-res-cap">/ {item.cap}</span>}
-        </div>
+        <GraphicalNumberInput
+          compact
+          min={0}
+          step={step}
+          ariaLabel={item.label}
+          value={val}
+          suffix={item.cap != null ? `/ ${item.cap}` : undefined}
+          onChangeText={(next) =>
+            onChangeResource(item.key, Math.max(0, Math.trunc(Number(next) || 0)))
+          }
+          className="ri-res-input-row"
+        />
 
         {item.cap != null && (
           <div className="ri-res-fill-track" aria-hidden="true">
@@ -133,7 +145,7 @@ export function ResourcesVaultView({
           </div>
         )}
         <small className="ri-res-hint">{item.effectHint}</small>
-      </label>
+      </div>
     );
   };
 

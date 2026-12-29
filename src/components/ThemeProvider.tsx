@@ -1,15 +1,37 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
 type Theme = "light" | "dark";
+
+type ThemeContextValue = {
+  theme: Theme;
+  toggleTheme: () => void;
+  customCursor: boolean;
+  toggleCustomCursor: () => void;
+};
+
+const ThemeContext = createContext<ThemeContextValue>({
+  theme: "light",
+  toggleTheme: () => {},
+  customCursor: true,
+  toggleCustomCursor: () => {},
+});
+
+export function useThemeControl() {
+  return useContext(ThemeContext);
+}
 
 function applyTheme(theme: Theme) {
   const root = document.documentElement;
   root.dataset.theme = theme;
   root.style.colorScheme = theme;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#0c1220" : "#f7f8fa");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#081427" : "#f7f8fa");
+}
+
+function applyCursorPreference(enabled: boolean) {
+  document.documentElement.dataset.royaleonCursor = enabled ? "on" : "off";
 }
 
 function readSavedTheme(): Theme {
@@ -20,8 +42,17 @@ function readSavedTheme(): Theme {
   }
 }
 
+function readSavedCursor(): boolean {
+  try {
+    return window.localStorage.getItem("royaleon-custom-cursor") !== "off";
+  } catch {
+    return true;
+  }
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setTheme] = useState<Theme>("light");
+  const [customCursor, setCustomCursor] = useState<boolean>(true);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -29,8 +60,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     // value so the button label and the rendered palette cannot disagree.
     const bootstrapped = document.documentElement.dataset.theme;
     const next: Theme = bootstrapped === "dark" ? "dark" : readSavedTheme();
+    const nextCursor = readSavedCursor();
     applyTheme(next);
+    applyCursorPreference(nextCursor);
     setTheme(next);
+    setCustomCursor(nextCursor);
     setReady(true);
   }, []);
 
@@ -46,19 +80,35 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
+  function toggleCustomCursor() {
+    const next = !customCursor;
+    applyCursorPreference(next);
+    setCustomCursor(next);
+    try {
+      window.localStorage.setItem("royaleon-custom-cursor", next ? "on" : "off");
+    } catch {
+      // Keep preference in memory for this session
+    }
+  }
+
   useEffect(() => {
     function syncFromOtherTab(event: StorageEvent) {
-      if (event.key !== "royaleon-theme") return;
-      const next: Theme = event.newValue === "dark" ? "dark" : "light";
-      applyTheme(next);
-      setTheme(next);
+      if (event.key === "royaleon-theme") {
+        const next: Theme = event.newValue === "dark" ? "dark" : "light";
+        applyTheme(next);
+        setTheme(next);
+      } else if (event.key === "royaleon-custom-cursor") {
+        const next = event.newValue !== "off";
+        applyCursorPreference(next);
+        setCustomCursor(next);
+      }
     }
     window.addEventListener("storage", syncFromOtherTab);
     return () => window.removeEventListener("storage", syncFromOtherTab);
   }, []);
 
   return (
-    <>
+    <ThemeContext.Provider value={{ theme, toggleTheme, customCursor, toggleCustomCursor }}>
       {children}
       {ready && (
         <button
@@ -73,6 +123,6 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           <span>{theme === "light" ? "Dark" : "White"}</span>
         </button>
       )}
-    </>
+    </ThemeContext.Provider>
   );
 }

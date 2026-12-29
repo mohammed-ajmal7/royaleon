@@ -1,13 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaults, key } from "../src/lib/engine";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { defaults, key, legal } from "../src/lib/engine";
 import { rolesFor, type Card } from "../src/lib/model";
 import type { MechanicsCatalog, MechanicsCard } from "../src/lib/mechanics";
 import {
   SELF_SLOTS,
   qualifiesForSelfSlot,
   generateSelfMadeDecks,
+  getExactSlotReplacements,
+  applySlotReplacementToCandidate,
 } from "../src/lib/selfMadeDeckLab";
+import { CollectionDeckBuilderPanel } from "../src/components/CollectionDeckBuilderPanel";
 import { assessStrategy, focusChoices } from "../src/lib/deckStrategy";
 import { buildDeckPlaybook } from "../src/lib/deckPlaybook";
 import { generateBrutalDecks } from "../src/lib/brutalDeckLab";
@@ -78,7 +83,7 @@ test("self-made eight roles are distinct, owned, and do not borrow global usage"
   }
   assert.ok(best.score >= 0 && best.score <= 100);
   assert.ok(best.synergyScore >= 0 && best.synergyScore <= 100);
-  assert.ok(result.candidates.length <= 5);
+  assert.ok(result.candidates.length <= 10);
   assert.equal(best.playstyle.focus,"balanced");
   assert.ok(best.playstyle.score >= 0 && best.playstyle.score <= 100);
   assert.ok(best.strategy.scenarios.some(s => s.id === "air"));
@@ -228,7 +233,75 @@ test("role-specific measured DPS beats a higher-level but weaker owned air defen
     ranked.find(x=>x.card.id===high.id)!.grade);
   assert.ok(ranked.find(x=>x.card.id===low.id)!.numericCoverage>0);
   assert.ok(ranked.find(x=>x.card.id===low.id)!.measured.some(x=>
-    x.label==="Anti-air DPS" && x.value===520));
+    x.label==="Anti-air hit damage" && x.value===520));
+});
+
+test("combat rating values fast hit speed (0.8s), hit damage, high HP (3114), and ground+air targeting without DPS",()=>{
+  const dartStyle=ownWithRoles("Fast Dart Scout",221,14,3,["Air defense","Ground defense"]);
+  const slowGround=ownWithRoles("Slow Ground Unit",222,14,3,["Ground defense"]);
+  const tankAnchor=ownWithRoles("Heavy Tank Anchor",223,14,4,["Mini tank","Ground defense"]);
+  const cards=[...collection,dartStyle,slowGround,tankAnchor];
+  const mechanics:MechanicsCatalog={
+    source:"test hit-speed combat data",fetchedAt:"2026-11-18T00:00:00Z",
+    warnings:[],cards:[
+      {
+        ...mockMechanics(dartStyle.id,dartStyle.name,0,108,350),
+        hitSpeedSeconds:0.8,
+        targetsAir:true,
+        targetsGround:true,
+      },
+      {
+        ...mockMechanics(slowGround.id,slowGround.name,0,108,350),
+        hitSpeedSeconds:2.0,
+        targetsAir:false,
+        targetsGround:true,
+      },
+      {
+        ...mockMechanics(tankAnchor.id,tankAnchor.name,0,180,3114),
+        hitSpeedSeconds:1.4,
+        targetsAir:false,
+        targetsGround:true,
+      },
+    ],
+  };
+  const result=generateSelfMadeDecks(cards,defaults,mechanics);
+  assert.ok(result.candidates.length>0);
+  const groundSlot=result.candidates[0].slots.find(s=>s.id==="ground")!;
+  const ranked=[groundSlot.chosen,...groundSlot.alternatives];
+  const fastEntry=ranked.find(x=>x.card.id===dartStyle.id)!;
+  const slowEntry=ranked.find(x=>x.card.id===slowGround.id)!;
+  const tankEntry=ranked.find(x=>x.card.id===tankAnchor.id)!;
+  assert.ok(fastEntry.grade > slowEntry.grade, "0.8s hit speed + Ground & Air should beat 2.0s Ground-only");
+  assert.equal(fastEntry.hitSpeed,0.8);
+  assert.equal(tankEntry.hp,3114);
+  assert.ok(fastEntry.measured.some(m=>m.label==="Hit speed" && m.value===0.8));
+  assert.ok(!fastEntry.measured.some(m=>m.unit==="DPS"));
+});
+
+test("generateSelfMadeDecks produces up to 10 diverse deck combinations on a rich collection",()=>{
+  const rich:Card[]=[
+    ...collection,
+    own("Battle Ram",501,14,4),
+    own("Royal Hogs",502,14,5),
+    own("Miner",503,14,3),
+    own("Mega Minion",504,14,3),
+    own("Electro Wizard",505,14,4),
+    own("Dart Goblin",506,14,3),
+    own("Firecracker",507,14,3,true),
+    own("Hunter",508,14,4),
+    own("Dark Prince",509,14,4),
+    own("Ice Golem",510,14,2),
+    own("Tesla",511,14,4),
+    own("Arrows",512,14,3),
+    own("Zap",513,14,2),
+    own("Poison",514,14,4),
+  ];
+  const res=generateSelfMadeDecks(rich,defaults,null,"balanced");
+  assert.equal(res.candidates.length,10,"Expected top 10 diverse combinations from rich collection");
+  for(const c of res.candidates){
+    assert.equal(c.cards.length,8);
+    assert.equal(legal(c.cards),true);
+  }
 });
 
 test("only owned cards enter full role rankings; special unlocks are not fake DPS",()=>{
@@ -290,4 +363,80 @@ test("brutal optimizer searches owned cards, honors preferences and scores the s
     card.specialSlot==="Evolution" ? card.active==="evolution" :
     card.specialSlot==="Hero" ? card.active==="hero"||card.active==="champion" :
     card.active==="evolution"||card.active==="hero"||card.active==="champion"));
+});
+
+test("getExactSlotReplacements returns at most 5 exact same-role owned substitutes and applySlotReplacementToCandidate swaps cleanly", () => {
+  const expandedCollection: Card[] = [
+    ...collection,
+    own("Mega Minion", 201, 13, 3),
+    own("Phoenix", 202, 13, 4),
+    own("Flying Machine", 203, 13, 4),
+    own("Dart Goblin", 204, 13, 3),
+    own("Firecracker", 205, 13, 3, true),
+    own("Electro Dragon", 206, 13, 5),
+    own("Hunter", 207, 13, 4),
+  ];
+
+  const built = generateSelfMadeDecks(expandedCollection, defaults, null, "balanced");
+  assert.ok(built.candidates.length >= 1);
+  const team = built.candidates[0]!;
+  const airSlot = team.slots.find((s) => s.id === "air")!;
+  const deckIds = new Set(team.cards.map((c) => c.id));
+
+  const replacements = getExactSlotReplacements(
+    team,
+    airSlot.chosen.card.id,
+    expandedCollection,
+    defaults,
+    null,
+    "balanced",
+    [],
+    5,
+  );
+
+  assert.ok(replacements.length >= 1 && replacements.length <= 5, `expected 1..5 exact replacements, got ${replacements.length}`);
+  for (let i = 0; i < replacements.length; i++) {
+    const rep = replacements[i]!;
+    assert.equal(rep.rank, i + 1);
+    assert.equal(rep.slotId, "air");
+    assert.ok(qualifiesForSelfSlot("air", rep.candidate.card));
+    assert.equal(deckIds.has(rep.candidate.card.id), false, "replacement must not duplicate an existing card in deck");
+  }
+
+  const chosenRep = replacements[0]!;
+  const updated = applySlotReplacementToCandidate(
+    team,
+    airSlot.chosen.card.id,
+    chosenRep.candidate.card.id,
+    expandedCollection,
+    defaults,
+    null,
+    "balanced",
+    [],
+  );
+  assert.ok(updated);
+  assert.equal(legal(updated!.cards), true);
+  assert.ok(updated!.cards.some((c) => c.id === chosenRep.candidate.card.id));
+  assert.equal(updated!.cards.some((c) => c.id === airSlot.chosen.card.id), false);
+  assert.equal(updated!.slots.find((s) => s.id === "air")?.chosen.card.id, chosenRep.candidate.card.id);
+});
+
+test("CollectionDeckBuilderPanel renders controls cleanly with no native select or pre-opened replacement drawers", () => {
+  const html = renderToStaticMarkup(
+    React.createElement(CollectionDeckBuilderPanel, {
+      cards: collection,
+      currentDeck: collection.slice(0, 8),
+      cap: 16,
+      playerTag: "#TEST",
+      mechanics: null,
+      mechanicsStatus: "ready",
+      battles: [],
+      onChooseDeck: () => {},
+    }),
+  );
+
+  assert.match(html, /Collection deck builder/);
+  assert.match(html, /Generate best deck/);
+  assert.doesNotMatch(html, /<select[\s>]/);
+  assert.doesNotMatch(html, /Exact replacements for/);
 });

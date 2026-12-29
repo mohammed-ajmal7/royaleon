@@ -27,15 +27,15 @@ export function DeckCandidateAnalysis({
     </details>
     <details className="ri-role-details"><summary>Role breakdown · all owned alternatives ranked <ChevronRight size={16}/></summary>
       {candidate.slots.map(slot=><details key={slot.id} className="ri-role-row"><summary><strong>{slot.label}</strong><span>{slot.chosen.card.name} · {slot.chosen.grade}/100 · {slot.considered} checked</span></summary>
-        <p>Lv {slot.chosen.card.level} · HP {displayStat(slot.chosen.hp)} · DPS {displayStat(slot.chosen.dps)} · Damage {displayStat(slot.chosen.damage)} · Range {displayStat(slot.chosen.range)} tiles · Splash {displayStat(slot.chosen.splash)} tiles · Evidence coverage {Math.round(slot.chosen.confidence*100)}%</p>
+        <p>Lv {slot.chosen.card.level} · HP {displayStat(slot.chosen.hp)} · Damage {displayStat(slot.chosen.damage)} · Hit speed {slot.chosen.hitSpeed===null?"—":slot.chosen.hitSpeed+"s"} · Range {displayStat(slot.chosen.range)} tiles · Splash {displayStat(slot.chosen.splash)} tiles · {slot.chosen.target} · Evidence {Math.round(slot.chosen.confidence*100)}%</p>
         <p>{slot.chosen.evidence}</p>
         {slot.chosen.measured.length>0&&<p className="ri-muted">Role metrics: {slot.chosen.measured.map(metric=>metric.label+" "+metric.value+" "+metric.unit+" · "+metric.relative+"% of your role benchmark").join(" · ")}</p>}
-        {slot.chosen.evolved&&<p className="ri-muted">Published {slot.chosen.evolved.form} at Lv {slot.chosen.card.level}: HP {displayStat(slot.chosen.evolved.hp)} · Damage {displayStat(slot.chosen.evolved.damage)} · DPS {displayStat(slot.chosen.evolved.dps)}. Only source-published values are shown.</p>}
+        {slot.chosen.evolved&&<p className="ri-muted">Published {slot.chosen.evolved.form} at Lv {slot.chosen.card.level}: HP {displayStat(slot.chosen.evolved.hp)} · Damage {displayStat(slot.chosen.evolved.damage)}. Only source-published values are shown.</p>}
         {slot.alternatives.length>0&&<details className="ri-role-ranking"><summary>Full ranking · {slot.considered} owned candidates checked</summary>
-          <div className="ri-role-ranking-scroll"><table><thead><tr><th>Card</th><th>Level</th><th>Elixir</th><th>HP</th><th>Damage</th><th>DPS</th><th>Hit interval</th><th>Range</th><th>Splash</th><th>Targets</th><th>Evo / Hero</th><th>Ability</th><th>Numeric coverage</th><th>Evidence</th><th>Role score</th></tr></thead>
+          <div className="ri-role-ranking-scroll"><table><thead><tr><th>Card</th><th>Level</th><th>Elixir</th><th>HP</th><th>Damage</th><th>Hit speed</th><th>Range</th><th>Splash</th><th>Targets</th><th>Evo / Hero</th><th>Ability</th><th>Numeric coverage</th><th>Evidence</th><th>Role score</th></tr></thead>
             <tbody>{[slot.chosen,...slot.alternatives].map((entry,index)=><tr key={entry.card.id}>
               <td>{index===0?"★ ":""}{entry.card.name}</td><td>{entry.card.level??"—"}</td><td>{entry.card.elixir??"—"}</td>
-              <td>{displayStat(entry.hp)}</td><td>{displayStat(entry.damage)}</td><td>{displayStat(entry.dps)}</td>
+              <td>{displayStat(entry.hp)}</td><td>{displayStat(entry.damage)}</td>
               <td>{entry.hitSpeed===null?"—":entry.hitSpeed+"s"}</td><td>{entry.range===null?"—":entry.range+" tiles"}</td>
               <td>{entry.splash===null?"—":entry.splash+" tiles"}</td>
               <td>{entry.target}</td>

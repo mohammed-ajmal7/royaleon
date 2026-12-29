@@ -33,4 +33,14 @@ CREATE TABLE `ri_snapshots` (
 	PRIMARY KEY(`owner`, `tag`, `id`)
 );
 --> statement-breakpoint
-CREATE INDEX `ri_snapshots_time` ON `ri_snapshots` (`owner`,`tag`,`observed`);
+CREATE INDEX `ri_snapshots_time` ON `ri_snapshots` (`owner`,`tag`,`observed`);--> statement-breakpoint
+CREATE TABLE IF NOT EXISTS `ri_saved_tags` (
+	`owner` text NOT NULL,
+	`tag` text NOT NULL,
+	`active` integer NOT NULL DEFAULT 0,
+	`updated_at` text NOT NULL,
+	`payload` text NOT NULL,
+	PRIMARY KEY(`owner`, `tag`)
+);
+--> statement-breakpoint
+CREATE INDEX IF NOT EXISTS `ri_saved_tags_owner` ON `ri_saved_tags` (`owner`,`updated_at`);

@@ -9,6 +9,7 @@ import {
   Crosshair,
   Layers3,
   Plus,
+  Repeat2,
   Scale,
   Search,
   Shield,
@@ -511,20 +512,47 @@ export function topSampleSelectOptions(): GraphicalSelectOption<GlobalRankedLimi
 export function maxElixirSelectOptions(): GraphicalSelectOption<number>[] {
   const tiers: Record<number, { subtitle: string; badge: string }> = {
     3: { subtitle: "Ultra-fast 4-card cycle", badge: "Hyper" },
-    3.5: { subtitle: "Fast pressure rotation", badge: "Fast" },
+    3.2: { subtitle: "Aggressive bait & chip", badge: "Fast" },
+    3.4: { subtitle: "Fast pressure rotation", badge: "Fast" },
+    3.5: { subtitle: "Fast tempo standard", badge: "Fast" },
+    3.6: { subtitle: "Balanced cycle control", badge: "Tempo" },
+    3.8: { subtitle: "Versatile hybrid range", badge: "Mid" },
     4: { subtitle: "Balanced tempo range", badge: "Mid" },
+    4.2: { subtitle: "Solid dual-spell bridge", badge: "Mid+" },
+    4.4: { subtitle: "All-6 fortress standard", badge: "Fortress" },
     4.5: { subtitle: "Standard beatdown cap", badge: "Control" },
     5: { subtitle: "Heavy tank allowance", badge: "Heavy" },
     5.5: { subtitle: "Double-tank ceiling", badge: "XL" },
     6: { subtitle: "Very heavy builds", badge: "Mega" },
     7: { subtitle: "No elixir limit", badge: "Open" },
   };
-  return [3, 3.5, 4, 4.5, 5, 5.5, 6, 7].map((cost) => ({
+  return [3, 3.2, 3.4, 3.5, 3.6, 3.8, 4, 4.2, 4.4, 4.5, 5, 5.5, 6, 7].map((cost) => ({
     value: cost,
     label: `${cost} max`,
     subtitle: tiers[cost]?.subtitle ?? "Average deck cost cap",
     badge: tiers[cost]?.badge,
     icon: <ElixirIcon cost={cost} size={18} decorative />,
+  }));
+}
+
+/** Builds graphical options for maximum 4-card cycle cost selectors. */
+export function maxCycleSelectOptions(): GraphicalSelectOption<number>[] {
+  const tiers: Record<number, { label: string; subtitle: string; badge: string }> = {
+    7: { label: "7 cycle max", subtitle: "Hyper 1–2 elixir rotation", badge: "Hyper" },
+    8: { label: "8 cycle max", subtitle: "Rapid bait / hog out-cycle", badge: "Blitz" },
+    9: { label: "9 cycle max", subtitle: "Fast 4-card cycle (optimal)", badge: "Fast" },
+    10: { label: "10 cycle max", subtitle: "Strong rotation score ceiling", badge: "Sharp" },
+    11: { label: "11 cycle max", subtitle: "Balanced hybrid cycle", badge: "Mid" },
+    12: { label: "12 cycle max", subtitle: "Control / heavier defenders", badge: "Control" },
+    14: { label: "14 cycle max", subtitle: "Heavy beatdown allowance", badge: "Heavy" },
+    99: { label: "Any cycle", subtitle: "No 4-card cycle cap", badge: "Open" },
+  };
+  return [7, 8, 9, 10, 11, 12, 14, 99].map((cycle) => ({
+    value: cycle,
+    label: tiers[cycle]?.label ?? `${cycle} cycle max`,
+    subtitle: tiers[cycle]?.subtitle ?? "Maximum sum of 4 cheapest cards",
+    badge: tiers[cycle]?.badge,
+    icon: <Repeat2 size={14} />,
   }));
 }
 
