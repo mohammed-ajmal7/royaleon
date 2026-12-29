@@ -14,6 +14,13 @@ import { resolveMechanics, type MechanicsCatalog } from "./mechanics";
 import type { FormUsageStats } from "./formUsageClient";
 import type { Card } from "./model";
 import { applySpecialSlotAssignments, assignSpecialSlots, type SpecialSlotAssignment } from "./specialDeckSlots";
+import {
+  evaluateDeckCombos,
+  incrementalComboGain,
+  pairComboWeight,
+  topComboPartnersFor,
+  type DeckComboSummary,
+} from "./deckComboEngine";
 
 export type FavouriteStrategyId = "balanced" | "aggressive" | "defensive" | "fast-cycle";
 
@@ -89,6 +96,7 @@ export type FavouriteDeckRecommendation = {
   strategy: StrategyReport;
   playstyle: DeckPlaystyleAnalysis;
   playbook: DeckPlaybook;
+  combos: DeckComboSummary;
   specialSlots: SpecialSlotAssignment[];
   strengths: string[];
   weaknesses: string[];
@@ -227,6 +235,7 @@ function evaluateComposition(
   composition: CompositionScores;
   strategyReport: StrategyReport;
   playstyle: DeckPlaystyleAnalysis;
+  combos: DeckComboSummary;
   evalResult: ReturnType<typeof evaluate>;
   specialSlots: SpecialSlotAssignment[];
   audit: ReturnType<typeof deckAudit>;
@@ -297,6 +306,7 @@ function evaluateComposition(
   const elixirCycle = round1(clamp(elixirFit * 0.55 + rotationScenario * 0.45 + cycleBonus));
 
   const anchorSynergy = evaluateAnchorSynergy(cards, anchor, mechanics, formUsage);
+  const combos = evaluateDeckCombos(cards, mechanics, strategy.focus);
   const pressureScenario = strategyReport.scenarios.find((s) => s.id === "pressure")?.score ?? 0;
   const defensiveBuildings = cards.filter(
     (c) => hasRole(c, "Building") && c.name !== "Elixir Collector",
@@ -320,7 +330,13 @@ function evaluateComposition(
   }
 
   const synergy = round1(
-    clamp(anchorSynergy * 0.42 + strategyReport.score * 0.3 + playstyle.score * 0.28 + strategyAffinity * 0.25),
+    clamp(
+      combos.comboScore * 0.42 +
+        anchorSynergy * 0.28 +
+        strategyReport.score * 0.16 +
+        playstyle.score * 0.14 +
+        strategyAffinity * 0.22,
+    ),
   );
 
   // Actual combat-stat verification coverage via mechanics + real level readiness + legal slots
@@ -348,12 +364,12 @@ function evaluateComposition(
 
   const weights =
     strategy.id === "aggressive"
-      ? { synergy: 0.28, defense: 0.12, tank: 0.1, win: 0.22, spell: 0.11, cycle: 0.09, lvl: 0.08 }
+      ? { synergy: 0.34, defense: 0.11, tank: 0.09, win: 0.2, spell: 0.1, cycle: 0.08, lvl: 0.08 }
       : strategy.id === "defensive"
-        ? { synergy: 0.2, defense: 0.27, tank: 0.21, win: 0.11, spell: 0.1, cycle: 0.05, lvl: 0.06 }
+        ? { synergy: 0.28, defense: 0.25, tank: 0.19, win: 0.1, spell: 0.08, cycle: 0.05, lvl: 0.05 }
         : strategy.id === "fast-cycle"
-          ? { synergy: 0.21, defense: 0.14, tank: 0.11, win: 0.14, spell: 0.1, cycle: 0.24, lvl: 0.06 }
-          : { synergy: 0.24, defense: 0.18, tank: 0.14, win: 0.15, spell: 0.1, cycle: 0.11, lvl: 0.08 };
+          ? { synergy: 0.28, defense: 0.13, tank: 0.1, win: 0.12, spell: 0.09, cycle: 0.22, lvl: 0.06 }
+          : { synergy: 0.32, defense: 0.16, tank: 0.13, win: 0.13, spell: 0.09, cycle: 0.1, lvl: 0.07 };
 
   const weighted =
     composition.synergy * weights.synergy +
@@ -371,6 +387,7 @@ function evaluateComposition(
     composition,
     strategyReport,
     playstyle,
+    combos,
     evalResult,
     specialSlots,
     audit,
@@ -473,7 +490,8 @@ function buildSeedDecks(
   // 2) Construct role-balanced anchor seeds directly across multiple win conditions / flex roles.
   const others = pool.filter((c) => c.id !== anchor.id);
   const anchorSynergies = formUsage?.synergies?.[anchor.id];
-  const scoreSeedCard = (c: Card, preferLowCost: boolean) => {
+  const anchorComboNames = new Set(topComboPartnersFor(anchor.name, 10));
+  const scoreSeedCard = (c: Card, preferLowCost: boolean, currentPicked: Card[] = [anchor]) => {
     const levelPart = ((c.level ?? 0) / Math.max(1, cap)) * 12;
     const m = resolveMechanics(c, mechanics);
     const statBonus = m && (m.dps != null || m.hitpoints != null) ? 3 : 0;
@@ -485,8 +503,10 @@ function buildSeedDecks(
           ? 5
           : 0;
     const rankedSyn = anchorSynergies?.[c.id] ? Math.min(8, Math.log2(anchorSynergies[c.id] + 1) * 2.2) : 0;
+    const pairSyn = pairComboWeight(anchor, c) * 1.5 + incrementalComboGain(c, currentPicked) * 1.25;
+    const anchorPartnerBoost = anchorComboNames.has(c.name) ? 6 : 0;
     const slotAdj = (c.evo ? 1.5 : 0) + (c.hero ? 1.2 : 0);
-    return levelPart + statBonus + costAdj + styleBias + rankedSyn + slotAdj;
+    return levelPart + statBonus + costAdj + styleBias + rankedSyn + pairSyn + anchorPartnerBoost + slotAdj;
   };
 
   const winOptions = hasRole(anchor, "Win condition")
@@ -518,6 +538,25 @@ function buildSeedDecks(
         used.add(winPick.id);
       }
 
+      // First seed variant anchors top curated combo partners of the favourite card / win condition
+      if (variant === 0) {
+        const partnerNames = [
+          ...topComboPartnersFor(anchor.name, 5),
+          ...(winPick.id !== anchor.id ? topComboPartnersFor(winPick.name, 4) : []),
+        ];
+        for (const pName of partnerNames) {
+          if (picked.length >= 4) break;
+          const champCount = picked.filter(isChampion).length;
+          const matchPartner = others.find(
+            (c) => !used.has(c.id) && c.name === pName && (!isChampion(c) || champCount < 2),
+          );
+          if (matchPartner) {
+            picked.push(matchPartner);
+            used.add(matchPartner.id);
+          }
+        }
+      }
+
       for (const pred of roleNeeds) {
         if (picked.length === 8) break;
         const champCount = picked.filter(isChampion).length;
@@ -525,10 +564,10 @@ function buildSeedDecks(
           .filter((c) => !used.has(c.id) && pred(c) && (!isChampion(c) || champCount < 2))
           .sort(
             (a, b) =>
-              scoreSeedCard(b, strategy.id === "fast-cycle" || variant === 1) -
-              scoreSeedCard(a, strategy.id === "fast-cycle" || variant === 1),
+              scoreSeedCard(b, strategy.id === "fast-cycle" || variant === 1, picked) -
+              scoreSeedCard(a, strategy.id === "fast-cycle" || variant === 1, picked),
           );
-        const pick = options[variant % Math.max(1, options.length)];
+        const pick = options[variant % Math.max(1, Math.min(3, options.length))];
         if (pick) {
           picked.push(pick);
           used.add(pick.id);
@@ -539,7 +578,11 @@ function buildSeedDecks(
         const champCount = picked.filter(isChampion).length;
         const fill = others
           .filter((c) => !used.has(c.id) && (!isChampion(c) || champCount < 2))
-          .sort((a, b) => (a.elixir ?? 4) - (b.elixir ?? 4))[0];
+          .sort(
+            (a, b) =>
+              incrementalComboGain(b, picked) - incrementalComboGain(a, picked) ||
+              (a.elixir ?? 4) - (b.elixir ?? 4),
+          )[0];
         if (!fill) break;
         picked.push(fill);
         used.add(fill.id);
@@ -750,6 +793,7 @@ export function buildAroundFavouriteCard(
       strategy: detail.strategyReport,
       playstyle: detail.playstyle,
       playbook,
+      combos: detail.combos,
       specialSlots: detail.specialSlots,
       strengths,
       weaknesses,

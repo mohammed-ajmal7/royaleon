@@ -93,7 +93,13 @@ export function MatchupPanel({
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/scout?tag=" + encodeURIComponent(rawTag.trim()));
+      const res = await fetch("/api/scout", {
+        method: "POST",
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tag: rawTag.trim() }),
+      });
       const scouted = await readApiJson<ScoutedPlayer>(res, "Unable to load opponent deck.");
       if (scouted.deck.length !== 8) throw new Error("Opponent's 8-card selected deck is unavailable.");
       setEnemy(applySpecialSlotAssignments(scouted.deck));

@@ -2,6 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
+const commandHeader=readFileSync(new URL("../src/components/CommandHeader.tsx",import.meta.url),"utf8");
+const pageShell=page+"\n"+commandHeader;
+const collectionBuilder=readFileSync(new URL("../src/components/CollectionDeckBuilderPanel.tsx",import.meta.url),"utf8");
 const deckAnalysis=readFileSync(new URL("../src/components/DeckCandidateAnalysis.tsx",import.meta.url),"utf8");
 const css=readFileSync(new URL("../src/app/globals.css",import.meta.url),"utf8");
 const layout=readFileSync(new URL("../src/app/layout.tsx",import.meta.url),"utf8");
@@ -10,7 +13,7 @@ const legacy=readFileSync(new URL("../src/components/LegacyWorkspace.tsx",import
 test("one unified six-tab workspace without top-right Advanced split",()=>{
   for(const label of ["Profile","Cards","Decks","Battles","Clan","Meta"])
     assert.ok(page.includes('name:"'+label+'"'),"Missing navigation: "+label);
-  assert.match(page,/aria-label="Main navigation"/);
+  assert.match(pageShell,/aria-label="Main navigation"/);
   assert.match(page,/aria-label="Mobile navigation"/);
   assert.match(page,/aria-current=\{tab===name\?"page":undefined\}/);
   assert.ok(!page.includes('className="ri-advanced"'),"Top-right Advanced button should be removed");
@@ -48,7 +51,7 @@ test("enterprise layout avoids repeated explanatory copy and duplicate shortcut 
   assert.match(page,/aria-label="Search cards"/);
   assert.match(page,/className="ri-filter-count" aria-live="polite"/);
   assert.match(deckAnalysis,/Role breakdown/);
-  assert.match(page,/How recommendations work/);
+  assert.match(collectionBuilder,/How recommendations work/);
   assert.match(css,/--ri-border:#e4e7ec/);
   assert.match(css,/\.ri-stat-grid\{display:grid/);
   assert.match(css,/\.ri-disclosure/);
@@ -57,9 +60,10 @@ test("enterprise layout avoids repeated explanatory copy and duplicate shortcut 
 
 test("required compliance, access to advanced tools and original features remain",()=>{
   assert.match(page,/Not endorsed by Supercell/);
-  assert.match(page,/aria-label="Main navigation"/);
+  assert.match(pageShell,/aria-label="Main navigation"/);
   assert.match(page,/aria-label="Mobile navigation"/);
-  assert.match(page,/generateSelfMadeDecks\(/);
+  assert.match(page,/<CollectionDeckBuilderPanel /);
+  assert.match(collectionBuilder,/generateSelfMadeDecks\(/);
   assert.match(page,/<ApiExplorer /);
   const explorer=readFileSync(new URL("../src/components/ApiExplorer.tsx",import.meta.url),"utf8");
   assert.match(explorer,/API_RESOURCES/);

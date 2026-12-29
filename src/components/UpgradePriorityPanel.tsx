@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import {
   ArrowUpCircle,
   ArrowUpRight,
@@ -1360,7 +1360,8 @@ export function UpgradePriorityPanel({
     [ranked],
   );
 
-  const normalizedQuery = query.trim().toLowerCase();
+  const deferredQuery = useDeferredValue(query);
+  const normalizedQuery = deferredQuery.trim().toLowerCase();
   const filtered = useMemo(
     () =>
       ranked.filter((item) => {
@@ -1745,7 +1746,7 @@ export function UpgradePriorityPanel({
           <label className="ri-up-search">
             <Search size={14} aria-hidden="true" />
             <input
-              type="search"
+              type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search card or role..."

@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo } from "react";
-import { ArrowRight, ArrowUpCircle, Flame, Globe2, Shield, Sparkles, Swords, TrendingUp, Users } from "lucide-react";
+import { useMemo, type ReactNode } from "react";
+import { ArrowRight, Globe2, Sparkles, Swords, TrendingUp, Users } from "lucide-react";
 import type { Card, Snapshot } from "../lib/model";
 import { rankUpgradePriorities } from "./UpgradePriorityPanel";
+import { GameClanShieldIcon, GameMasteryIcon, GameRankedIcon } from "./GameIcons";
 
 export type ProfileQuickActionsProps = {
   player: Snapshot;
@@ -35,7 +36,7 @@ type QuickActionItem = {
   footerMeta: string;
   FooterIcon: typeof Users;
   cta: string;
-  Icon: typeof Shield;
+  Icon: () => ReactNode;
   onClick: () => void;
 };
 
@@ -155,7 +156,7 @@ export function ProfileQuickActions({
         footerMeta: hasClan ? "Clan roster & war status" : "Clan directory",
         FooterIcon: Users,
         cta: hasClan ? "Open Clan" : "Scout Clans",
-        Icon: Shield,
+        Icon: () => <GameClanShieldIcon size={20} />,
         onClick: onOpenClan,
       },
       {
@@ -180,7 +181,7 @@ export function ProfileQuickActions({
             : "Upgrade planner ready",
         FooterIcon: TrendingUp,
         cta: "Plan Upgrades",
-        Icon: ArrowUpCircle,
+        Icon: () => <GameMasteryIcon size={20} />,
         onClick: onOpenUpgrades,
       },
       {
@@ -199,7 +200,7 @@ export function ProfileQuickActions({
             : "Global leaderboards",
         FooterIcon: Globe2,
         cta: "Explore Meta",
-        Icon: Flame,
+        Icon: () => <GameRankedIcon size={20} />,
         onClick: onOpenMeta,
       },
     ];
@@ -221,7 +222,7 @@ export function ProfileQuickActions({
           <div className="ri-pqa-top">
             <div className="ri-pqa-head">
               <span className="ri-pqa-icon" aria-hidden="true">
-                <Icon size={17} strokeWidth={2.1} />
+                <Icon />
               </span>
               <span className="ri-pqa-eyebrow">{eyebrow}</span>
               <span className="ri-pqa-pill">{status}</span>

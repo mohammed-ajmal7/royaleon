@@ -2,7 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { readApiJson } from "../lib/safeFetchJson";
-import { ArrowUpRight, Crown, Gift, MapPin, Search, Shield, Swords, Trophy, Users } from "lucide-react";
+import { ArrowUpRight, ChevronRight, Gift, MapPin, Search, Users, X } from "lucide-react";
+import {
+  GameClanShieldIcon,
+  GameClanWarTrophyIcon,
+  GameCrownIcon,
+  GameTrophyIcon,
+} from "./GameIcons";
 
 type ClanMember = {
   tag: string;
@@ -124,7 +130,7 @@ export function ClanPanel({
   if (!clanTag) {
     return (
       <section className="ri-panel ri-empty-card">
-        <Shield size={24} aria-hidden="true" />
+        <GameClanShieldIcon size={32} />
         <strong>No clan joined</strong>
         <p>This player is not currently in a clan.</p>
       </section>
@@ -134,7 +140,7 @@ export function ClanPanel({
   if (loading) {
     return (
       <section className="ri-panel ri-empty-card" aria-busy="true">
-        <Shield size={24} aria-hidden="true" />
+        <GameClanShieldIcon size={32} />
         <strong>Loading clan &amp; River Race…</strong>
         <p>Fetching roster, war fame, and clan stats.</p>
       </section>
@@ -148,7 +154,7 @@ export function ClanPanel({
   if (!data) {
     return (
       <section className="ri-panel ri-empty-card">
-        <Shield size={24} aria-hidden="true" />
+        <GameClanShieldIcon size={32} />
         <strong>Clan details unavailable</strong>
       </section>
     );
@@ -182,7 +188,7 @@ export function ClanPanel({
       <section className="ri-panel ri-revamp-hero">
         <div className="ri-revamp-hero-main">
           <div className="ri-profile-icon" aria-hidden="true">
-            <Shield size={24} />
+            <GameClanShieldIcon size={34} />
           </div>
           <div>
             <p className="ri-eyebrow">CLAN PROFILE</p>
@@ -201,11 +207,11 @@ export function ClanPanel({
         </div>
         <div className="ri-profile-stats" aria-label="Clan highlights">
           <div className="ri-profile-stat">
-            <span className="ri-profile-stat-label"><Trophy size={12} aria-hidden="true" /> Clan score</span>
+            <span className="ri-profile-stat-label"><GameTrophyIcon size={15} /> Clan score</span>
             <strong>{fmt(num(data.clan, "clanScore"))}</strong>
           </div>
           <div className="ri-profile-stat">
-            <span className="ri-profile-stat-label"><Swords size={12} aria-hidden="true" /> War trophies</span>
+            <span className="ri-profile-stat-label"><GameClanWarTrophyIcon size={15} /> War trophies</span>
             <strong>{fmt(num(data.clan, "clanWarTrophies"))}</strong>
           </div>
           <div className="ri-profile-stat">
@@ -223,7 +229,7 @@ export function ClanPanel({
         <section className="ri-panel">
           <div className="ri-section-title">
             <div>
-              <h2><Trophy size={17} aria-hidden="true" /> Current River Race</h2>
+              <h2><GameClanWarTrophyIcon size={19} /> Current River Race</h2>
               <p>Live war week standings.</p>
             </div>
             {data.riverRace?.periodType && (
@@ -259,7 +265,7 @@ export function ClanPanel({
         <section className="ri-panel">
           <div className="ri-section-title">
             <div>
-              <h2><Crown size={17} aria-hidden="true" /> About &amp; Leadership</h2>
+              <h2><GameCrownIcon size={18} /> About &amp; Leadership</h2>
               <p>Clan info and role breakdown.</p>
             </div>
           </div>
@@ -319,12 +325,22 @@ export function ClanPanel({
             <label className="ri-clan-search-box">
               <Search size={14} aria-hidden="true" />
               <input
-                type="search"
+                type="text"
                 aria-label="Filter clan members"
                 placeholder="Search member…"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
+              {query && (
+                <button
+                  type="button"
+                  className="ri-clan-search-clear"
+                  aria-label="Clear member search"
+                  onClick={() => setQuery("")}
+                >
+                  <X size={13} aria-hidden="true" />
+                </button>
+              )}
             </label>
           </div>
         </div>
@@ -380,8 +396,8 @@ export function ClanPanel({
       </section>
 
       {data.warnings.length > 0 && (
-        <details className="ri-muted ri-tiny">
-          <summary>Clan notes ({data.warnings.length})</summary>
+        <details className="ri-disclosure ri-muted ri-tiny">
+          <summary><ChevronRight size={13} className="ri-disclosure-chevron" aria-hidden="true" /> Clan notes ({data.warnings.length})</summary>
           <ul>
             {data.warnings.map((w, i) => (
               <li key={i}>{w}</li>

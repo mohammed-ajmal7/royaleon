@@ -3,6 +3,15 @@ import { tag, normalize, Snapshot, Battle } from "../src/lib/model";
 import { legal, defaults, evaluate, modes } from "../src/lib/engine";
 import { liveDeckLab } from "./liveDeckLab";
 import { API_RESOURCES, resourcePath } from "../src/lib/apiResources";
+import {
+  createSignedVaultSetCookie,
+  readSignedVaultCookie,
+  removeVaultTag,
+  sanitizeVaultState,
+  upsertVaultTag,
+  type VaultState,
+  type VaultTagEntry,
+} from "./playerTagVault";
 export interface Statement {
   bind(...v: unknown[]): Statement;
   run(): Promise<unknown>;
@@ -18,6 +27,7 @@ export type Env = {
   CLASH_API_TOKEN?: string;
   CLASH_API_BASE?: string;
   APP_ACCESS_KEY?: string;
+  VAULT_SECRET?: string;
   DISPLAY_LEVEL_CAP?: string;
 };
 export class APIError extends Error {
@@ -75,12 +85,13 @@ export async function upstream(
     throw new APIError(500, "Unsupported API base URL.");
   const url = base + path,
     c = bypassCache ? undefined : cache.get(url);
-  if (c && Date.now() - c.at < (path === "/cards" ? 21600000 : 60000)) return c;
+  if (c && Date.now() - c.at < (path === "/cards" ? 21600000 : 8000)) return c;
   for (let i = 0; i < 3; i++) {
     let r: Response;
     try {
       r = await fetcher(url, {
         headers: { Authorization: `Bearer ${env.CLASH_API_TOKEN}` },
+        cache: "no-store",
         signal: AbortSignal.timeout(12000),
       });
     } catch {
@@ -117,14 +128,15 @@ export async function load(
   tagInput: string,
   env: Env,
   fetcher: typeof fetch = fetch,
+  fresh = false,
 ) {
   const t = tag(tagInput),
     p = "/players/" + encodeURIComponent(t);
   const result = await Promise.allSettled([
-    upstream(p, env, fetcher),
+    upstream(p, env, fetcher, fresh),
     upstream("/cards", env, fetcher),
-    upstream(p + "/battlelog", env, fetcher),
-    upstream(p + "/upcomingchests", env, fetcher),
+    upstream(p + "/battlelog", env, fetcher, fresh),
+    upstream(p + "/upcomingchests", env, fetcher, fresh),
   ]);
   const [a, b, c, d] = result;
   if (a.status === "rejected") throw a.reason;
@@ -632,13 +644,103 @@ async function throttle(owner: string, env: Env) {
       throw new APIError(429, "Too many requests. Try again in a minute.");
   }
 }
+async function ensureSavedTagsTable(db: DB) {
+  await db
+    .prepare(
+      "CREATE TABLE IF NOT EXISTS ri_saved_tags (owner text NOT NULL, tag text NOT NULL, active integer NOT NULL DEFAULT 0, updated_at text NOT NULL, payload text NOT NULL, PRIMARY KEY(owner, tag))",
+    )
+    .run();
+}
+
+async function readOwnerSavedTags(db: DB | undefined, owner: string | null): Promise<VaultState | null> {
+  if (!db || !owner) return null;
+  try {
+    await ensureSavedTagsTable(db);
+    const rows = await db
+      .prepare("SELECT tag, active, payload FROM ri_saved_tags WHERE owner=? ORDER BY updated_at DESC LIMIT 12")
+      .bind(owner)
+      .all<{ tag: string; active: number; payload: string }>();
+    let activeTag: string | null = null;
+    const tags: VaultTagEntry[] = [];
+    for (const row of rows.results) {
+      if (row.active === 1 && !activeTag) activeTag = row.tag;
+      try {
+        tags.push(JSON.parse(row.payload) as VaultTagEntry);
+      } catch {
+        // Ignore corrupt entry
+      }
+    }
+    return sanitizeVaultState({ activeTag, tags });
+  } catch {
+    return null;
+  }
+}
+
+async function writeOwnerSavedTags(db: DB | undefined, owner: string | null, state: VaultState) {
+  if (!db || !owner) return;
+  try {
+    await ensureSavedTagsTable(db);
+    const clean = sanitizeVaultState(state);
+    await db.prepare("DELETE FROM ri_saved_tags WHERE owner=?").bind(owner).run();
+    if (clean.tags.length > 0) {
+      await db.batch(
+        clean.tags.map((entry) =>
+          db
+            .prepare(
+              "INSERT OR REPLACE INTO ri_saved_tags(owner,tag,active,updated_at,payload) VALUES(?,?,?,?,?)",
+            )
+            .bind(
+              owner,
+              entry.tag,
+              clean.activeTag === entry.tag ? 1 : 0,
+              entry.savedAt,
+              JSON.stringify(entry),
+            ),
+        ),
+      );
+    }
+  } catch {
+    // Graceful degradation when DB write fails
+  }
+}
+
+function mergeVaultStates(cookieState: VaultState, dbState: VaultState | null): VaultState {
+  if (!dbState || (dbState.tags.length === 0 && !dbState.activeTag)) return cookieState;
+  const byTag = new Map<string, VaultTagEntry>();
+  for (const entry of [...dbState.tags, ...cookieState.tags]) {
+    const existing = byTag.get(entry.tag);
+    if (!existing || entry.savedAt > existing.savedAt) {
+      byTag.set(entry.tag, { ...existing, ...entry });
+    }
+  }
+  return sanitizeVaultState({
+    activeTag: cookieState.activeTag ?? dbState.activeTag,
+    tags: [...byTag.values()],
+  });
+}
+
+async function parseJsonObject(req: Request): Promise<Record<string, unknown>> {
+  const raw = await req.text();
+  if (!raw.trim()) return {};
+  if (raw.length > 16384) throw new APIError(413, "Request too large.");
+  const parsed = JSON.parse(raw);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new APIError(400, "Expected JSON object body.");
+  }
+  return parsed as Record<string, unknown>;
+}
+
+const URL_TAG_ERROR =
+  "Player tags must not be passed in URL parameters. Store your tag in the Player Tag Vault or submit via POST.";
+
 export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch) {
-  const json = (x: unknown, status = 200) =>
+  const json = (x: unknown, status = 200, extraHeaders: Record<string, string> = {}) =>
     Response.json(x, {
       status,
       headers: {
         "Cache-Control": "no-store",
         "X-Content-Type-Options": "nosniff",
+        ...extraHeaders,
       },
     });
   try {
@@ -667,45 +769,136 @@ export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch)
       req.headers.get("origin") !== u.origin
     )
       throw new APIError(403, "Cross-origin write denied.");
-    if (u.pathname === "/api/player" && req.method === "GET") {
-      // Public read-only player lookups; private storage still requires identity.
-      await throttle(publicBucket, env);
-      const t = tag(u.searchParams.get("tag") ?? "");
-      try {
-        const s = await load(t, env, fetcher);
-        if (owner && env.DB) {
-          s.stored = true;
-          try {
-            await ingest(env.DB, owner, s);
-          } catch {
-            s.stored = false;
-            s.warnings.push(
-              "Database save failed; this snapshot is session-only.",
-            );
-          }
+
+    const cookieVault = await readSignedVaultCookie(req, env);
+    const currentVault = mergeVaultStates(
+      cookieVault,
+      await readOwnerSavedTags(env.DB, owner),
+    );
+
+    // Secure Player Tag Vault storage & session endpoints (no URL tag query params ever)
+    if (u.pathname === "/api/player-tags") {
+      if (u.searchParams.has("tag")) throw new APIError(400, URL_TAG_ERROR);
+      if (req.method === "GET") {
+        return json(currentVault);
+      }
+      if (req.method === "POST") {
+        const body = z
+          .object({
+            action: z.enum(["save", "activate", "update", "remove", "disconnect", "clear"]),
+            tag: z.string().optional(),
+            label: z.string().max(40).optional(),
+            name: z.string().max(60).optional(),
+            kingLevel: z.number().int().min(1).max(99).nullable().optional(),
+            trophies: z.number().int().min(0).max(100000).nullable().optional(),
+            pinned: z.boolean().optional(),
+          })
+          .parse(await parseJsonObject(req));
+
+        let nextVault = currentVault;
+        if (body.action === "save" || body.action === "activate" || body.action === "update") {
+          if (!body.tag) throw new APIError(400, "Enter a valid player tag.");
+          nextVault = upsertVaultTag(
+            currentVault,
+            {
+              tag: body.tag,
+              label: body.label,
+              name: body.name,
+              kingLevel: body.kingLevel,
+              trophies: body.trophies,
+              pinned: body.pinned,
+            },
+            { activate: body.action !== "update" },
+          );
+        } else if (body.action === "remove") {
+          if (!body.tag) throw new APIError(400, "Provide a player tag to remove.");
+          nextVault = removeVaultTag(currentVault, body.tag);
+        } else if (body.action === "disconnect") {
+          nextVault = sanitizeVaultState({ ...currentVault, activeTag: null });
+        } else if (body.action === "clear") {
+          nextVault = { activeTag: null, tags: [] };
         }
-        return json(s);
-      } catch (e) {
-        if (owner && e instanceof APIError && [429, 502, 503].includes(e.status)) {
-          const h = await history(env.DB, owner, t);
-          if (h.snapshots[0])
-            return json({
-              ...h.snapshots[0],
-              stale: true,
-              warnings: [
-                ...h.snapshots[0].warnings,
-                e.message,
-                "Showing last successful stored snapshot.",
-              ],
-            });
-        }
-        throw e;
+
+        await writeOwnerSavedTags(env.DB, owner, nextVault);
+        const setCookie = await createSignedVaultSetCookie(nextVault, req, env);
+        return json(nextVault, 200, { "Set-Cookie": setCookie });
       }
     }
-    if (u.pathname === "/api/scout" && req.method === "GET") {
-      await throttle(publicBucket, env);
-      return json(await scout(u.searchParams.get("tag") ?? "", env, fetcher));
+
+    if (u.pathname === "/api/player") {
+      if (u.searchParams.has("tag") || req.method === "GET") {
+        throw new APIError(400, URL_TAG_ERROR);
+      }
+      if (req.method === "POST") {
+        await throttle(publicBucket, env);
+        const body = z
+          .object({
+            tag: z.string().optional(),
+            refresh: z.boolean().optional(),
+          })
+          .parse(await parseJsonObject(req));
+        const rawTag = body.tag?.trim() || currentVault.activeTag || "";
+        if (!rawTag) {
+          throw new APIError(400, "No active player tag stored. Save or enter a player tag first.");
+        }
+        const t = tag(rawTag);
+        const fresh = body.refresh === true;
+        try {
+          const s = await load(t, env, fetcher, fresh);
+          if (owner && env.DB) {
+            s.stored = true;
+            try {
+              await ingest(env.DB, owner, s);
+            } catch {
+              s.stored = false;
+              s.warnings.push(
+                "Database save failed; this snapshot is session-only.",
+              );
+            }
+          }
+          const updatedVault = upsertVaultTag(
+            currentVault,
+            {
+              tag: s.tag,
+              name: s.name,
+              kingLevel: s.kingLevel,
+              trophies: s.trophies,
+            },
+            { activate: true },
+          );
+          await writeOwnerSavedTags(env.DB, owner, updatedVault);
+          const setCookie = await createSignedVaultSetCookie(updatedVault, req, env);
+          return json(s, 200, { "Set-Cookie": setCookie });
+        } catch (e) {
+          if (owner && e instanceof APIError && [429, 502, 503].includes(e.status)) {
+            const h = await history(env.DB, owner, t);
+            if (h.snapshots[0])
+              return json({
+                ...h.snapshots[0],
+                stale: true,
+                warnings: [
+                  ...h.snapshots[0].warnings,
+                  e.message,
+                  "Showing last successful stored snapshot.",
+                ],
+              });
+          }
+          throw e;
+        }
+      }
     }
+
+    if (u.pathname === "/api/scout") {
+      if (u.searchParams.has("tag") || req.method === "GET") {
+        throw new APIError(400, URL_TAG_ERROR);
+      }
+      if (req.method === "POST") {
+        await throttle(publicBucket, env);
+        const body = z.object({ tag: z.string() }).parse(await parseJsonObject(req));
+        return json(await scout(body.tag, env, fetcher));
+      }
+    }
+
     if (u.pathname === "/api/clan" && req.method === "GET") {
       await throttle(publicBucket, env);
       return json(await clanInfo(u.searchParams.get("tag") ?? "", env, fetcher));
@@ -719,21 +912,58 @@ export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch)
       const fresh = u.searchParams.get("fresh") === "1";
       return json(await publicFormUsage(env, fetcher, { fresh }));
     }
-    if (u.pathname === "/api/resources" && req.method === "GET") {
-      // Metadata is public. Data is relayed server-side with the API token
-      // and an explicit allowlist; never expose the token in browser bundles.
-      const id = u.searchParams.get("resource");
-      if (!id) return json({ resources: API_RESOURCES });
-      let path: string;
-      try { path = resourcePath(id, u.searchParams); }
-      catch(e) { throw new APIError(400,(e as Error).message); }
-      await throttle(publicBucket, env);
-      const value = await upstream(path, env, fetcher);
-      return json({
-        resource: id,
-        data: value.value,
-        fetchedAt: new Date(value.at).toISOString(),
-      });
+    if (u.pathname === "/api/resources") {
+      if (req.method === "GET") {
+        const id = u.searchParams.get("resource");
+        if (!id) return json({ resources: API_RESOURCES });
+        if (["player", "battles", "chests"].includes(id) && u.searchParams.has("tag")) {
+          throw new APIError(400, URL_TAG_ERROR);
+        }
+        let path: string;
+        try { path = resourcePath(id, u.searchParams); }
+        catch(e) { throw new APIError(400,(e as Error).message); }
+        await throttle(publicBucket, env);
+        const value = await upstream(path, env, fetcher);
+        return json({
+          resource: id,
+          data: value.value,
+          fetchedAt: new Date(value.at).toISOString(),
+        });
+      }
+      if (req.method === "POST") {
+        const body = z
+          .object({
+            resource: z.string().optional(),
+            tag: z.string().optional(),
+            name: z.string().optional(),
+            location: z.string().optional(),
+            season: z.string().optional(),
+            leaderboard: z.string().optional(),
+            after: z.string().optional(),
+            limit: z.union([z.string(), z.number()]).optional(),
+          })
+          .parse(await parseJsonObject(req));
+        if (!body.resource) return json({ resources: API_RESOURCES });
+        const q = new URLSearchParams();
+        for (const [k, v] of Object.entries(body)) {
+          if (k !== "resource" && v !== undefined && String(v).trim() !== "") {
+            q.set(k, String(v));
+          }
+        }
+        if (["player", "battles", "chests"].includes(body.resource) && !q.has("tag") && currentVault.activeTag) {
+          q.set("tag", currentVault.activeTag);
+        }
+        let path: string;
+        try { path = resourcePath(body.resource, q); }
+        catch(e) { throw new APIError(400,(e as Error).message); }
+        await throttle(publicBucket, env);
+        const value = await upstream(path, env, fetcher);
+        return json({
+          resource: body.resource,
+          data: value.value,
+          fetchedAt: new Date(value.at).toISOString(),
+        });
+      }
     }
     if (u.pathname === "/api/deck-lab" && req.method === "POST") {
       await throttle(publicBucket, env);
@@ -745,15 +975,47 @@ export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch)
         "Private history and deck tracking require an authenticated workspace.",
       );
     if (u.pathname === "/api/history") {
-      const t = tag(u.searchParams.get("tag") ?? "");
-      if (req.method === "GET") return json(await history(env.DB, owner, t));
+      if (u.searchParams.has("tag")) throw new APIError(400, URL_TAG_ERROR);
+      if (req.method === "GET") {
+        if (!currentVault.activeTag) {
+          throw new APIError(400, "No active player tag stored. Store or activate a tag first.");
+        }
+        return json(await history(env.DB, owner, currentVault.activeTag));
+      }
+      if (req.method === "POST") {
+        const body = z
+          .object({
+            action: z.enum(["read", "delete"]).optional(),
+            tag: z.string().optional(),
+          })
+          .parse(await parseJsonObject(req));
+        const resolved = body.tag ? tag(body.tag) : currentVault.activeTag;
+        if (!resolved) {
+          throw new APIError(400, "No active player tag stored. Provide tag in POST body or activate a tag.");
+        }
+        if (body.action === "delete") {
+          if (env.DB)
+            await env.DB.batch(
+              ["ri_choices", "ri_battles", "ri_snapshots"].map((x) =>
+                env
+                  .DB!.prepare(`DELETE FROM ${x} WHERE owner=? AND tag=?`)
+                  .bind(owner, resolved),
+              ),
+            );
+          return json({ deleted: true });
+        }
+        return json(await history(env.DB, owner, resolved));
+      }
       if (req.method === "DELETE") {
+        if (!currentVault.activeTag) {
+          throw new APIError(400, "No active player tag stored.");
+        }
         if (env.DB)
           await env.DB.batch(
             ["ri_choices", "ri_battles", "ri_snapshots"].map((x) =>
               env
                 .DB!.prepare(`DELETE FROM ${x} WHERE owner=? AND tag=?`)
-                .bind(owner, t),
+                .bind(owner, currentVault.activeTag),
             ),
           );
         return json({ deleted: true });

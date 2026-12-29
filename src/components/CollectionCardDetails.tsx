@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, Clock, Crown, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, Crown, X } from "lucide-react";
 import { ARCHER_QUEEN_EVOLUTION_IMAGE, type Card } from "../lib/model";
 import type { CardReferenceSection, CurrentReference } from "../lib/liveCardReference";
 import { getMechanicsRecord, MECHANICS_SOURCE, type MechanicsCatalog } from "../lib/mechanics";
@@ -596,7 +596,7 @@ export function CollectionCardDetails({ card, initialForm = "base", initialLevel
           {allLevels && <LevelStats baseSections={comparisonBase} formSections={activeSections}
             form={form} minimum={minimum} cap={cap} viewing={viewing}/>}
           {abilityDescriptions.length > 0 && <details className="ri-inspector-about">
-            <summary>Ability details</summary>
+            <summary><ChevronRight size={13} className="ri-disclosure-chevron" aria-hidden="true"/> Ability details</summary>
             {abilityDescriptions.map(section => <div key={section.name} className="ri-inspector-ability-description">
               <strong className="ri-inspector-ability-heading">
                 <CardAbilityIcon cardName={card.name} form={form} abilityName={section.name}/>
@@ -607,7 +607,7 @@ export function CollectionCardDetails({ card, initialForm = "base", initialLevel
           </details>}
         </section>
 
-        {description && <details className="ri-inspector-about"><summary>About {card.name}</summary><p>{description}</p></details>}
+        {description && <details className="ri-inspector-about"><summary><ChevronRight size={13} className="ri-disclosure-chevron" aria-hidden="true"/> About {card.name}</summary><p>{description}</p></details>}
         <section className="ri-inspector-section">
           <h3>Card information</h3>
           <FactGrid facts={{

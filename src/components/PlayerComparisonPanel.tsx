@@ -69,7 +69,13 @@ export function PlayerComparisonPanel({
   }, [player]);
 
   async function fetchScout(rawTag: string): Promise<PublicPlayerProfile> {
-    const res = await fetch("/api/scout?tag=" + encodeURIComponent(rawTag.trim()));
+    const res = await fetch("/api/scout", {
+      method: "POST",
+      cache: "no-store",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tag: rawTag.trim() }),
+    });
     return readApiJson<PublicPlayerProfile>(res, "Unable to load player profile.");
   }
 

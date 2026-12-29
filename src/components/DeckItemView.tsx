@@ -8,6 +8,8 @@ import {
 import type { Card, Snapshot } from "../lib/model";
 import { GroupUnitDetails } from "./GroupUnitDetails";
 import { ElixirIcon } from "./ElixirIcon";
+import { GraphicalSelect } from "./GraphicalSelect";
+import { GraphicalCheckbox, GraphicalNumberInput, GraphicalProgress } from "./GraphicalControls";
 import { getMechanicsRecord, type MechanicsCatalog, type MechanicsCard } from "../lib/mechanics";
 import {
   defaultItemOptions,
@@ -350,91 +352,132 @@ export function DeckItemView({
       </div>
       <div className="deck-item-controls">
         <div className="deck-item-filters">
-          <label className="deck-item-control">
+          <div className="deck-item-control">
             <span>Category</span>
-            <select aria-label="Choose ranking category" value={options.category}
-              onChange={e=>set({category:e.target.value as ItemRankingOptions["category"]})}>
-              <option value="attack">⚔ Attack</option>
-              <option value="defense">🛡 Defense</option>
-            </select>
-          </label>
-          <label className="deck-item-control">
+            <GraphicalSelect
+              compact
+              ariaLabel="Choose ranking category"
+              value={options.category}
+              options={[
+                { value: "attack", label: "Attack", subtitle: "Compare offensive output", icon: <Swords size={14} /> },
+                { value: "defense", label: "Defense", subtitle: "Compare survivability", icon: <Shield size={14} /> },
+              ]}
+              onChange={(v) => set({ category: v as ItemRankingOptions["category"] })}
+            />
+          </div>
+          <div className="deck-item-control">
             <span>Descending by</span>
             {isDefense ? (
-              <select aria-label="Choose defense measurement" value={options.defenseMetric}
-                onChange={e=>set({defenseMetric:e.target.value as ItemRankingOptions["defenseMetric"]})}>
-                <option value="hits">Hits needed to defeat</option>
-                <option value="hp">Actual hitpoints (HP)</option>
-              </select>
+              <GraphicalSelect
+                compact
+                ariaLabel="Choose defense measurement"
+                value={options.defenseMetric}
+                options={[
+                  { value: "hits", label: "Hits needed to defeat", subtitle: "Survivability by hit count" },
+                  { value: "hp", label: "Actual hitpoints (HP)", subtitle: "Raw health pool" },
+                ]}
+                onChange={(v) => set({ defenseMetric: v as ItemRankingOptions["defenseMetric"] })}
+              />
             ) : (
-              <select aria-label="Choose attack measurement" value={options.attackMetric}
-                onChange={e=>set({attackMetric:e.target.value as ItemRankingOptions["attackMetric"]})}>
-                <option value="hit">Damage per hit</option>
-                <option value="dps">Damage per second</option>
-              </select>
+              <GraphicalSelect
+                compact
+                ariaLabel="Choose attack measurement"
+                value={options.attackMetric}
+                options={[
+                  { value: "hit", label: "Damage per hit", subtitle: "Single-strike impact" },
+                  { value: "dps", label: "Damage per second", subtitle: "Sustained damage output" },
+                ]}
+                onChange={(v) => set({ attackMetric: v as ItemRankingOptions["attackMetric"] })}
+              />
             )}
-          </label>
-          <label className="deck-item-control">
+          </div>
+          <div className="deck-item-control">
             <span>Levels to compare</span>
-            <select aria-label="Select level comparison mode" value={options.levelMode}
-              onChange={e=>set({levelMode:e.target.value as ItemRankingOptions["levelMode"]})}>
-              <option value="comparison">Same reference level (fair)</option>
-              <option value="player">My levels + reference fallback</option>
-            </select>
-          </label>
-          <label className="deck-item-control">
+            <GraphicalSelect
+              compact
+              ariaLabel="Select level comparison mode"
+              value={options.levelMode}
+              options={[
+                { value: "comparison", label: "Same reference level (fair)", subtitle: "Equalized comparison" },
+                { value: "player", label: "My levels + reference fallback", subtitle: "Uses your owned levels" },
+              ]}
+              onChange={(v) => set({ levelMode: v as ItemRankingOptions["levelMode"] })}
+            />
+          </div>
+          <div className="deck-item-control">
             <span>Reference level</span>
-            <select aria-label="Select reference level" value={options.referenceLevel}
-              onChange={e=>set({referenceLevel:Number(e.target.value)})}>
-              {Array.from({length:maxLevel},(_,i)=>i+1).map(level=>(
-                <option key={level} value={level}>Level {level}</option>
-              ))}
-            </select>
-          </label>
-          <label className="deck-item-control">
+            <GraphicalSelect
+              compact
+              ariaLabel="Select reference level"
+              value={options.referenceLevel}
+              options={Array.from({ length: maxLevel }, (_, i) => i + 1).map((level) => ({
+                value: level,
+                label: `Level ${level}`,
+                badge: level === 11 ? "Tournament" : undefined,
+              }))}
+              onChange={(v) => set({ referenceLevel: Number(v) })}
+            />
+          </div>
+          <div className="deck-item-control">
             <span>Card type</span>
-            <select aria-label="Filter item type" value={options.kind}
-              onChange={e=>set({kind:e.target.value as ItemRankingOptions["kind"]})}>
-              <option value="all">All types</option>
-              <option value="Troop">Troops</option>
-              <option value="Building">Buildings</option>
-              <option value="Spell">Spells</option>
-              <option value="Other">Other / unclassified</option>
-            </select>
-          </label>
+            <GraphicalSelect
+              compact
+              ariaLabel="Filter item type"
+              value={options.kind}
+              options={[
+                { value: "all", label: "All types" },
+                { value: "Troop", label: "Troops" },
+                { value: "Building", label: "Buildings" },
+                { value: "Spell", label: "Spells" },
+                { value: "Other", label: "Other / unclassified" },
+              ]}
+              onChange={(v) => set({ kind: v as ItemRankingOptions["kind"] })}
+            />
+          </div>
           {isDefense && (
-            <label className="deck-item-control deck-item-damage">
+            <div className="deck-item-control deck-item-damage">
               <span>Incoming damage per hit</span>
               <span className="deck-item-damage-input">
-                <Zap size={17}/>
-                <input type="number" aria-label="Enemy damage per hit"
-                  min={1} max={100000} step={1} value={damageText}
-                  onChange={e=>{
-                    setDamageText(e.target.value);
-                    set({incomingDamage:e.target.value.trim() === ""
-                      ? NaN : Number(e.target.value)});
-                  }}/>
-                <small>damage</small>
+                <Zap size={17} />
+                <GraphicalNumberInput
+                  compact
+                  min={1}
+                  max={100000}
+                  step={25}
+                  ariaLabel="Enemy damage per hit"
+                  value={damageText}
+                  suffix="damage"
+                  onChangeText={(next) => {
+                    setDamageText(next);
+                    set({ incomingDamage: next.trim() === "" ? NaN : Number(next) });
+                  }}
+                />
               </span>
-            </label>
+            </div>
           )}
         </div>
         <div className="deck-item-filter-row">
           <label className="deck-item-search">
-            <Search size={17}/>
-            <input aria-label="Search deck items" value={options.query}
-              placeholder="Find any card…" onChange={e=>set({query:e.target.value})}/>
+            <Search size={17} />
+            <input
+              aria-label="Search deck items"
+              value={options.query}
+              placeholder="Find any card…"
+              onChange={(e) => set({ query: e.target.value })}
+            />
           </label>
-          <label className="deck-item-owned">
-            <input type="checkbox" checked={options.ownedOnly}
-              onChange={e=>set({ownedOnly:e.target.checked})}/>
-            <span>Only cards I own</span>
-          </label>
-          <label className="deck-item-owned">
-            <input type="checkbox" checked={options.groupOnly}
-              onChange={e=>set({groupOnly:e.target.checked})}/>
-            <span>Group cards only</span>
-          </label>
+          <GraphicalCheckbox
+            checked={options.ownedOnly}
+            onChange={(checked) => set({ ownedOnly: checked })}
+            label="Only cards I own"
+            className="deck-item-owned"
+          />
+          <GraphicalCheckbox
+            checked={options.groupOnly}
+            onChange={(checked) => set({ groupOnly: checked })}
+            label="Group cards only"
+            className="deck-item-owned"
+          />
         </div>
         <p className="deck-item-level-disclosure">
           <SlidersHorizontal size={16}/>
@@ -476,8 +519,8 @@ export function DeckItemView({
             {" "}{unavailable.length} current references unavailable.
             Unrefreshed cards retain their historical data where it exists.
           </p>
-          {syncing && <progress aria-label="Card reference sync progress"
-            value={progress.done} max={Math.max(1,progress.total)}/>}
+          {syncing && <GraphicalProgress ariaLabel="Card reference sync progress"
+            value={progress.done} max={Math.max(1, progress.total)} />}
           {errorNote && <small role="status">{errorNote}</small>}
         </div>
         <button type="button" className="btn secondary"

@@ -1,9 +1,16 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { Crown, History, Layers3, MapPin, Percent, Shield, Trophy } from "lucide-react";
+import { History, MapPin, Shield, type Trophy } from "lucide-react";
 import type { Snapshot } from "../lib/model";
 import { readApiJson } from "../lib/safeFetchJson";
+import {
+  GameBattleIcon,
+  GameCardsIcon,
+  GameCrownIcon,
+  GameExpStarIcon,
+  GameTrophyIcon,
+} from "./GameIcons";
 import { ProfileAvatar } from "./ProfileAvatar";
 
 type RawProfile = {
@@ -57,16 +64,7 @@ function numeric(value: unknown): number | null {
 }
 
 function KingTowerIcon() {
-  return (
-    <svg className="ri-profile-king-icon" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-      <path d="M7 27V13.5L10.5 10 13 13.5 16 8l3 5.5 2.5-3L25 13.5V27H7Z"
-        fill="#3157A5" stroke="#23447F" strokeWidth="1.4" strokeLinejoin="round"/>
-      <path d="M5 27h22v2H5z" fill="#D5A84A"/>
-      <path d="M12 27v-7a4 4 0 0 1 8 0v7" fill="#EAF0FC" stroke="#23447F" strokeWidth="1.3"/>
-      <path d="m16 2 1.7 3.1 3.4.5-2.5 2.4.6 3.4L16 9.8l-3.2 1.6.6-3.4-2.5-2.4 3.4-.5L16 2Z"
-        fill="#E7B94F" stroke="#C18E2E" strokeWidth=".8" strokeLinejoin="round"/>
-    </svg>
-  );
+  return <GameExpStarIcon size={28} className="ri-profile-king-icon" />;
 }
 
 function MetaItem({
@@ -105,16 +103,18 @@ function ProfileStat({
   label,
   value,
   Icon,
+  gameIcon,
 }: {
   label: string;
   value: string | number;
   Icon?: typeof Trophy;
+  gameIcon?: ReactNode;
 }) {
   return (
     <div className="ri-profile-stat">
-      {Icon && (
+      {(gameIcon || Icon) && (
         <span className="ri-profile-stat-icon" aria-hidden="true">
-          <Icon size={12} strokeWidth={2.3} />
+          {gameIcon ?? (Icon ? <Icon size={12} strokeWidth={2.3} /> : null)}
         </span>
       )}
       <span className="ri-profile-stat-label">{label}</span>
@@ -190,10 +190,10 @@ export function PlayerProfileHeader({
         </div>
 
         <div className="ri-profile-stats" aria-label="Player statistics">
-          <ProfileStat label="Trophies" value={metrics.trophies} Icon={Trophy}/>
-          <ProfileStat label="Personal best" value={metrics.personalBest} Icon={Crown}/>
-          <ProfileStat label="Cards" value={metrics.cardsOwned + " / " + metrics.cardsTotal} Icon={Layers3}/>
-          <ProfileStat label="Win rate" value={metrics.winRate} Icon={Percent}/>
+          <ProfileStat label="Trophies" value={metrics.trophies} gameIcon={<GameTrophyIcon size={16}/>}/>
+          <ProfileStat label="Personal best" value={metrics.personalBest} gameIcon={<GameCrownIcon size={16}/>}/>
+          <ProfileStat label="Cards" value={metrics.cardsOwned + " / " + metrics.cardsTotal} gameIcon={<GameCardsIcon size={16}/>}/>
+          <ProfileStat label="Win rate" value={metrics.winRate} gameIcon={<GameBattleIcon size={16}/>}/>
         </div>
       </div>
 

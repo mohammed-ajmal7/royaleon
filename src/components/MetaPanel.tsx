@@ -6,17 +6,13 @@ import {
   Activity,
   ArrowUpRight,
   Calendar,
-  Crown,
   Droplet,
   Flame,
-  Globe2,
   Layers,
   RefreshCw,
   Search,
-  Shield,
   Sparkles,
   Swords,
-  Trophy,
   X,
 } from "lucide-react";
 import { ARCHER_QUEEN_EVOLUTION_IMAGE, type Battle, type Card } from "../lib/model";
@@ -28,6 +24,14 @@ import {
 } from "../lib/formUsageClient";
 import type { PublicPlayerProfile } from "../lib/playerComparison";
 import { CardFormIcon } from "./CardFormIcon";
+import {
+  GameBattleIcon,
+  GameCardsIcon,
+  GameClanShieldIcon,
+  GameRankedIcon,
+  GameTournamentIcon,
+  GameTrophyIcon,
+} from "./GameIcons";
 
 type RankingEntry = {
   tag: string;
@@ -322,7 +326,13 @@ export function MetaPanel({
     setScoutError("");
     setScoutLoading(true);
     try {
-      const res = await fetch("/api/scout?tag=" + encodeURIComponent(tag.trim()));
+      const res = await fetch("/api/scout", {
+        method: "POST",
+        cache: "no-store",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tag: tag.trim() }),
+      });
       const profile = await readApiJson<PublicPlayerProfile>(res, "Unable to load player deck.");
       setScoutProfile(profile);
     } catch (err) {
@@ -421,7 +431,7 @@ export function MetaPanel({
 
         <div className="ri-meta-kpi-grid">
           <div className="ri-meta-kpi is-gold">
-            <span className="ri-meta-kpi-label"><Crown size={13} aria-hidden="true" /> #1 Ranked</span>
+            <span className="ri-meta-kpi-label"><GameRankedIcon size={15} /> #1 Ranked</span>
             <strong>{rankedLeaderOne ? rankedLeaderOne.name : loading ? "Loading…" : "—"}</strong>
             <small>
               {rankedLeaderOne
@@ -431,7 +441,7 @@ export function MetaPanel({
           </div>
 
           <div className="ri-meta-kpi is-blue">
-            <span className="ri-meta-kpi-label"><Trophy size={13} aria-hidden="true" /> #1 Trophy Road</span>
+            <span className="ri-meta-kpi-label"><GameTrophyIcon size={15} /> #1 Trophy Road</span>
             <strong>{trophyLeaderOne ? trophyLeaderOne.name : loading ? "Loading…" : "—"}</strong>
             <small>
               {trophyLeaderOne ? `${fmt(num(trophyLeaderOne, "trophies"))} trophies` : "Global trophy cap"}
@@ -439,7 +449,7 @@ export function MetaPanel({
           </div>
 
           <div className="ri-meta-kpi is-violet">
-            <span className="ri-meta-kpi-label"><Activity size={13} aria-hidden="true" /> Global Card Sample</span>
+            <span className="ri-meta-kpi-label"><GameCardsIcon size={15} /> Global Card Sample</span>
             <strong>
               {usage ? fmt(usage.matchSampleSize ?? usage.sampleSize) : usageLoading ? "Scanning…" : "—"}
             </strong>
@@ -451,7 +461,7 @@ export function MetaPanel({
           </div>
 
           <div className="ri-meta-kpi is-emerald">
-            <span className="ri-meta-kpi-label"><Swords size={13} aria-hidden="true" /> Top Foe Threat</span>
+            <span className="ri-meta-kpi-label"><GameBattleIcon size={15} /> Top Foe Threat</span>
             <strong>{topThreat ? topThreat.name : "No battle data"}</strong>
             <small>
               {topThreat
@@ -615,7 +625,7 @@ export function MetaPanel({
         <div className="ri-section-title">
           <div>
             <h2>
-              <Globe2 size={18} aria-hidden="true" /> Global Leaderboards{" "}
+              <GameTournamentIcon size={20} /> Global Leaderboards{" "}
               {filteredLeaders.length > 0 && <span className="ri-count-pill">Top {filteredLeaders.length}</span>}
             </h2>
             <p>Scout any pro’s live deck or open their full profile.</p>
@@ -628,7 +638,7 @@ export function MetaPanel({
                 className={board === "ranked" ? "is-active" : ""}
                 onClick={() => setBoard("ranked")}
               >
-                <Crown size={13} aria-hidden="true" /> Ranked
+                <GameRankedIcon size={15} /> Ranked
               </button>
               <button
                 type="button"
@@ -636,7 +646,7 @@ export function MetaPanel({
                 className={board === "trophyRoad" ? "is-active" : ""}
                 onClick={() => setBoard("trophyRoad")}
               >
-                <Trophy size={13} aria-hidden="true" /> Trophy Road
+                <GameTrophyIcon size={15} /> Trophy Road
               </button>
             </div>
             <button
@@ -703,7 +713,7 @@ export function MetaPanel({
                   <div className="ri-meta-podium-head">
                     <span className={`ri-rank-badge is-top-${rank}`}>#{rank}</span>
                     <strong className="ri-meta-podium-score ri-inline-metric">
-                      {board === "ranked" ? <Crown size={13} aria-hidden="true" /> : <Trophy size={13} aria-hidden="true" />}
+                      {board === "ranked" ? <GameRankedIcon size={15} /> : <GameTrophyIcon size={15} />}
                       {fmt(score)}
                     </strong>
                   </div>
@@ -831,7 +841,7 @@ export function MetaPanel({
                       {entry.clan?.name && (
                         <>
                           <span>·</span>
-                          <Shield size={11} aria-hidden="true" />
+                          <GameClanShieldIcon size={13} />
                           <span>{entry.clan.name}</span>
                         </>
                       )}
@@ -840,9 +850,9 @@ export function MetaPanel({
                   <div className="ri-revamp-score-col">
                     <strong className="ri-revamp-score ri-inline-metric">
                       {board === "ranked" ? (
-                        <Crown size={13} aria-hidden="true" />
+                        <GameRankedIcon size={15} />
                       ) : (
-                        <Trophy size={13} aria-hidden="true" />
+                        <GameTrophyIcon size={15} />
                       )}
                       {fmt(score)}
                     </strong>
@@ -918,7 +928,7 @@ export function MetaPanel({
         <section className="ri-panel">
           <div className="ri-section-title">
             <div>
-              <h2><Swords size={17} aria-hidden="true" /> Opponent Meta</h2>
+              <h2><GameBattleIcon size={19} /> Opponent Meta</h2>
               <p>Most-faced cards ({battles.length} {battles.length === 1 ? "battle" : "battles"}).</p>
             </div>
           </div>

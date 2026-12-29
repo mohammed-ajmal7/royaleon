@@ -88,7 +88,8 @@
 .ri-inspector-information-facts .ri-inspector-stat-icon{width:24px;height:24px;flex-basis:24px}
 .ri-inspector-information-facts dd{font-size:11px;font-weight:640}
 .ri-inspector-about{border-top:1px solid var(--ri-border);padding-top:10px}
-.ri-inspector-about summary{cursor:pointer;color:var(--ri-accent);font-size:11px;font-weight:640;list-style-position:inside}
+.ri-inspector-about summary{display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:var(--ri-accent);font-size:11px;font-weight:640;list-style:none}
+.ri-inspector-about summary::marker,.ri-inspector-about summary::-webkit-details-marker{display:none;content:""}
 .ri-inspector-about p{color:var(--ri-sub);font-size:12px;line-height:1.55;padding-top:7px}
 .ri-inspector-note{color:var(--ri-sub);font-size:11px;line-height:1.5}
 .ri-inspector-note a{text-decoration:underline;text-underline-offset:.16em}

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { BookmarkPlus, Check, Crown, Lightbulb, Plus, Scale, ShieldAlert, Trash2, Trophy } from "lucide-react";
+import { GraphicalCheckbox } from "./GraphicalControls";
 import type { Battle, Card } from "../lib/model";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import {
@@ -198,9 +199,9 @@ export function SavedDeckComparisonPanel({
                   return (
                     <tr key={row.record.id}>
                       <td>
-                        <input
-                          type="checkbox"
-                          aria-label={`Compare ${row.record.name}`}
+                        <GraphicalCheckbox
+                          compact
+                          ariaLabel={`Compare ${row.record.name}`}
                           checked={isChecked}
                           onChange={() => toggleCompare(row.record.id)}
                         />

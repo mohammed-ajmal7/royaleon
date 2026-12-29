@@ -22,11 +22,11 @@ export function ResourceIcon({
   if (resource === "starPoints") {
     return (
       <img
-        src="/game-icons/stats/star-level.svg"
+        src="/game-icons/app/star-points.webp"
         alt=""
         width={size}
         height={size}
-        className={className}
+        className={"ri-cr-icon " + className}
         aria-hidden="true"
       />
     );
@@ -168,16 +168,14 @@ export function ResourceIcon({
 
   if (resource === "gems") {
     return (
-      <svg width={size} height={size} viewBox="0 0 36 36" className={className} aria-hidden="true">
-        <path
-          d="M12 5H24L31 13V23L24 31H12L5 23V13Z"
-          fill="#10b981"
-          stroke="#a7f3d0"
-          strokeWidth="1.6"
-        />
-        <path d="M13.5 9.5H22.5L26.5 14.5V21.5L22.5 26.5H13.5L9.5 21.5V14.5Z" fill="#34d399" />
-        <path d="M13.5 9.5L22.5 9.5L18 18Z" fill="#d1fae5" fillOpacity="0.65" />
-      </svg>
+      <img
+        src="/game-icons/app/gems.webp"
+        alt=""
+        width={size}
+        height={size}
+        className={"ri-cr-icon " + className}
+        aria-hidden="true"
+      />
     );
   }
 
