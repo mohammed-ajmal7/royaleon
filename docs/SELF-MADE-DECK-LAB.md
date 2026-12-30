@@ -92,6 +92,6 @@ phase-by-phase How to Play This Deck guidance (opening, single elixir,
 double elixir, overtime, heavy-air, tanks, swarms, ground pressure,
 card-specific jobs). No placement prediction or live win-rate claim is made.
 
-Development checks: npm test, npm run typecheck, npm run build:vercel.
+Development checks: pnpm test, pnpm typecheck, pnpm build:vercel.
 The deck-lab CI workflow runs tests and TypeScript checks on pull requests.
 Successful compilation does not replace gameplay QA.

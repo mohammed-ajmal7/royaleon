@@ -5,7 +5,7 @@ import type { CardFacts } from "./readFacts";
  * https://crtool.app/en/units/ (game data 17.456.261204), with the official balance changes up to 2026-12-16 from
  * https://supercell.com/en/games/clashroyale/blog/release-notes/december-2026-balance-changes/
  * Other levels follow LEVEL_CURVE.
- * Written by scripts/card-facts.mts: run `npm run card-facts` after a balance update.
+ * Written by scripts/card-facts.mts: run `pnpm card-facts` after a balance update.
  */
 export const FACTS_VERSION = "17.456.261204";
 export const FACTS_DATE = "2026-12-16";
