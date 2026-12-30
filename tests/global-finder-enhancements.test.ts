@@ -198,25 +198,29 @@ test("GlobalDeckFinderStudio SSR renders 8-slot picker, Unlock Impact, Sort/Arch
     evaluation: evaluate(hogDeck),
     strategy: assessStrategy(hogDeck),
     combos: evaluateDeckCombos(hogDeck),
-    recommendationScore: 91.4,
+    recommendationScore: 61.4,
+    estimate: { chance: 61.4, parts: [{ id: "level", label: "Card levels", points: 11.4, detail: "This deck averages level 15.0." }] },
+    currentDeckChance: 52.2,
     evidence: {
       scanId: "scan-ui",
       observedCount: 100,
       requestedCount: 100,
-      adaptationMethod: "source-deck",
+      origin: "global",
       sourceRank: 7,
       sourceName: "ChampionPro",
       sourceTag: "#PRO7",
       sourceCards: hogDeck,
       sharedCards: 8,
       exactBaseDeckAccounts: 4,
+      sourceGames: 48,
+      sourceWins: 31,
+      gamesRead: 6310,
+      nearby: null,
       substitutions: [],
       formDifferences: [],
-      ownedLevelBenchmark: 15,
+      averageLevel: 15,
       lowestOwnedLevel: 15,
-      maxSlotElixirIncrease: 1,
-      measuredCombatCoverage: 8,
-      components: [],
+      lowestLevelCard: "Knight",
       cardUsage: [],
     },
   };
@@ -254,6 +258,8 @@ test("GlobalDeckFinderStudio SSR renders 8-slot picker, Unlock Impact, Sort/Arch
       player,
       deck: hogDeck,
       preferenceCards: hogDeck,
+      swapPool: hogDeck,
+      maxElixir: 4.5,
       includeIds: [26000021],
       excludeIds: [28000014],
       onIncludeChange: () => {},
@@ -270,11 +276,13 @@ test("GlobalDeckFinderStudio SSR renders 8-slot picker, Unlock Impact, Sort/Arch
   assert.match(html, /Clear all/);
   assert.match(html, /Without:/);
   assert.match(html, /Evolution &amp; Hero Unlock Impact/);
-  assert.match(html, /Ready for you/);
+  assert.match(html, /Best win chance/);
+  assert.match(html, /Your deck now <b>52%<\/b>/);
+  assert.match(html, /\+9 vs your deck/);
   assert.match(html, /Most played/);
   assert.match(html, /All archetypes/);
   assert.match(html, /Ready now/);
-  assert.match(html, /Observed in 4\/100 Ranked decks/);
+  assert.match(html, /The original won 31 of 48 games in this scan/);
   assert.match(html, /Open in CR/);
   assert.match(html, /Share view/);
   assert.match(html, />Swap<\/span>/);

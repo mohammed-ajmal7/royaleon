@@ -633,8 +633,8 @@ export default function App() {
               "Deck Lab refreshed your profile; battle history and chests retain their previous refresh."]});
           setLiveMeta(event.meta);
           try {
-            const choices=await recommendFromTop100(event.player.cards,
-              {...q,cap:event.player.cap},event.meta,mechanics,{focus},controller.signal);
+            const choices=recommendFromTop100(event.player.cards,
+              {...q,cap:event.player.cap},event.meta,mechanics,{focus},event.player.deck,event.player.catalog);
             if(run!==labRun.current||controller.signal.aborted)return;
             setCandidates(choices);
             setLabProgress({stage:4,completed:event.meta.sampleSize,
@@ -1731,7 +1731,7 @@ export default function App() {
                     <span><BrainCircuit size={18}/> {selfChoice ? "Independent owned-collection recommendation" : liveChoice ? "Recommendation from the completed live scan" : "Selected deck: tactical analysis"}</span>
                     <strong>{recommendationScore.toFixed(1)}<small>/100</small></strong>
                     <p>{selfChoice ? "Owned role power 48% · composition 29% · tactical threats 23%, plus a small unlocked-Evolution preference." : liveChoice ?
-                      "Observed combinations 20% · Tactical roles 25% · Actual owned-level readiness 40% · Observed usage 5% · Functional replacement fit 10%. Each direct substitution has a hard +1 elixir ceiling." :
+                      "Estimated chance against a typical opponent of equal skill: card levels, what works near your rating and what wins for top players." :
                       "This selection is not being claimed as a fresh global Ranked recommendation."}
                       Scores are editorial estimates, never predicted win rates.</p>
                     {liveChoice&&<LiveCandidateEvidence candidate={liveChoice}/>}

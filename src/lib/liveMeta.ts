@@ -1,4 +1,5 @@
 import { rolesFor, type Card, type Snapshot } from "./model";
+import type { GlobalEvidence } from "./deckEvidence";
 
 export const ROLE_VERSION = "2026-11-16.1";
 export type GlobalRankedLimit = 100 | 200 | 300;
@@ -32,6 +33,8 @@ export type LiveMeta = {
   changedRanks: number | null;
   roleVersion: string;
   players: RankedDeck[]; usage: Usage[]; roleUsage: RoleUsage[];
+  /** Results of every game read in this scan. Absent only in samples without battle outcomes. */
+  evidence?: GlobalEvidence;
   warnings: string[];
 };
 export type LabProgress = { stage: 1 | 2 | 3 | 4; completed: number; total: number; message: string };

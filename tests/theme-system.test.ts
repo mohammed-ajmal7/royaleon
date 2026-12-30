@@ -53,7 +53,7 @@ test("all global styles load centrally: component sheets, then tokens, then the 
   assert.ok(themeIndex>layout.indexOf('import "./advanced/workspace.css"'));
   assert.ok(themeIndex>layout.indexOf('import "../components/collection-card-details.css"'));
   assert.ok(themeIndex>layout.indexOf('import "../components/elixir-icon.css"'));
-  for(const sheet of ["shell","surfaces","cards","sections","battle"])
+  for(const sheet of ["shell","surfaces","cards","sections","battle","forge"])
     assert.ok(layout.indexOf('import "./arena/'+sheet+'.css"')>themeIndex,"Arena layer must follow the tokens: "+sheet);
   for(const source of [page,advanced,inspector,elixir])
     assert.ok(!source.includes(".css"));

@@ -400,7 +400,7 @@ export default function Home() {
             </>}
           </div>}
           {tab==="Decks"&&<DecksHub deck={boostCtl.playableDeck} inGameDeck={player.deck} summary={current} onRestore={()=>{setDeck(player.deck);setSelectedCard(null);}}
-            finder={<DeckLaboratory player={builderPlayer??player} deck={boostCtl.playableDeck} onChoose={cards=>{setDeck(boostCtl.restoreDeck(cards));setSelectedCard(null);}} mechanics={mechanics} battles={localBattles} collectionBuilder={<CollectionDeckBuilderPanel cards={boostCtl.playableCards} currentDeck={boostCtl.playableDeck} cap={player.cap} playerTag={player.tag} mechanics={mechanics} mechanicsStatus={mechanicsStatus} battles={localBattles} onChooseDeck={cards=>{setDeck(boostCtl.restoreDeck(cards));setSelectedCard(null);}}/>}/>}>
+            finder={<DeckLaboratory player={builderPlayer??player} deck={boostCtl.playableDeck} onChoose={cards=>{setDeck(boostCtl.restoreDeck(cards));setSelectedCard(null);}} mechanics={mechanics} battles={localBattles} collectionBuilder={<CollectionDeckBuilderPanel cards={boostCtl.playableCards} catalog={player.catalog} towers={player.towers} currentDeck={boostCtl.playableDeck} inGameDeck={player.deck} cap={player.cap} trophies={player.trophies} playerTag={player.tag} battles={localBattles} onChooseDeck={cards=>{setDeck(boostCtl.restoreDeck(cards));setSelectedCard(null);}}/>}/>}>
             <section className="ri-panel ri-active-deck"><PanelHead
               title="Selected deck"
               sub={<>{deck.length}/8 cards</>}

@@ -20,6 +20,8 @@ import "./arena/sections.css";
 import "./arena/battle.css";
 import "./arena/squad.css";
 import "./arena/loader.css";
+import "./arena/finder.css";
+import "./arena/forge.css";
 import "./arena/home.css";
 import "./arena/boards.css";
 import "./arena/kit.css";

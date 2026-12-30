@@ -103,7 +103,10 @@ export type FavouriteDeckRecommendation = {
 };
 
 export type FavouriteBuildResult = {
+  /** The first favourite. */
   anchor: Card | null;
+  /** Every favourite, all of them locked in every deck. */
+  anchors: Card[];
   strategy: FavouriteStrategyOption;
   recommendations: FavouriteDeckRecommendation[];
   issues: string[];
@@ -125,7 +128,7 @@ const BEATDOWN_TANKS = new Set([
   "Golem", "Giant", "Lava Hound", "Electro Giant", "Goblin Giant", "Elixir Golem", "Royal Giant",
 ]);
 
-function strategyFor(id: FavouriteStrategyId, anchor: Card | null): FavouriteStrategyOption {
+export function strategyFor(id: FavouriteStrategyId, anchor: Card | null): FavouriteStrategyOption {
   const base = FAVOURITE_STRATEGIES.find((s) => s.id === id) ?? FAVOURITE_STRATEGIES[0];
   if (
     id === "aggressive" &&
@@ -394,7 +397,7 @@ function evaluateComposition(
   };
 }
 
-function describeSupportCard(
+export function describeSupportCard(
   card: Card,
   anchor: Card,
   deck: Card[],
@@ -446,31 +449,39 @@ function describeSupportCard(
 }
 
 function buildSeedDecks(
-  anchor: Card,
+  locked: Card[],
   pool: Card[],
   strategy: FavouriteStrategyOption,
   cap: number,
   mechanics: MechanicsCatalog | null,
   formUsage: FormUsageStats | null = null,
 ): Card[][] {
+  const anchor = locked[0];
+  const lockedIds = new Set(locked.map((c) => c.id));
+  const full = locked.length === 8;
   const candidates = new Map<string, Card[]>();
   const addIfPermitted = (cs: Card[]) => {
     if (
       cs.length === 8 &&
-      cs.some((c) => c.id === anchor.id) &&
+      locked.every((l) => cs.some((c) => c.id === l.id)) &&
       legal(cs) &&
-      cs.some((c) => hasRole(c, "Win condition"))
+      (full || cs.some((c) => hasRole(c, "Win condition")))
     ) {
       const avg = cs.every((c) => c.elixir != null)
         ? cs.reduce((s, c) => s + (c.elixir ?? 0), 0) / 8
         : null;
-      if (avg != null && avg <= strategy.maxElixir + 1e-6) {
+      if (avg != null && (full || avg <= strategy.maxElixir + 1e-6)) {
         candidates.set(key(cs), cs);
       }
     }
   };
 
-  // 1) Reuse Royaleon's core multistart generator locked onto the favourite card.
+  if (full) {
+    addIfPermitted(locked);
+    return Array.from(candidates.values());
+  }
+
+  // 1) Reuse Royaleon's core multistart generator locked onto the favourite cards.
   const engineResults = generate(
     pool,
     {
@@ -479,16 +490,16 @@ function buildSeedDecks(
       mode: strategy.engineMode,
       maxElixir: strategy.maxElixir,
       minLevel: 1,
-      include: [anchor.id],
+      include: [...lockedIds],
     },
-    [anchor],
+    locked,
     mechanics,
     { focus: strategy.focus },
   );
   for (const res of engineResults) addIfPermitted(res.cards);
 
   // 2) Construct role-balanced anchor seeds directly across multiple win conditions / flex roles.
-  const others = pool.filter((c) => c.id !== anchor.id);
+  const others = pool.filter((c) => !lockedIds.has(c.id));
   const anchorSynergies = formUsage?.synergies?.[anchor.id];
   const anchorComboNames = new Set(topComboPartnersFor(anchor.name, 10));
   const scoreSeedCard = (c: Card, preferLowCost: boolean, currentPicked: Card[] = [anchor]) => {
@@ -509,8 +520,9 @@ function buildSeedDecks(
     return levelPart + statBonus + costAdj + styleBias + rankedSyn + pairSyn + anchorPartnerBoost + slotAdj;
   };
 
-  const winOptions = hasRole(anchor, "Win condition")
-    ? [anchor]
+  const lockedWin = locked.find((c) => hasRole(c, "Win condition"));
+  const winOptions = lockedWin
+    ? [lockedWin]
     : others
         .filter((c) => hasRole(c, "Win condition"))
         .sort((a, b) => scoreSeedCard(b, strategy.id === "fast-cycle") - scoreSeedCard(a, strategy.id === "fast-cycle"))
@@ -531,9 +543,9 @@ function buildSeedDecks(
 
   for (const winPick of winOptions) {
     for (let variant = 0; variant < 2; variant++) {
-      const picked: Card[] = [anchor];
-      const used = new Set<number>([anchor.id]);
-      if (winPick.id !== anchor.id) {
+      const picked: Card[] = [...locked];
+      const used = new Set<number>(lockedIds);
+      if (!used.has(winPick.id)) {
         picked.push(winPick);
         used.add(winPick.id);
       }
@@ -545,7 +557,7 @@ function buildSeedDecks(
           ...(winPick.id !== anchor.id ? topComboPartnersFor(winPick.name, 4) : []),
         ];
         for (const pName of partnerNames) {
-          if (picked.length >= 4) break;
+          if (picked.length >= Math.min(8, locked.length + 3)) break;
           const champCount = picked.filter(isChampion).length;
           const matchPartner = others.find(
             (c) => !used.has(c.id) && c.name === pName && (!isChampion(c) || champCount < 2),
@@ -596,12 +608,13 @@ function buildSeedDecks(
 }
 
 /**
- * Builds and ranks up to 5 distinct 8-card decks anchored on a player's
- * favourite owned card using Royaleon's engine, mechanics, and strategy models.
+ * Builds and ranks up to 5 distinct 8-card decks that hold all of a player's favourite
+ * cards, using Royaleon's engine, mechanics, and strategy models. It needs no live scan;
+ * favouriteFinder.ts ranks by real games instead when there is one.
  */
 export function buildAroundFavouriteCard(
   collection: Card[],
-  favouriteCardId: number,
+  favouriteCardIds: number | readonly number[],
   options: {
     strategy?: FavouriteStrategyId;
     cap?: number;
@@ -630,13 +643,17 @@ export function buildAroundFavouriteCard(
     ).values(),
   );
 
-  const anchor = ownedPool.find((c) => c.id === favouriteCardId) ?? null;
+  const wanted = typeof favouriteCardIds === "number" ? [favouriteCardIds] : [...new Set(favouriteCardIds)].slice(0, 8);
+  const anchors = wanted.flatMap((id) => ownedPool.find((c) => c.id === id) ?? []);
+  const anchor = anchors[0] ?? null;
+  const lockedIds = new Set(anchors.map((c) => c.id));
+  const around = anchors.map((c) => c.name).join(", ");
   const strategy = strategyFor(options.strategy ?? "balanced", anchor);
   const issues: string[] = [];
 
   if (!anchor) {
     issues.push("Selected card is not an owned playable card in your collection.");
-    return { anchor: null, strategy, recommendations: [], issues, eligibleCount: ownedPool.length };
+    return { anchor: null, anchors, strategy, recommendations: [], issues, eligibleCount: ownedPool.length };
   }
 
   if (ownedPool.length < 8) {
@@ -644,45 +661,48 @@ export function buildAroundFavouriteCard(
   }
 
   const nonChampions = ownedPool.filter((c) => !isChampion(c));
-  if (nonChampions.length < (isChampion(anchor) ? 6 : 6)) {
+  if (nonChampions.length < 6) {
     issues.push("At most 2 Champions can be in one deck; at least 6 non-Champion cards are needed.");
+  }
+  if (anchors.filter(isChampion).length > 2) {
+    issues.push("At most 2 Champions can be in one deck. Take a Champion out of your favourites.");
   }
 
   const hasAnyWinCon =
-    hasRole(anchor, "Win condition") || ownedPool.some((c) => hasRole(c, "Win condition"));
+    anchors.length === 8 || ownedPool.some((c) => hasRole(c, "Win condition"));
   if (!hasAnyWinCon) {
     issues.push(
-      `No owned Win condition card was found to pair with ${anchor.name}. Unlock a tower-targeting win condition first.`,
+      `No owned Win condition card was found to pair with ${around}. Unlock a tower-targeting win condition first.`,
     );
   }
 
-  const cheapestSeven = ownedPool
-    .filter((c) => c.id !== anchor.id && (!isChampion(anchor) || !isChampion(c)))
+  const freeSlots = 8 - anchors.length;
+  const cheapest = ownedPool
+    .filter((c) => !lockedIds.has(c.id) && (!anchors.some(isChampion) || !isChampion(c)))
     .sort((a, b) => (a.elixir ?? 99) - (b.elixir ?? 99))
-    .slice(0, 7);
-  if (cheapestSeven.length === 7) {
-    const minAvg =
-      ((anchor.elixir ?? 0) + cheapestSeven.reduce((s, c) => s + (c.elixir ?? 0), 0)) / 8;
+    .slice(0, freeSlots);
+  if (freeSlots > 0 && cheapest.length === freeSlots) {
+    const minAvg = [...anchors, ...cheapest].reduce((s, c) => s + (c.elixir ?? 0), 0) / 8;
     if (minAvg > strategy.maxElixir + 1e-6) {
       issues.push(
-        `Even with your cheapest 7 cards, minimum average elixir around ${anchor.name} is ${minAvg.toFixed(2)}, exceeding the ${strategy.label} limit (${strategy.maxElixir}).`,
+        `Even with your cheapest ${freeSlots} cards, minimum average elixir around ${around} is ${minAvg.toFixed(2)}, exceeding the ${strategy.label} limit (${strategy.maxElixir}).`,
       );
     }
   }
 
   if (issues.length > 0) {
-    return { anchor, strategy, recommendations: [], issues, eligibleCount: ownedPool.length };
+    return { anchor, anchors, strategy, recommendations: [], issues, eligibleCount: ownedPool.length };
   }
 
-  const seedDecks = buildSeedDecks(anchor, ownedPool, strategy, cap, mechanics, formUsage);
+  const seedDecks = buildSeedDecks(anchors, ownedPool, strategy, cap, mechanics, formUsage);
   if (seedDecks.length === 0) {
     issues.push(
-      `Could not assemble a legal 8-card ${strategy.label} deck around ${anchor.name} within the ${strategy.maxElixir} avg elixir cap.`,
+      `Could not assemble a legal 8-card ${strategy.label} deck around ${around} within the ${strategy.maxElixir} avg elixir cap.`,
     );
-    return { anchor, strategy, recommendations: [], issues, eligibleCount: ownedPool.length };
+    return { anchor, anchors, strategy, recommendations: [], issues, eligibleCount: ownedPool.length };
   }
 
-  // Refine each seed via single-card swaps on the 7 supporting slots only (anchor stays locked).
+  // Refine each seed via single-card swaps on the supporting slots only (favourites stay locked).
   const memo = new Map<string, ReturnType<typeof evaluateComposition>>();
   const scoreDeck = (cs: Card[]) => {
     const id = key(cs);
@@ -708,14 +728,14 @@ export function buildAroundFavouriteCard(
       let improvedEval = bestEval;
 
       for (let pos = 0; pos < 8; pos++) {
-        if (best[pos].id === anchor.id) continue;
+        if (lockedIds.has(best[pos].id)) continue;
         for (const candidate of ownedPool) {
-          if (candidate.id === anchor.id || best.some((c, i) => i !== pos && c.id === candidate.id)) {
+          if (lockedIds.has(candidate.id) || best.some((c, i) => i !== pos && c.id === candidate.id)) {
             continue;
           }
           const trial = [...best];
           trial[pos] = candidate;
-          if (!legal(trial) || !trial.some((c) => c.id === anchor.id)) continue;
+          if (!legal(trial)) continue;
           const avg = trial.reduce((s, c) => s + (c.elixir ?? 0), 0) / 8;
           if (avg > strategy.maxElixir + 1e-6) continue;
           if (!trial.some((c) => hasRole(c, "Win condition"))) continue;
@@ -760,7 +780,7 @@ export function buildAroundFavouriteCard(
     const slotted = applySpecialSlotAssignments(cs);
     const assignedAnchor = slotted.find((c) => c.id === anchor.id) ?? anchor;
     const supportingCards = slotted
-      .filter((c) => c.id !== anchor.id)
+      .filter((c) => !lockedIds.has(c.id))
       .map((card) => describeSupportCard(card, assignedAnchor, slotted, mechanics));
 
     const playbook =
@@ -801,11 +821,12 @@ export function buildAroundFavouriteCard(
   });
 
   if (recommendations.length === 0) {
-    issues.push(`No complete balanced deck met all rules around ${anchor.name}.`);
+    issues.push(`No complete balanced deck met all rules around ${around}.`);
   }
 
   return {
     anchor,
+    anchors,
     strategy,
     recommendations,
     issues,

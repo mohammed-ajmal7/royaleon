@@ -41,7 +41,7 @@ test("all active app screens replace plain native <select> dropdowns with graphi
   const activeFiles = [
     "../src/app/page.tsx",
     "../src/components/DeckLaboratory.tsx",
-    "../src/components/DeckGeneratorPreferences.tsx",
+    "../src/components/CardPicker.tsx",
     "../src/components/EventDeckBuilderPanel.tsx",
     "../src/components/CardSortControls.tsx",
     "../src/components/ApiExplorer.tsx",
