@@ -20,6 +20,13 @@ test("every glyph renders a sprite that ships with the app", () => {
   }
 });
 
+test("live screens use game sprites instead of line icons", () => {
+  const folder = new URL("src/components/", root);
+  const sources = readdirSync(folder).filter((file) => file.endsWith(".tsx") && file !== "LegacyWorkspace.tsx");
+  for (const file of sources) assert.doesNotMatch(readFileSync(new URL(file, folder), "utf8"), /lucide-react/, file);
+  assert.doesNotMatch(readFileSync(new URL("src/app/page.tsx", root), "utf8"), /lucide-react/);
+});
+
 test("every interface sound ships with the app", () => {
   const source = readFileSync(new URL("src/lib/arenaSound.ts", root), "utf8");
   const files = [...source.matchAll(/"([a-z]+\.(?:wav|mp3))"/g)].map((match) => match[1]);
