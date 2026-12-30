@@ -13,13 +13,10 @@ test("Royaleon is the only visible app branding in both dashboards",()=>{
   }
 });
 
-test("package, lock, browser metadata and manifest agree on the new name",()=>{
+test("package, browser metadata and manifest agree on the new name",()=>{
   const pkg=JSON.parse(content("package.json"));
-  const lock=JSON.parse(content("package-lock.json"));
   const manifest=JSON.parse(content("public/manifest.webmanifest"));
   assert.equal(pkg.name,"royaleon");
-  assert.equal(lock.name,"royaleon");
-  assert.equal(lock.packages[""].name,"royaleon");
   assert.equal(manifest.short_name,"Royaleon");
   assert.equal(manifest.display,"standalone");
   const metadata=content("src/app/layout.tsx");
@@ -28,6 +25,14 @@ test("package, lock, browser metadata and manifest agree on the new name",()=>{
   assert.match(metadata,/manifest: "\/manifest\.webmanifest"/);
   assert.doesNotMatch(metadata,/Royal Intelligence|Crown.?pilot/i);
   assert.match(metadata,/https:\/\/royaleon\.vercel\.app/);
+});
+
+test("pnpm is the only package manager, and CI installs with it",()=>{
+  assert.match(JSON.parse(content("package.json")).packageManager,/^pnpm@/);
+  assert.ok(existsSync(new URL("../pnpm-lock.yaml",import.meta.url)));
+  for(const other of ["package-lock.json","yarn.lock","bun.lock"])
+    assert.ok(!existsSync(new URL("../"+other,import.meta.url)),other+" is a second lock file: delete it and run pnpm install");
+  assert.doesNotMatch(content(".github/workflows/ci.yml"),/\bnpm (ci|test|run|install)\b/);
 });
 
 test("Royaleon has a native app icon, a scalable logo, and a launcher entry",()=>{

@@ -1,8 +1,8 @@
 /*
  * Reads every card's current stats again after a balance update and rewrites src/lib/battle/cardFacts.ts.
  *
- *   npm run card-facts            shows what changed and writes the file
- *   npm run card-facts -- --dry   shows what changed and writes nothing
+ *   pnpm card-facts               shows what changed and writes the file
+ *   pnpm card-facts --dry         shows what changed and writes nothing
  *
  * Needs CLASH_API_BASE and CLASH_API_TOKEN, the same as the app.
  */
@@ -66,7 +66,7 @@ writeFileSync(new URL("../src/lib/battle/cardFacts.ts", import.meta.url), `impor
  * https://crtool.app/en/units/ (game data ${version}), with the official balance changes up to ${date} from
  * ${PATCH_SOURCE}
  * Other levels follow LEVEL_CURVE.
- * Written by scripts/card-facts.mts: run \`npm run card-facts\` after a balance update.
+ * Written by scripts/card-facts.mts: run \`pnpm card-facts\` after a balance update.
  */
 export const FACTS_VERSION = ${JSON.stringify(version)};
 export const FACTS_DATE = ${JSON.stringify(date)};

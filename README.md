@@ -56,13 +56,13 @@ RoyaleAPI discontinued its independent developer API in 2020. Its still-availabl
 
 ## Development and tests
 
-From the repository root:
+The project uses pnpm. With Corepack (`corepack enable`), the right version comes from package.json by itself. From the repository root:
 
-    npm ci
-    npm run dev
-    npm test
-    npm run typecheck
-    npm run build:vercel
+    pnpm install
+    pnpm dev
+    pnpm test
+    pnpm typecheck
+    pnpm build:vercel
 
 Copy the example configuration from .env.example into server secrets. Use CLASH_API_TOKEN and optionally CLASH_API_BASE=https://proxy.royaleapi.dev/v1 for their documented proxy. Do not commit credentials.
 

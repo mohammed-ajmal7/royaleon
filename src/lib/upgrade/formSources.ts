@@ -3,7 +3,7 @@
  * from the pages below. Names are the game's own. Nothing here is estimated: `formWorth.ts` turns
  * it into a ranking, together with what our own collected matches show.
  *
- * To update: replace the numbers and the dates, then run `npm test`. The tests check every name.
+ * To update: replace the numbers and the dates, then run `pnpm test`. The tests check every name.
  */
 
 export type FormKind = "evolution" | "hero";
