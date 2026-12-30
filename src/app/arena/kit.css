@@ -103,3 +103,10 @@ html[data-theme] .ri-shell button[aria-busy="true"] { opacity:1; cursor:progress
   .ri-seg-thumb, .ri-fill { transition:none !important; }
   img[data-art="loading"], .ri-panel-sync > i { animation:none; }
 }
+
+/* --- Wrong address or a crash: one character, one way on ------------------- */
+.ri-lost { flex:1; min-height:0; overflow-y:auto; display:flex; flex-direction:column; align-items:center; justify-content:safe center; gap:12px; padding:24px; text-align:center; }
+.ri-lost > .ri-lost-character { width:auto; max-width:min(260px, 70%); height:min(230px, (34dvh / var(--z, 1))); object-fit:contain; }
+html[data-theme] .ri-lost h1 { margin:0; color:var(--ri-text); font:400 clamp(26px, (5vw / var(--z, 1)), 38px)/1.1 var(--ri-font-clash); }
+.ri-lost p { max-width:42ch; margin:0; color:var(--ri-sub); font-size:15.5px; line-height:1.5; }
+.ri-lost-actions { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:8px; }

@@ -10,37 +10,45 @@ Installable web app metadata, branded browser icons and a responsive mobile laun
 
 **Previous URLs (kept working):** https://crown-pilot.vercel.app, https://crownpilot.vercel.app, and https://royal-intelligence.vercel.app
 
-## Five simple sections
+## Pages
 
-| Section | What it does |
+| Page | What it does |
 |---|---|
-| Overview | Load a player tag; view trophies, win rate, and current deck |
-| Cards | Search owned and unowned cards; inspect levels, forms and available combat stats |
-| Decks | Edit your deck; generate the eight-role owned-only recommendation; read a play guide |
-| Battles | Browse official battle summaries, results, opponents and decks |
-| Explore | Inspect data from the public official Clash Royale API |
+| Home | Live events, top players and every card. No player tag needed |
+| Meta | Rankings for players, clans and wars, player search and player comparison |
+| Profile | Trophies, season, most used cards, current deck and progress of a player |
+| Battles | Results, opponents and decks of the recent battles, and what they show |
+| Clan | Roster and River Race |
+| Cards | Every card with its level, forms and stats, and which card to upgrade next |
+| Decks | Your deck, its analysis, and five deck builders |
 
-Detailed **Top Global Ranked Top 100/200/300 scanning, Deck Item numeric rankings, AI Coach, matchups, clan analytics, upgrade planning and settings** remain available under **/advanced**. The classic app is intentionally preserved, not silently deleted.
+Any player can be opened without giving up your own account. Up to fifty players can be saved in the vault. The API Explorer is linked in the footer. Old /advanced links lead to Home.
 
-## Simple architecture
+## Deck builders
 
-- src/app/page.tsx — minimal primary dashboard.
-- src/app/globals.css — responsive primary style.
-- src/app/advanced/page.tsx — separate optional legacy workspace.
-- src/components/LegacyWorkspace.tsx — existing advanced features, unchanged.
-- src/lib/apiResources.ts — public API resource list, validation and bounded URL builder.
-- server/service.ts — official API access, error handling, rate limits and authentication.
-- src/app/api/[...path]/route.ts — Next.js adapter.
-- src/lib/model.ts — public player and card model.
-- src/lib/selfMadeDeckLab.ts — owned-card numerical deck recommender.
-- src/lib/engine.ts — shared deck scoring.
-- src/lib/deckPlaybook.ts — role-aware advice.
+| Builder | How it ranks decks |
+|---|---|
+| Global Deck Finder | Real ranked decks, fitted to your cards, by estimated chance to win |
+| Favourite Card | The same, around one to eight cards you choose |
+| Collection Builder | Simulated matches against the opponents you really meet |
+| Most Syncing Decks | The same, with cards that real players put together |
+| Excellent Deck | The same, within limits for elixir and cycle |
+
+## Where things are
+
+- src/app/page.tsx: the app and its pages. src/app/arena/: its styles.
+- src/components/ui.tsx: the shared buttons, fields and panels.
+- src/lib/useArena.ts: which player and which page is open.
+- src/lib/battle/: the battle simulator and the deck search.
+- src/lib/upgrade/: the order of upgrades.
+- server/service.ts: official API access, error handling, rate limits and authentication.
+- src/app/api/[...path]/route.ts: the Next.js adapter for it.
 
 **Server/API separation:** All official game API calls stay on the server. Users cannot specify arbitrary upstream paths. No Supercell token is embedded in the website. API queries validate tags, names, location IDs, seasons, leaderboard IDs and pagination.
 
 ## Official Clash Royale API coverage
 
-The Explore tab exposes 26 public GET resources covering:
+The API Explorer exposes 26 public GET resources covering:
 
 - Player profile, recent battle log and upcoming chests.
 - Clan search, clan profile, members, current river race and river race history.
@@ -64,13 +72,15 @@ The project uses pnpm. With Corepack (`corepack enable`), the right version come
     pnpm typecheck
     pnpm build:vercel
 
-Copy the example configuration from .env.example into server secrets. Use CLASH_API_TOKEN and optionally CLASH_API_BASE=https://proxy.royaleapi.dev/v1 for their documented proxy. Do not commit credentials.
+Every PR runs the type check, the tests and the production build. Work goes to `develop` first, then from `develop` to `main`, which is the live site.
+
+Copy .env.example to .env.local for development, and set the same names as server secrets for production. CLASH_API_TOKEN is required. CLASH_API_BASE=https://proxy.royaleapi.dev/v1 uses their documented proxy. Do not commit credentials.
 
 Private saved snapshots require workspace authorization. Public API data can be read without logging in to the game.
 
 ## Limits
 
-Recommendations rank verified eligible **owned** cards and use a bounded combination search. Rankings are heuristics and cannot guarantee a global optimum or every-match win. Missing combat measurements are never invented. The deep Global Player Comparison scan remains under **Advanced → Deck Laboratory**.
+Recommendations rank verified eligible **owned** cards and use a bounded combination search. Rankings are heuristics and cannot guarantee a global optimum or every-match win. Missing combat measurements are never invented.
 
 ## Technical notes
 
@@ -84,4 +94,4 @@ This is an unofficial fan site, not affiliated with or endorsed by Supercell.
 
 ## Brand migration
 
-The visible website, advanced tools, app title, install metadata, logo, and package name are Royaleon. The existing `ri-*` local-storage keys remain unchanged for backwards compatibility so player history and settings are not lost. The GitHub repository is still at `mohammed-ajmal7/royal-intelligence` because the connected GitHub integration does not expose repository renaming; this URL is a repository identifier, not the app's display brand. Existing deployment links should continue to resolve during the rollout.
+The visible website, advanced tools, app title, install metadata, logo, and package name are Royaleon. The existing `ri-*` local-storage keys remain unchanged for backwards compatibility so player history and settings are not lost. Existing deployment links should continue to resolve during the rollout.
