@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Link2, Search, ShieldAlert, Swords } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Link2, Search, ShieldAlert, Swords } from "./GameGlyphs";
 import type { Battle, Card } from "../lib/model";
 import { defaults, evaluate, importLink } from "../lib/engine";
 import { assessStrategy } from "../lib/deckStrategy";
@@ -9,8 +9,12 @@ import type { MechanicsCatalog } from "../lib/mechanics";
 import { applySpecialSlotAssignments } from "../lib/specialDeckSlots";
 import { analyzeOpponentMatchups, classifyDeckArchetype } from "../lib/opponentIntelligence";
 import { readApiJson } from "../lib/safeFetchJson";
+import { ArenaLoader, BusyIcon } from "./ArenaLoader";
+import { CharacterArt } from "./CharacterArt";
 import { ElixirIcon } from "./ElixirIcon";
+import { GameElixirIcon } from "./GameIcons";
 import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
+import { Button, CardImage, Notice, PanelHead } from "./ui";
 
 type ScoutedPlayer = {
   tag: string;
@@ -87,6 +91,7 @@ export function MatchupPanel({
   const [enemyLabel, setEnemyLabel] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const cardImages = useMemo(() => new Map(catalog.map((card) => [card.name, card.image])), [catalog]);
 
   async function scoutOpponent(rawTag: string) {
     if (!rawTag.trim()) return;
@@ -142,12 +147,11 @@ export function MatchupPanel({
 
   return (
     <div className="ri-stack">
-      <div className="ri-section-title">
-        <div>
-          <h3><Swords size={18} aria-hidden="true" /> Matchup Lab</h3>
-          <p>Compare your deck against a player tag, deck link, or recent foe.</p>
-        </div>
-      </div>
+      <PanelHead
+        level={3}
+        title={<><Swords size={18} aria-hidden="true" /> Matchup Lab</>}
+        sub="Compare your deck against a player tag, deck link, or recent foe."
+      />
 
       <div className="ri-revamp-two-col">
         <div className="ri-om-input-card">
@@ -166,15 +170,10 @@ export function MatchupPanel({
                   }
                 }}
               />
-              <button
-                type="button"
-                className="ri-button"
-                disabled={loading || !opponentTag.trim()}
-                onClick={() => void scoutOpponent(opponentTag)}
-              >
-                <Search size={14} aria-hidden="true" />
+              <Button disabled={loading || !opponentTag.trim()} onClick={() => void scoutOpponent(opponentTag)}>
+                <BusyIcon busy={loading} size={18}><Search size={14} aria-hidden="true" /></BusyIcon>
                 {loading ? "Loading…" : "Load"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -189,15 +188,14 @@ export function MatchupPanel({
                 value={deckLinkInput}
                 onChange={(e) => setDeckLinkInput(e.target.value)}
               />
-              <button
-                type="button"
-                className="ri-button-secondary"
+              <Button
+                variant="secondary"
                 disabled={!deckLinkInput.trim() || !catalog.length}
                 onClick={handleImportLink}
               >
                 <Link2 size={14} aria-hidden="true" />
                 Import
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -222,18 +220,19 @@ export function MatchupPanel({
               >
                 <span className="ri-opp-thumbs" aria-hidden="true">
                   {opp.cards.slice(0, 3).map((c, i) =>
-                    c.image ? <img key={c.id + "-" + i} src={c.image} alt="" /> : null,
+                    c.image ? <CardImage key={c.id + "-" + i} src={c.image} alt="" /> : null,
                   )}
                 </span>
                 <span>{opp.name}</span>
-                {avg && <small>{avg}⚡</small>}
+                {avg && <small>{avg} <GameElixirIcon size={13} /></small>}
               </button>
             );
           })}
         </div>
       )}
 
-      {error && <div className="ri-alert" role="alert">{error}</div>}
+      {loading && <ArenaLoader variant="deck" label="Scouting their deck" />}
+      {error && !loading && <Notice onRetry={opponentTag.trim() ? () => void scoutOpponent(opponentTag) : undefined}>{error}</Notice>}
 
       {enemy.length === 8 && (
         <>
@@ -257,7 +256,7 @@ export function MatchupPanel({
                   >
                     <DeckTileHead slotInfo={slotInfo} levelLabel={"Lv " + (c.level ?? "?")} />
                     <div className="ri-art">
-                      {art && <img src={art} alt="" loading="lazy" />}
+                      {art && <CardImage src={art} alt="" />}
                       {!c.tower && (
                         <span className="ri-cost">
                           <ElixirIcon cost={c.elixir} size={24} decorative />
@@ -314,16 +313,13 @@ export function MatchupPanel({
       )}
 
       <section className="ri-om-intel" aria-label="Historical Opponent Matchup Intelligence">
-        <div className="ri-section-title">
-          <div>
-            <h4><ShieldAlert size={16} aria-hidden="true" /> Opponent Matchup Intelligence</h4>
-            <p>
-              Archetypes, difficult matchups, problematic cards, and defense tips from {matchupReport.analyzedBattles} full opponent battle{" "}
+        <PanelHead
+          level={4}
+          title={<><ShieldAlert size={16} aria-hidden="true" /> Opponent Matchup Intelligence</>}
+          sub={<>Archetypes, difficult matchups, problematic cards, and defense tips from {matchupReport.analyzedBattles} full opponent battle{" "}
               {matchupReport.analyzedBattles === 1 ? "log" : "logs"}
-              {matchupReport.skippedBattles > 0 ? ` (${matchupReport.skippedBattles} incomplete skipped)` : ""}.
-            </p>
-          </div>
-        </div>
+              {matchupReport.skippedBattles > 0 ? ` (${matchupReport.skippedBattles} incomplete skipped)` : ""}.</>}
+        />
 
         {matchupReport.analyzedBattles === 0 ? (
           <p className="ri-muted ri-tiny">Load a player with completed 8-card opponent battles to analyze matchup history.</p>
@@ -362,9 +358,8 @@ export function MatchupPanel({
                           </td>
                           <td>
                             {row.sampleOpponentCards && (
-                              <button
-                                type="button"
-                                className="ri-text-button"
+                              <Button
+                                variant="text"
                                 onClick={() => {
                                   setError("");
                                   setEnemy(applySpecialSlotAssignments(row.sampleOpponentCards!));
@@ -372,7 +367,7 @@ export function MatchupPanel({
                                 }}
                               >
                                 Inspect
-                              </button>
+                              </Button>
                             )}
                           </td>
                         </tr>
@@ -388,6 +383,7 @@ export function MatchupPanel({
                   <div className="ri-om-problem-list">
                     {matchupReport.problematicCards.map((c) => (
                       <div className="ri-om-problem-row" key={c.name}>
+                        <CharacterArt name={c.name} image={cardImages.get(c.name)} />
                         <strong>{c.name}</strong>
                         <small className="ri-muted">
                           {c.lossesAgainst}L – {c.winsAgainst}W ({c.lossRate.toFixed(0)}% loss rate · n={c.totalSeen})

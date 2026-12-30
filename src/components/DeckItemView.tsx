@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import {
   Crown, Search, Shield, Swords, Info, Trophy, Zap, ChevronDown,
   ChevronUp, Layers3, SlidersHorizontal, BookOpen,
-} from "lucide-react";
+} from "./GameGlyphs";
 import type { Card, Snapshot } from "../lib/model";
 import { GroupUnitDetails } from "./GroupUnitDetails";
 import { ElixirIcon } from "./ElixirIcon";

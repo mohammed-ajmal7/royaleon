@@ -1,8 +1,11 @@
 "use client";
 
-import { ArrowUpDown, Flame, Heart, Swords } from "lucide-react";
+import { ArrowUpDown, Flame, Heart, Swords } from "./GameGlyphs";
 import type { CardStatSortMetric, CardStatSortMode } from "../lib/cardCollectionSort";
+import { InlineLoader } from "./ArenaLoader";
 import { GraphicalSelect, type GraphicalSelectOption } from "./GraphicalSelect";
+import { FilterSheet } from "./PhoneKit";
+import { Segment, Segmented } from "./ui";
 
 type Props = {
   sort: CardStatSortMetric;
@@ -22,6 +25,7 @@ const SORT_OPTIONS: GraphicalSelectOption<CardStatSortMetric>[] = [
 export function CardSortControls({ sort, mode, status, onSortChange, onModeChange }: Props) {
   return (
     <div className="ri-card-sort-controls">
+      <FilterSheet title="Sort" icon={<ArrowUpDown size={20} />} count={(sort !== "none" ? 1 : 0) + (mode === "max" ? 1 : 0)} summary={SORT_OPTIONS.find((option) => option.value === sort)?.label}>
       <div className="ri-card-sort-select">
         <span>Sort by</span>
         <GraphicalSelect
@@ -34,16 +38,14 @@ export function CardSortControls({ sort, mode, status, onSortChange, onModeChang
       </div>
       <div className="ri-card-sort-level">
         <span className="ri-card-sort-level-label">Compare at</span>
-        <div className="ri-card-sort-toggle" role="group" aria-label="Card stat level">
+        <Segmented label="Card stat level" className="ri-card-sort-toggle">
           {(["current", "max"] as const).map(value => (
-            <button key={value} type="button" aria-pressed={mode === value}
-              className={mode === value ? "is-active" : ""}
-              onClick={() => onModeChange(value)}>{value === "current" ? "Current" : "Max"}</button>
+            <Segment active={mode === value} key={value} onClick={() => onModeChange(value)}>{value === "current" ? "Current" : "Max"}</Segment>
           ))}
-        </div>
+        </Segmented>
       </div>
       {sort !== "none" && status === "loading" &&
-        <span className="ri-card-sort-status" role="status">Loading card stats…</span>}
+        <span className="ri-card-sort-status"><InlineLoader>Loading card stats…</InlineLoader></span>}
       {sort !== "none" && status === "unavailable" &&
         <span className="ri-card-sort-status" role="status">Stat data unavailable</span>}
       {(sort !== "none" && status === "ready" || mode === "max") &&
@@ -52,6 +54,7 @@ export function CardSortControls({ sort, mode, status, onSortChange, onModeChang
             ? "Uses each card’s owned level; cards without a current level sort last."
             : "Uses the highest published level for each card."}
         </span>}
+      </FilterSheet>
     </div>
   );
 }

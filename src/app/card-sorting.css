@@ -21,7 +21,7 @@
 .ri-card-sort-select>span,
 .ri-card-sort-level-label{
   color:var(--ri-sub);
-  font-size:11px;
+  font-size:12px;
   font-weight:700;
   letter-spacing:.025em;
 }
@@ -34,7 +34,7 @@
   background-color:var(--ri-paper);
   color:var(--ri-text);
   padding:7px 34px 7px 11px;
-  font-size:12px;
+  font-size:12.5px;
   font-weight:650;
   outline:0;
 }
@@ -61,7 +61,7 @@
   border-radius:6px;
   background:transparent;
   color:var(--ri-sub);
-  font-size:11px;
+  font-size:12px;
   font-weight:700;
   transition:background .15s,color .15s,box-shadow .15s;
 }
@@ -73,7 +73,7 @@
 .ri-card-sort-status{
   padding-bottom:9px;
   color:var(--ri-sub);
-  font-size:11px;
+  font-size:12px;
 }
 @media(max-width:560px){
   .ri-card-sort-controls{

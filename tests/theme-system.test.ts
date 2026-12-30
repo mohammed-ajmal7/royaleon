@@ -2,16 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-test("theme system defaults to white and persists the user's explicit choice",()=>{
+test("theme system defaults to the Night arena and persists the user's explicit choice",()=>{
   const layout=readFileSync(new URL("../src/app/layout.tsx",import.meta.url),"utf8");
   const provider=readFileSync(new URL("../src/components/ThemeProvider.tsx",import.meta.url),"utf8");
   const theme=readFileSync(new URL("../src/app/theme.css",import.meta.url),"utf8");
 
-  assert.match(layout,/<html lang="en" data-theme="light"/);
+  assert.match(layout,/<html lang="en" data-theme="dark"/);
   assert.match(layout,/localStorage\.getItem\("royaleon-theme"\)/);
   assert.match(layout,/suppressHydrationWarning/);
+  assert.match(layout,/saved==="light"\?"light":"dark"/);
   assert.match(layout,/import "\.\/theme\.css"/);
-  assert.match(provider,/useState<Theme>\("light"\)/);
+  assert.match(provider,/useState<Theme>\("dark"\)/);
   assert.match(provider,/localStorage\.setItem\("royaleon-theme", next\)/);
   assert.match(provider,/root\.dataset\.theme = theme/);
   assert.match(provider,/meta\[name="theme-color"\]/);
@@ -41,7 +42,7 @@ test("shared theme layer covers the dashboard, Advanced workspace and card inspe
 });
 
 
-test("all global styles load centrally with the theme layer last",()=>{
+test("all global styles load centrally: component sheets, then tokens, then the arena layer",()=>{
   const layout=readFileSync(new URL("../src/app/layout.tsx",import.meta.url),"utf8");
   const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
   const advanced=readFileSync(new URL("../src/app/advanced/page.tsx",import.meta.url),"utf8");
@@ -52,6 +53,8 @@ test("all global styles load centrally with the theme layer last",()=>{
   assert.ok(themeIndex>layout.indexOf('import "./advanced/workspace.css"'));
   assert.ok(themeIndex>layout.indexOf('import "../components/collection-card-details.css"'));
   assert.ok(themeIndex>layout.indexOf('import "../components/elixir-icon.css"'));
+  for(const sheet of ["shell","surfaces","cards","sections","battle"])
+    assert.ok(layout.indexOf('import "./arena/'+sheet+'.css"')>themeIndex,"Arena layer must follow the tokens: "+sheet);
   for(const source of [page,advanced,inspector,elixir])
     assert.ok(!source.includes(".css"));
 });

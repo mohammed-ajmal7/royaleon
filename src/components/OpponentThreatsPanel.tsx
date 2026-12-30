@@ -1,8 +1,10 @@
 "use client";
 
 import { useMemo } from "react";
-import { ChevronRight, Swords } from "lucide-react";
+import { ChevronRight, Swords } from "./GameGlyphs";
 import type { Battle, Card } from "../lib/model";
+import { CharacterArt } from "./CharacterArt";
+import { Button, Fill } from "./ui";
 
 interface ThreatSummary {
   name: string;
@@ -70,9 +72,9 @@ export function OpponentThreatsPanel({
           </div>
         </div>
         {onOpenMeta && (
-          <button type="button" className="ri-text-button" onClick={onOpenMeta}>
+          <Button variant="text" onClick={onOpenMeta}>
             Meta leaderboards <ChevronRight size={14} />
-          </button>
+          </Button>
         )}
       </div>
 
@@ -84,11 +86,7 @@ export function OpponentThreatsPanel({
           return (
             <div className="ri-threat-card" key={item.name}>
               <div className="ri-threat-art">
-                {item.image ? (
-                  <img src={item.image} alt={item.name} loading="lazy" />
-                ) : (
-                  <Swords size={16} aria-hidden="true" />
-                )}
+                <CharacterArt name={item.name} image={item.image} />
                 {item.elixir != null && (
                   <span className="ri-threat-elixir">{item.elixir}</span>
                 )}
@@ -99,7 +97,7 @@ export function OpponentThreatsPanel({
                   <span className="ri-threat-count">{item.count}×</span>
                 </div>
                 <div className="ri-threat-bar" aria-hidden="true">
-                  <span style={{ width: `${Math.min(100, Math.max(8, sharePct))}%` }} />
+                  <Fill pct={Math.max(8, sharePct)} />
                 </div>
                 <div className="ri-threat-meta">
                   <span>{sharePct}% rate</span>

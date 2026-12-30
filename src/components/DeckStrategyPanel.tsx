@@ -1,7 +1,8 @@
 "use client";
 
-import { Shield, Swords, Sparkles, AlertTriangle, BrainCircuit } from "lucide-react";
+import { Shield, Swords, Sparkles, AlertTriangle, BrainCircuit } from "./GameGlyphs";
 import type { StrategyReport, SwapExplanation } from "../lib/deckStrategy";
+import { Fill } from "./ui";
 
 export function DeckStrategyPanel({
   report,comparison,showCards=true,
@@ -25,7 +26,7 @@ export function DeckStrategyPanel({
           <strong>{s.label}</strong>
           <span className={"reasoned-status "+s.status}>{s.status} · {s.score.toFixed(0)}/100</span>
         </div>
-        <div className="reasoned-track"><i style={{width:s.score+"%"}}/></div>
+        <div className="reasoned-track"><Fill pct={s.score}/></div>
         <p>{s.explanation}</p>
         {s.caution&&<small className="reasoned-caution">{s.caution}</small>}
       </div>)}

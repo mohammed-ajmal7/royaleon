@@ -1,0 +1,288 @@
+/* ==========================================================================
+   Arena shell — backdrop, side rail, top bar, mobile dock, popovers.
+   Three intentional layouts:
+     phone   (≤760px)   one compact top bar + game-style bottom dock
+     tablet  (761–1179) two-row header with full-width section tabs
+     desktop (≥1180px)  side rail + slim command bar
+   ========================================================================== */
+
+/* Every section owns one light source. It tints the backdrop, the banner and
+   the active navigation item; panels themselves stay neutral. */
+.ri-shell { --sec:#3d8bff; --sec-deep:#123f9e; }
+:is(.ri-shell, .ri-veil)[data-section="cards"] { --sec:#a566ff; --sec-deep:#4d1fa3; }
+:is(.ri-shell, .ri-veil)[data-section="decks"] { --sec:#1fb9f5; --sec-deep:#0a5590; }
+:is(.ri-shell, .ri-veil)[data-section="battles"] { --sec:#ff6a3d; --sec-deep:#99260f; }
+:is(.ri-shell, .ri-veil)[data-section="clan"] { --sec:#2bcf86; --sec-deep:#0b6846; }
+:is(.ri-shell, .ri-veil)[data-section="meta"] { --sec:#ffb629; --sec-deep:#94510a; }
+:is(.ri-shell, .ri-veil)[data-section="explore"] { --sec:#9cc6ff; --sec-deep:#2f5b9e; }
+
+html, body { background:var(--ri-bg); }
+body { overflow-wrap:break-word; }
+
+html[data-theme] .ri-shell {
+  --arena-tiles:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72'%3E%3Cpath d='M36 4 68 36 36 68 4 36Z' fill='%23fff' fill-opacity='.016'/%3E%3Cpath d='M36 4 68 36H4Z' fill='%23fff' fill-opacity='.014'/%3E%3C/svg%3E");
+  background:
+    radial-gradient(860px 460px at 72% -90px, color-mix(in srgb, var(--sec) 46%, transparent), transparent 70%),
+    radial-gradient(760px 560px at 8% 108%, rgba(48, 112, 255, 0.26), transparent 68%),
+    var(--arena-tiles),
+    linear-gradient(180deg, var(--ri-arena-top) 0%, var(--ri-arena-mid) 38%, var(--ri-arena-low) 100%);
+}
+
+html[data-theme] .ri-shell .ri-main { background:transparent; }
+html[data-theme] .ri-shell .ri-cmd-header { background:none; border:0; }
+.ri-main {
+  max-width:none;
+  padding:20px max(28px, calc((100% - var(--ri-page, 1240px)) / 2)) 44px;
+  scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb, var(--ri-on-arena) 32%, transparent) transparent;
+  scroll-padding-top:16px;
+}
+.ri-stack { gap:16px; }
+
+/* Copy that sits on the arena itself rather than on a panel. */
+.ri-main > .ri-footer,
+.ri-stack > .ri-muted,
+.ri-stack > .ri-disclosure,
+.ri-stack > .ri-disclosure summary { color:var(--ri-on-arena-sub) !important; }
+.ri-main > .ri-footer { border-color:rgba(255, 255, 255, 0.18); }
+.ri-main > .ri-footer :is(button, a) { color:var(--ri-on-arena); }
+.ri-stack > .ri-disclosure { border-color:rgba(255, 255, 255, 0.18); }
+
+/* --- Command bar ---------------------------------------------------------- */
+.ri-cmd-header { padding:0; z-index:45; }
+.ri-shell .ri-cmd-bar {
+  max-width:none;
+  height:auto;
+  min-height:64px;
+  padding:8px 14px;
+  border:0;
+  border-radius:0;
+  border-bottom:2px solid var(--ri-ink-line);
+  background:linear-gradient(180deg, var(--ri-chrome), var(--ri-chrome-low));
+  box-shadow:inset 0 1px 0 rgba(160, 196, 255, 0.28), 0 6px 18px rgba(2, 8, 30, 0.3);
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
+}
+.ri-cmd-brand { color:#fff; font-size:21px; font-weight:900; letter-spacing:.01em; text-shadow:0 2px 0 rgba(3, 9, 30, .6); }
+.ri-cmd-brand .ri-logo img { display:block; border-radius:10px; box-shadow:0 0 0 2px rgba(255, 201, 51, .85), 0 3px 0 rgba(3, 9, 30, .55); }
+.ri-cmd-right { position:relative; gap:10px; }
+
+.ri-shell .ri-cmd-search-wrap { flex:1 1 320px; max-width:440px; }
+.ri-shell .ri-cmd-search-box {
+  min-height:44px;
+  border:1px solid rgba(140, 180, 255, .34);
+  border-radius:var(--ri-r-md);
+  background:rgba(3, 12, 42, .5);
+  color:#c9dcff;
+  box-shadow:inset 0 2px 5px rgba(2, 7, 26, .5);
+}
+.ri-shell .ri-cmd-search-box:is(:hover, :focus-within, .is-open) {
+  border-color:var(--ri-gold);
+  background:rgba(3, 12, 42, .72);
+  color:#fff;
+  box-shadow:inset 0 2px 5px rgba(2, 7, 26, .5), 0 0 0 3px rgba(255, 201, 51, .2);
+}
+.ri-cmd-search-box input { color:#fff; font-size:14px; min-height:42px; text-overflow:ellipsis; }
+.ri-cmd-search-box input::placeholder, .ri-cmd-search-icon { color:#b3caf6; }
+.ri-shell .ri-cmd-kbd { border:1px solid rgba(140, 180, 255, .34); border-radius:6px; background:rgba(120, 165, 255, .16); color:#d3e3ff; }
+.ri-cmd-search-clear { width:28px; height:28px; background:rgba(120, 165, 255, .2); color:#fff; }
+
+.ri-shell :is(.ri-cmd-bell-btn, .ri-cmd-account-trigger) {
+  min-height:44px;
+  border:1px solid rgba(140, 180, 255, .34);
+  border-radius:var(--ri-r-md);
+  background:linear-gradient(180deg, rgba(96, 148, 255, .3), rgba(40, 88, 200, .26));
+  color:#fff;
+  box-shadow:inset 0 1px 0 rgba(200, 222, 255, .3), 0 2px 0 rgba(3, 9, 30, .55);
+  transition:background-color var(--ri-fast), border-color var(--ri-fast), transform var(--ri-fast);
+}
+.ri-shell .ri-cmd-bell-btn { width:44px; }
+.ri-shell :is(.ri-cmd-bell-btn, .ri-cmd-account-trigger):is(:hover, .is-open) { border-color:var(--ri-gold); }
+.ri-shell :is(.ri-cmd-bell-btn, .ri-cmd-account-trigger):active { transform:translateY(2px); box-shadow:inset 0 2px 4px rgba(2, 7, 26, .5); }
+.ri-cmd-account-text strong { color:#fff; font-size:13.5px; }
+.ri-cmd-account-text small { color:#c9dcff; font-size:11px; }
+.ri-cmd-chevron { color:#c9dcff; }
+.ri-cmd-avatar {
+  border-radius:9px;
+  background:linear-gradient(180deg, var(--ri-gold-bright), #f2a516);
+  color:var(--ri-gold-ink);
+  font-family:var(--ri-font-clash);
+  box-shadow:inset 0 -2px 0 rgba(130, 70, 0, .35);
+}
+.ri-notif-dot-badge { background:#ff4a4a; box-shadow:0 0 0 2px var(--ri-chrome); }
+
+/* --- Section navigation --------------------------------------------------- */
+.ri-shell .ri-cmd-nav { display:none; }
+.ri-shell .ri-cmd-nav button { color:#c4d8ff; border:1px solid transparent; box-shadow:none; text-align:left; }
+.ri-cmd-nav button > span { font-size:15px; text-shadow:0 1px 0 rgba(3, 9, 30, .55); }
+.ri-cmd-nav button > small { display:none; font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+.ri-shell .ri-cmd-nav button:hover { background:rgba(120, 165, 255, .16); color:#fff; }
+.ri-shell .ri-cmd-nav button.is-active {
+  border-color:color-mix(in srgb, var(--sec) 70%, #fff 10%);
+  background:linear-gradient(180deg, color-mix(in srgb, var(--sec) 62%, #0b2360), color-mix(in srgb, var(--sec-deep) 88%, #061338));
+  color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255, 255, 255, .36), 0 3px 0 rgba(3, 9, 30, .6);
+}
+
+@media (min-width:761px) and (max-width:1179px) {
+  .ri-shell .ri-cmd-bar { display:grid; grid-template-columns:auto minmax(0, 1fr); gap:8px 16px; padding:8px 18px 10px; }
+  .ri-cmd-right { grid-column:2; grid-row:1; flex-wrap:nowrap; }
+  .ri-shell .ri-cmd-search-wrap { order:0; max-width:none; }
+  .ri-shell .ri-cmd-nav {
+    grid-column:1 / -1;
+    display:grid;
+    grid-template-columns:repeat(6, minmax(0, 1fr));
+    gap:6px;
+    padding:0 0 3px;
+    overflow:visible;
+  }
+  .ri-shell .ri-cmd-nav button { justify-content:center; min-height:48px; padding:4px 6px; }
+}
+
+@media (min-width:1180px) {
+  .ri-shell { display:grid; grid-template-columns:244px minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); }
+  /* The header dissolves so brand, navigation and tools become grid regions. */
+  .ri-cmd-header, .ri-shell .ri-cmd-bar { display:contents; }
+  .ri-cmd-brand { grid-area:1 / 1; z-index:2; justify-self:start; align-self:center; margin:14px 0 14px 20px; gap:12px; }
+  .ri-cmd-brand .ri-logo img { width:40px; height:40px; }
+  .ri-shell .ri-cmd-nav {
+    grid-area:1 / 1 / 3 / 2;
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:7px;
+    padding:88px 14px 76px;
+    border-right:2px solid var(--ri-ink-line);
+    background:var(--arena-tiles), linear-gradient(180deg, var(--ri-chrome), var(--ri-chrome-low));
+    box-shadow:inset -1px 0 0 rgba(160, 196, 255, .22);
+    overflow:hidden auto;
+  }
+  .ri-shell .ri-cmd-nav button {
+    display:grid;
+    grid-template-columns:38px minmax(0, 1fr);
+    align-items:center;
+    gap:0 12px;
+    min-height:60px;
+    padding:8px 12px;
+    border-radius:14px;
+    flex:none;
+  }
+  .ri-cmd-nav button .ri-nav-game-icon { grid-row:1 / 3; width:38px; height:38px; }
+  .ri-cmd-nav button > span { align-self:end; font-size:17px; line-height:1.15; }
+  .ri-cmd-nav button > small { display:block; align-self:start; color:#a9c2f2; font-size:11.5px; font-weight:500; line-height:1.3; }
+  .ri-cmd-nav button.is-active > small { color:rgba(255, 255, 255, .88); }
+  .ri-cmd-right { grid-area:1 / 2; z-index:45; padding:12px max(28px, calc((100% - var(--ri-page, 1240px)) / 2)); }
+  .ri-cmd-right .ri-cmd-search-wrap { margin-right:auto; max-width:520px; }
+  .ri-main { grid-area:2 / 2; padding-top:8px; }
+  .ri-shell > .ri-mobile-nav { display:none; }
+}
+@media (min-width:1180px) and (max-height:640px) {
+  .ri-shell .ri-cmd-nav button { min-height:48px; }
+  .ri-cmd-nav button > small { display:none; }
+  .ri-cmd-nav button > span { grid-row:1 / 3; align-self:center; }
+}
+
+/* --- Phone ---------------------------------------------------------------- */
+@media (max-width:760px) {
+  .ri-shell .ri-cmd-bar { flex-wrap:nowrap; min-height:58px; padding:7px 10px; padding-top:calc(7px + env(safe-area-inset-top)); gap:8px; }
+  .ri-cmd-brand { padding:0 3px; }
+  .ri-cmd-brand > span:last-child { display:none; }
+  .ri-cmd-right { flex:1 1 auto; gap:8px; }
+  .ri-shell .ri-cmd-search-wrap { order:0; flex:1 1 0; min-width:0; max-width:none; }
+  .ri-cmd-search-box input { font-size:16px; }
+  .ri-cmd-kbd, .ri-cmd-account-text { display:none; }
+  .ri-shell .ri-cmd-account-trigger { padding:4px 7px; gap:4px; }
+  .ri-main { padding:14px 12px calc(104px + env(safe-area-inset-bottom)) !important; }
+  .ri-stack { gap:12px; }
+
+  .ri-shell > .ri-mobile-nav {
+    display:grid;
+    grid-template-columns:repeat(6, minmax(0, 1fr));
+    align-items:end;
+    gap:2px;
+    padding:5px 5px calc(5px + env(safe-area-inset-bottom));
+    border-top:2px solid var(--ri-ink-line);
+    background:linear-gradient(180deg, var(--ri-chrome), var(--ri-chrome-low));
+    box-shadow:inset 0 1px 0 rgba(160, 196, 255, .34), 0 -8px 22px rgba(2, 8, 30, .36);
+  }
+  .ri-shell > .ri-mobile-nav button {
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:3px;
+    min-height:56px;
+    padding:4px 0 5px;
+    border-radius:12px;
+    color:#bcd2fd;
+    font-size:11.5px;
+    transition:transform var(--ri-fast);
+  }
+  .ri-mobile-nav button:active { transform:scale(.95); }
+  .ri-mobile-nav .ri-nav-game-icon { width:28px; height:28px; transition:transform var(--ri-smooth); }
+  .ri-shell > .ri-mobile-nav button.is-active {
+    min-height:64px;
+    margin-top:-10px;
+    background:linear-gradient(180deg, color-mix(in srgb, var(--sec) 72%, #0b2360), color-mix(in srgb, var(--sec-deep) 90%, #061338));
+    color:#fff;
+    box-shadow:inset 0 0 0 1px rgba(255, 255, 255, .24), inset 0 1px 0 rgba(255, 255, 255, .4), 0 0 0 2px var(--ri-ink-line);
+  }
+  .ri-mobile-nav button.is-active .ri-nav-game-icon { transform:translateY(-3px) scale(1.24); }
+}
+
+/* --- Popovers and dialogs share one frame --------------------------------- */
+html[data-theme] .ri-shell .ri-cmd-popover {
+  border:1px solid color-mix(in srgb, var(--ri-accent) 42%, transparent);
+  border-radius:var(--ri-r-lg);
+  background:linear-gradient(180deg, var(--ri-panel-top), var(--ri-panel-low) 140px);
+  color:var(--ri-text);
+  box-shadow:inset 0 1px 0 var(--ri-gloss), 0 0 0 2px var(--ri-ink-line), 0 24px 54px rgba(1, 5, 20, .6);
+  animation:arena-drop .17s cubic-bezier(.2, .8, .2, 1);
+}
+@keyframes arena-drop { from { opacity:0; transform:translateY(-6px) scale(.985); } }
+.ri-shell .ri-cmd-search-dropdown { left:0; right:auto; min-width:min(560px, calc((100vw / var(--z, 1)) - 32px)); max-height:min((70dvh / var(--z, 1)), 620px); overflow:auto; }
+.ri-shell :is(.ri-cmd-palette-hit, .ri-notif-item, .ri-account-menu-actions button, .ri-account-recent-row, .ri-cmd-card-chip) {
+  min-height:44px;
+  border-color:var(--ri-border);
+  border-radius:10px;
+  background:color-mix(in srgb, var(--ri-surface-2) 74%, transparent);
+  color:var(--ri-text);
+}
+.ri-shell :is(.ri-cmd-palette-hit, .ri-notif-item, .ri-account-menu-actions button, .ri-cmd-card-chip):hover { border-color:var(--ri-accent); background:var(--ri-accent-soft); }
+.ri-cmd-palette-hit strong, .ri-notif-body strong { font-size:13.5px; }
+.ri-cmd-palette-hit small, .ri-notif-body p { font-size:12px; }
+@media (max-width:760px) {
+  html[data-theme] .ri-shell .ri-cmd-popover {
+    position:fixed;
+    left:10px;
+    right:10px;
+    top:calc(64px + env(safe-area-inset-top));
+    width:auto;
+    min-width:0;
+    max-width:none;
+    max-height:calc((100dvh / var(--z, 1)) - 156px - env(safe-area-inset-bottom));
+    overflow:auto;
+  }
+}
+
+/* The arena switch lives at the foot of the side rail. Smaller screens use the
+   same switch in the account menu, so nothing floats over content. */
+.ri-theme-toggle { display:none; }
+@media (min-width:1180px) {
+  .ri-theme-toggle {
+    display:inline-flex;
+    top:auto;
+    left:14px;
+    right:auto;
+    bottom:14px;
+    width:216px;
+    min-height:44px;
+    border:1px solid rgba(140, 180, 255, .34);
+    border-radius:var(--ri-r-md);
+    background:rgba(3, 12, 42, .5);
+    color:#d3e3ff;
+    font-size:13px;
+    box-shadow:inset 0 2px 5px rgba(2, 7, 26, .45);
+  }
+  .ri-theme-toggle:hover { border-color:var(--ri-gold); color:#fff; box-shadow:inset 0 2px 5px rgba(2, 7, 26, .45); }
+}
+.ri-shell .ri-footer { align-items:center; }

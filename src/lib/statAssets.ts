@@ -1,4 +1,4 @@
-/** Original Royaleon SVG pictograms; not extracted or official Supercell art. */
+/** Clash Royale card-stat sprites; sources are listed in public/game-icons/README.md. */
 export function statIconPath(label: string): string | null {
   const key = label.trim().toLowerCase().replace(/[_-]+/g," ").replace(/\s+/g," ");
   let asset: string | null = null;
@@ -15,9 +15,9 @@ export function statIconPath(label: string): string | null {
   else if (/\b(deploy time|spawn delay|deploy delay|lifetime)\b/.test(key)) asset="deploy-time";
   else if (/\bcycles?\b/.test(key)) asset="cycles";
   else if (/\bstar level(s)?\b/.test(key)) asset="star-level";
-  // Evolution and Hero use the shared official card-form badge component, not stat pictograms.
+  // Evolution and Hero use the shared official card-form badge component, not stat sprites.
   else if (/\barena\b/.test(key)) asset="arena";
-  return asset ? "/game-icons/stats/" + asset + ".svg" : null;
+  return asset ? "/game-icons/stats/" + asset + ".webp" : null;
 }
 
 export function elixirAsset(cost: number | null | undefined): string | null {

@@ -1,7 +1,8 @@
 "use client";
 
+import { cardKind } from "../lib/gameHome";
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, ChevronRight, Clock, Crown, X } from "lucide-react";
+import { ChevronDown, ChevronRight, Clock, Crown, Heart, Swords, X } from "./GameGlyphs";
 import { ARCHER_QUEEN_EVOLUTION_IMAGE, type Card } from "../lib/model";
 import type { CardReferenceSection, CurrentReference } from "../lib/liveCardReference";
 import { getMechanicsRecord, MECHANICS_SOURCE, type MechanicsCatalog } from "../lib/mechanics";
@@ -9,6 +10,8 @@ import { statIconPath, statValueWithUnit } from "../lib/statAssets";
 import { readApiJson } from "../lib/safeFetchJson";
 import { ElixirIcon } from "./ElixirIcon";
 import { CardFormIcon } from "./CardFormIcon";
+import { ShapeLoader } from "./ArenaLoader";
+import { CharacterArt, useSignature } from "./CharacterArt";
 import { CardAbilityIcon } from "./CardAbilityIcon";
 import { CardBoostIconOverlay, CardBoostInspectorBanner, useBoostClock } from "./CardBoostBadge";
 import {
@@ -18,6 +21,7 @@ import {
   sanitizeBoostDaysInput,
 } from "../lib/cardBoost";
 import { buildUnifiedLevelTable, buildUnifiedStatEntries } from "../lib/cardFormStats";
+import { Button, CardImage, CloseButton, Fill, Segment, Segmented } from "./ui";
 
 type Form = "base" | "evolution" | "hero";
 type Props = {
@@ -25,6 +29,8 @@ type Props = {
   initialForm?: Form;
   initialLevel?: number;
   cap: number;
+  /** Nobody is signed in, so the card is shown as a game card and not as one somebody lacks. */
+  unowned?: boolean;
   mechanics: MechanicsCatalog | null;
   mechanicsLoading: boolean;
   deckAction?: { label: string; disabled: boolean; run: () => void };
@@ -202,6 +208,13 @@ function UnifiedStatGrid({ entries, cardName, form, abilitySections }: {
   </dl>;
 }
 
+const LEVEL_METRIC_ART = {
+  health: "/game-icons/stats/hitpoints.webp",
+  dps: "/game-icons/stats/damage-per-second.webp",
+  damage: "/game-icons/stats/damage.webp",
+  level: "/game-icons/ui/upgrade.webp",
+} as const;
+
 function LevelMetricIcon({ label }: { label: string }) {
   const normalized = label.toLowerCase();
   const kind = /hit ?points|health/.test(normalized)
@@ -213,22 +226,7 @@ function LevelMetricIcon({ label }: { label: string }) {
         : "level";
   return (
     <span className={"ri-level-metric-icon is-" + kind} aria-hidden="true">
-      <svg viewBox="0 0 20 20" fill="none">
-        {kind === "health" ? (
-          <path d="M10 17s-7-4.1-7-9.2A3.8 3.8 0 0 1 10 5.7a3.8 3.8 0 0 1 7 2.1C17 12.9 10 17 10 17Z" fill="currentColor"/>
-        ) : kind === "dps" ? (
-          <path d="m11.2 1.8-7 9h4.5l-.1 7.4 7.2-10h-4.6l0-6.4Z" fill="currentColor"/>
-        ) : kind === "damage" ? (
-          <>
-            <path d="M10 1.2 12.1 5.3 16.5 3.8 15.8 8.5 19 10.4 15.3 13.1 16.8 17.5 12.2 16.8 10 20 7.7 16.1 3.2 17.2 4 12.6 1 10.1 4.8 7.6 3.4 3.2 8 4.1Z" fill="currentColor"/>
-            <path d="m10 5.4 1.2 2.5 2.8-.5-1.1 2.5 2 2-2.7.2-.8 2.6-1.8-2.1-2.4.9.6-2.6-2.2-1.4 2.7-.8-.3-2.6 2.3 1.3Z" fill="#fff" opacity=".92"/>
-          </>
-        ) : (
-          <>
-            <path d="M3 16.5h14M5 13V8.5m5 4.5V5m5 8V2.8" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
-          </>
-        )}
-      </svg>
+      <img src={LEVEL_METRIC_ART[kind]} alt="" />
     </span>
   );
 }
@@ -309,7 +307,7 @@ function LevelStats({ baseSections, formSections, form, minimum, cap, viewing }:
                         {cell.delta && <small className="ri-level-table-delta">{cell.delta}</small>}
                         {ratio !== null && (
                           <span className="ri-level-table-track" aria-hidden="true">
-                            <span style={{width:ratio+"%"}}/>
+                            <Fill pct={ratio}/>
                           </span>
                         )}
                       </span>
@@ -327,7 +325,10 @@ function LevelStats({ baseSections, formSections, form, minimum, cap, viewing }:
 
 const formLabels: Record<Form, string> = { base: "Base", evolution: "Evolution", hero: "Hero" };
 
-export function CollectionCardDetails({ card, initialForm = "base", initialLevel, cap, mechanics, mechanicsLoading, deckAction, boostNowMs, boostTargetLevel, onApplyBoost, onRemoveBoost, onClose }: Props) {
+export function CollectionCardDetails({ card, initialForm = "base", initialLevel, cap, unowned = false, mechanics, mechanicsLoading, deckAction, boostNowMs, boostTargetLevel, onApplyBoost, onRemoveBoost, onClose }: Props) {
+  const { signature } = useSignature();
+  const usage = signature?.mostUsed.find(entry => entry.card.id === card.id);
+  const isFavourite = signature?.favourite?.card.id === card.id;
   const nowMs = useBoostClock([card], boostNowMs);
   const activeBoost = resolveActiveBoost(card, nowMs);
   const [boostDaysText, setBoostDaysText] = useState<string>(() =>
@@ -451,18 +452,7 @@ export function CollectionCardDetails({ card, initialForm = "base", initialLevel
       <header className="ri-inspector-header">
         <div className="ri-inspector-portrait">
           {image ? (
-            <img
-              key={image}
-              src={image}
-              alt=""
-              onError={e => {
-                const el = e.currentTarget;
-                if (fallbackImage && fallbackImage !== image && el.dataset.fb !== "1") {
-                  el.dataset.fb = "1";
-                  el.src = fallbackImage;
-                }
-              }}
-            />
+            <CardImage src={image} fallback={fallbackImage} loading="eager" />
           ) : <Crown size={28} aria-hidden="true"/>}
           <CardBoostIconOverlay card={card} nowMs={nowMs}/>
         </div>
@@ -471,10 +461,14 @@ export function CollectionCardDetails({ card, initialForm = "base", initialLevel
           <div className="ri-inspector-meta">
             <span>{card.rarity !== "unknown" ? card.rarity : profile?.rarity ?? "Unknown rarity"}</span>
             <span className="ri-inspector-meta-dot" aria-hidden="true">·</span>
-            <span>{card.tower ? "Tower Troop" : profile?.type ?? (prior?.kind !== "Other" ? prior?.kind : null) ?? "Unknown type"}</span>
+            <span>{card.tower ? "Tower Troop" : profile?.type ?? (prior?.kind !== "Other" ? prior?.kind : null) ?? cardKind(card).slice(0, -1)}</span>
             {card.elixir != null && <span className="ri-inspector-cost" aria-label={card.elixir+" elixir"}><ElixirIcon cost={card.elixir} size={24} decorative/>Elixir</span>}
           </div>
-          <p className="ri-inspector-ownership">{card.owned ? card.level != null ? "Lv "+card.level+" · Current" : "Current" : "Not owned"}</p>
+          {!unowned && <p className="ri-inspector-ownership">{card.owned ? card.level != null ? "Lv "+card.level+" · Current" : "Current" : "Not owned"}</p>}
+          {(isFavourite || usage) && <p className="ri-inspector-usage">
+            {isFavourite && <span><Heart size={15}/> Your favourite</span>}
+            {usage && <span><Swords size={15}/> {usage.games} of {signature!.battles} battles{usage.wins + usage.losses > 0 && ` · ${Math.round(100 * usage.wins / (usage.wins + usage.losses))}% wins`}</span>}
+          </p>}
           <CardBoostInspectorBanner card={card} nowMs={nowMs}/>
           {(canMarkBoost || canEditBoostDays || canRemoveBoost) && (
             <div className="ri-inspector-boost-actions">
@@ -516,17 +510,17 @@ export function CollectionCardDetails({ card, initialForm = "base", initialLevel
             </div>
           )}
         </div>
-        <button type="button" className="ri-close" aria-label="Close card details" onClick={() => dialog.current?.close()}><X size={21}/></button>
+        <CharacterArt className="ri-inspector-character" name={card.name} eager/>
+        <CloseButton label="Close card details" onClick={() => dialog.current?.close()}/>
       </header>
       <div className="ri-inspector-body">
         {selectable.length > 1 && <div className="ri-inspector-controls">
-          <div className="ri-inspector-forms" role="group" aria-label="Card form preview">
-            {selectable.map(option => <button key={option} type="button" aria-pressed={form === option}
-              onClick={() => setForm(option)}>
+          <Segmented label="Card form preview" className="ri-inspector-forms">
+            {selectable.map(option => <Segment key={option} active={form === option} onClick={() => setForm(option)}>
               {option !== "base" && <CardFormIcon form={option} className="ri-inspector-form-tab-icon" decorative/>}
               <span>{formLabels[option]}</span>
-            </button>)}
-          </div>
+            </Segment>)}
+          </Segmented>
         </div>}
         <section className="ri-level-design" aria-label="Card level">
           <div className="ri-level-toolbar">
@@ -537,9 +531,9 @@ export function CollectionCardDetails({ card, initialForm = "base", initialLevel
                   <span>Card level</span>
                   <strong>Level {viewing}</strong>
                 </span>
-                <span className={"ri-level-owned-badge" + (card.owned && card.level != null ? "" : " is-unowned")}>
+                {!unowned && <span className={"ri-level-owned-badge" + (card.owned && card.level != null ? "" : " is-unowned")}>
                   {card.owned && card.level != null ? "OWNED · LV " + card.level : card.owned ? "CURRENT" : "NOT OWNED"}
-                </span>
+                </span>}
                 <ChevronDown className="ri-level-trigger-chevron" size={18} aria-hidden="true"/>
               </button>}
               <div className="ri-level-popover" id={levelPickerId} hidden={!levelPickerOpen}>
@@ -550,9 +544,9 @@ export function CollectionCardDetails({ card, initialForm = "base", initialLevel
                       <p>Choose a level to view card stats</p>
                     </div>
                     <div className="ri-level-panel-actions">
-                      <span className={"ri-level-owned-badge" + (card.owned && card.level != null ? "" : " is-unowned")}>
+                      {!unowned && <span className={"ri-level-owned-badge" + (card.owned && card.level != null ? "" : " is-unowned")}>
                         {card.owned && card.level != null ? "OWNED · LV " + card.level : card.owned ? "CURRENT" : "NOT OWNED"}
-                      </span>
+                      </span>}
                       <button type="button" className="ri-level-panel-close" aria-label="Close card level selector"
                         onClick={() => setLevelPickerOpen(false)}><X size={16}/></button>
                     </div>
@@ -576,23 +570,28 @@ export function CollectionCardDetails({ card, initialForm = "base", initialLevel
                 </div>
               </div>
             </div>
-            {hasRows && <button type="button" className="ri-button-secondary ri-inspector-all-levels" aria-pressed={allLevels}
-              onClick={() => setAllLevels(!allLevels)}>{allLevels ? "Selected level" : "All levels"}</button>}
+            {hasRows && <Button
+              variant="secondary"
+              className="ri-inspector-all-levels"
+              aria-pressed={allLevels}
+              onClick={() => setAllLevels(!allLevels)}
+            >{allLevels ? "Selected level" : "All levels"}</Button>}
           </div>
         </section>
 
-        {referenceStatus === "loading" && <p className="ri-inspector-note" role="status">Loading the card reference…</p>}
         {referenceStatus === "unavailable" && <div className="ri-inspector-notice">
           <p>{prior ? "Current reference unavailable. Showing the dated community record." :
             mechanicsLoading ? "Current reference unavailable. Looking for a community record…" : "No combat reference is available for this card."}</p>
-          <button type="button" className="ri-text-button" onClick={() => { setReferenceStatus("loading"); setAttempt(value => value + 1); }}>Retry</button>
+          <Button variant="text" onClick={() => { setReferenceStatus("loading"); setAttempt(value => value + 1); }}>Retry</Button>
         </div>}
 
         {form !== "base" && !chosen && referenceStatus !== "loading" &&
           <p className="ri-inspector-note">Stats for this form are unavailable.</p>}
         <section className="ri-inspector-section ri-inspector-unified-section">
           <h3>Combat stats <span className="ri-inspector-section-level"> · Lv {viewing}</span></h3>
-          <UnifiedStatGrid entries={statEntries} cardName={card.name} form={form} abilitySections={abilitySectionNames}/>
+          {referenceStatus === "loading" && !statEntries.length
+            ? <ShapeLoader shape="stats" count={6} label="Loading combat stats" />
+            : <UnifiedStatGrid entries={statEntries} cardName={card.name} form={form} abilitySections={abilitySectionNames}/>}
           {allLevels && <LevelStats baseSections={comparisonBase} formSections={activeSections}
             form={form} minimum={minimum} cap={cap} viewing={viewing}/>}
           {abilityDescriptions.length > 0 && <details className="ri-inspector-about">
@@ -629,8 +628,11 @@ export function CollectionCardDetails({ card, initialForm = "base", initialLevel
           {reference?.version && " · Game data " + reference.version}
           {sourceDate && " · " + sourceDate.slice(0, 10)}
         </p>}
-        {deckAction && <button type="button" className="ri-button-secondary" disabled={deckAction.disabled}
-          onClick={() => { dialog.current?.close(); deckAction.run(); }}>{deckAction.label}</button>}
+        {deckAction && <Button
+          variant="secondary"
+          disabled={deckAction.disabled}
+          onClick={() => { dialog.current?.close(); deckAction.run(); }}
+        >{deckAction.label}</Button>}
       </div>
     </article>
   </dialog>;

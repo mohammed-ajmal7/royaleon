@@ -5,6 +5,7 @@ import type { Card, Snapshot } from "../lib/model";
 import { mergeCardBoosts, withEffectiveBoostLevels } from "../lib/cardBoost";
 import { defaults, type Constraints } from "../lib/engine";
 import type { MechanicsCatalog } from "../lib/mechanics";
+import { onDeckBuilder } from "../lib/deckBuilderNav";
 import type { StrategyFocus } from "../lib/deckStrategy";
 import { CardFormIcon } from "./CardFormIcon";
 import {
@@ -51,16 +52,7 @@ export function DeckLaboratory({player,deck,onChoose,mechanics,battles,collectio
   const constraints=useMemo<Constraints>(()=>({...defaults,cap:player.cap,maxElixir,minLevel,include:includeIds,exclude:excludeIds}),[player.cap,maxElixir,minLevel,includeIds,excludeIds]);
   const preferenceCards=player.cards.filter(card=>card.owned&&!card.tower);
   useEffect(()=>{setIncludeIds([]);setExcludeIds([]);setCandidates([]);},[player.tag]);
-  useEffect(()=>{
-    function onOpenBuilder(e: Event) {
-      const target = (e as CustomEvent<string>).detail;
-      if (target === "global" || target === "favourite" || target === "collection" || target === "excellent" || target === "syncing") {
-        setView(target);
-      }
-    }
-    window.addEventListener("royaleon:open-builder", onOpenBuilder);
-    return () => window.removeEventListener("royaleon:open-builder", onOpenBuilder);
-  }, []);
+  useEffect(()=>onDeckBuilder((id,done)=>{setView(id);window.setTimeout(done,0);}),[]);
   function cancel(){
     run.current++;abort.current?.abort();abort.current=null;setBusy(false);setProgress(null);
   }

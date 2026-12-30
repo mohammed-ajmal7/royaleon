@@ -3,18 +3,15 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { readApiJson } from "../lib/safeFetchJson";
 import {
-  Activity,
   ArrowUpRight,
   Calendar,
   Droplet,
   Flame,
+  Heart,
   Layers,
   RefreshCw,
-  Search,
   Sparkles,
-  Swords,
-  X,
-} from "lucide-react";
+} from "./GameGlyphs";
 import { ARCHER_QUEEN_EVOLUTION_IMAGE, type Battle, type Card } from "../lib/model";
 import {
   fetchSharedFormUsage,
@@ -23,7 +20,10 @@ import {
   type FormUsageStats,
 } from "../lib/formUsageClient";
 import type { PublicPlayerProfile } from "../lib/playerComparison";
+import { usePlayerFavourites } from "../lib/playerFavourites";
 import { CardFormIcon } from "./CardFormIcon";
+import { ArenaLoader, BusyIcon, InlineLoader, ShapeLoader, SyncStrip } from "./ArenaLoader";
+import { CharacterArt, FavouritePortrait } from "./CharacterArt";
 import {
   GameBattleIcon,
   GameCardsIcon,
@@ -32,6 +32,10 @@ import {
   GameTournamentIcon,
   GameTrophyIcon,
 } from "./GameIcons";
+import { PhoneMore, PhonePage } from "./PhoneKit";
+import { Button, CardImage, CloseButton, EmptyState, Fill, Notice, PanelHead, SearchField, Segment, Segmented } from "./ui";
+import { KeepButton } from "./VaultKit";
+import { useLiveData } from "../lib/useLiveData";
 
 type RankingEntry = {
   tag: string;
@@ -249,18 +253,23 @@ export function MetaPanel({
   battles,
   catalog = [],
   onInspectPlayer,
+  onShowAll,
   onUseDeck,
   initialUsage = null,
 }: {
   battles: Battle[];
   catalog?: Card[];
   onInspectPlayer: (tag: string) => void;
+  /** Opens the whole Ranked leaderboard. */
+  onShowAll?: () => void;
   onUseDeck?: (cards: Card[]) => void;
   initialUsage?: FormUsageStats | null;
 }) {
-  const [data, setData] = useState<RankingsPayload | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const { data, loading, refreshing, error, reload: loadRankings } = useLiveData<RankingsPayload>(
+    "rankings",
+    () => fetch("/api/rankings").then((res) => readApiJson<RankingsPayload>(res, "Unable to load global rankings.")),
+  );
+  const syncing = loading || refreshing;
   const [board, setBoard] = useState<"ranked" | "trophyRoad">("ranked");
   const [leaderQuery, setLeaderQuery] = useState("");
   const [leaderLimit, setLeaderLimit] = useState<number>(20);
@@ -286,22 +295,6 @@ export function MetaPanel({
     };
   }, []);
 
-  async function loadRankings() {
-    setLoading(true);
-    setError("");
-    try {
-      const res = await fetch("/api/rankings");
-      const json = await readApiJson<RankingsPayload>(res, "Unable to load global rankings.");
-      if (mountedRef.current) setData(json);
-    } catch (err) {
-      if (mountedRef.current) {
-        setError(err instanceof Error ? err.message : "Unable to load global rankings.");
-      }
-    } finally {
-      if (mountedRef.current) setLoading(false);
-    }
-  }
-
   async function loadUsage(fresh = false) {
     setUsageLoading(true);
     try {
@@ -316,11 +309,14 @@ export function MetaPanel({
     }
   }
 
+  /** Only the player asked for last is shown, whichever answer comes in last. */
+  const scoutTurn = useRef(0);
   async function handleScoutPlayer(tag: string) {
     if (scoutTag === tag && scoutProfile) {
       setScoutTag(null);
       return;
     }
+    const turn = ++scoutTurn.current;
     setScoutTag(tag);
     setScoutProfile(null);
     setScoutError("");
@@ -334,11 +330,11 @@ export function MetaPanel({
         body: JSON.stringify({ tag: tag.trim() }),
       });
       const profile = await readApiJson<PublicPlayerProfile>(res, "Unable to load player deck.");
-      setScoutProfile(profile);
+      if (turn === scoutTurn.current) setScoutProfile(profile);
     } catch (err) {
-      setScoutError(err instanceof Error ? err.message : "Unable to load player deck.");
+      if (turn === scoutTurn.current) setScoutError(err instanceof Error ? err.message : "Unable to load player deck.");
     } finally {
-      setScoutLoading(false);
+      if (turn === scoutTurn.current) setScoutLoading(false);
     }
   }
 
@@ -346,7 +342,6 @@ export function MetaPanel({
     const unsubscribe = subscribeFormUsage((next) => {
       if (mountedRef.current && !initialUsage) setUsage(next);
     });
-    void loadRankings();
     if (!initialUsage) void loadUsage(false);
     return unsubscribe;
   }, [initialUsage]);
@@ -390,6 +385,9 @@ export function MetaPanel({
   }, [rawLeaders, queryNorm, leaderLimit]);
 
   const podium = !queryNorm && filteredLeaders.length >= 3 ? filteredLeaders.slice(0, 3) : [];
+  // The podium already shows the top three, so the list carries on from fourth.
+  const listedLeaders = filteredLeaders.slice(podium.length);
+  const favourites = usePlayerFavourites(useMemo(() => filteredLeaders.map((entry) => entry.tag), [filteredLeaders]));
   const rankedLeaderOne = data?.ranked[0];
   const trophyLeaderOne = data?.trophyRoad[0];
   const topThreat = encountered[0];
@@ -405,8 +403,9 @@ export function MetaPanel({
 
   return (
     <div className="ri-stack">
-      {/* Futuristic Telemetry Command Strip */}
+      <PhonePage on="now">
       <section className="ri-panel ri-meta-telemetry" aria-label="Meta telemetry overview">
+        <SyncStrip active={refreshing || (usageLoading && !!usage)} />
         <div className="ri-meta-tele-head">
           <div className="ri-meta-tele-title">
             <span className="ri-meta-live-pill">
@@ -415,24 +414,25 @@ export function MetaPanel({
             </span>
             <h2>Global Meta Command</h2>
           </div>
-          <button
-            type="button"
-            className="ri-button-secondary ri-meta-refresh-btn"
-            disabled={loading || usageLoading}
+          <Button
+            variant="secondary"
+            className="ri-meta-refresh-btn"
+            disabled={syncing || usageLoading}
             onClick={() => {
               void loadRankings();
               void loadUsage(true);
             }}
           >
-            <RefreshCw size={13} className={loading || usageLoading ? "ri-spin" : ""} aria-hidden="true" />
+            <BusyIcon busy={syncing || usageLoading} size={18}><RefreshCw size={13} aria-hidden="true" /></BusyIcon>
             <span>Sync telemetry</span>
-          </button>
+          </Button>
         </div>
 
         <div className="ri-meta-kpi-grid">
           <div className="ri-meta-kpi is-gold">
             <span className="ri-meta-kpi-label"><GameRankedIcon size={15} /> #1 Ranked</span>
-            <strong>{rankedLeaderOne ? rankedLeaderOne.name : loading ? "Loading…" : "—"}</strong>
+            {rankedLeaderOne && favourites.get(rankedLeaderOne.tag) && <CharacterArt className="ri-kpi-character" name={favourites.get(rankedLeaderOne.tag)!.name} image={favourites.get(rankedLeaderOne.tag)!.image} />}
+            <strong>{rankedLeaderOne ? rankedLeaderOne.name : loading ? <InlineLoader>Loading</InlineLoader> : "—"}</strong>
             <small>
               {rankedLeaderOne
                 ? `${fmt(num(rankedLeaderOne, "eloRating") ?? num(rankedLeaderOne, "trophies"))} medals`
@@ -442,16 +442,16 @@ export function MetaPanel({
 
           <div className="ri-meta-kpi is-blue">
             <span className="ri-meta-kpi-label"><GameTrophyIcon size={15} /> #1 Trophy Road</span>
-            <strong>{trophyLeaderOne ? trophyLeaderOne.name : loading ? "Loading…" : "—"}</strong>
+            <strong>{trophyLeaderOne ? trophyLeaderOne.name : loading ? <InlineLoader>Loading</InlineLoader> : "—"}</strong>
             <small>
-              {trophyLeaderOne ? `${fmt(num(trophyLeaderOne, "trophies"))} trophies` : "Global trophy cap"}
+              {trophyLeaderOne ? `${fmt(num(trophyLeaderOne, "trophies"))} trophies` : loading ? "Global trophy ladder" : "No leader published right now"}
             </small>
           </div>
 
           <div className="ri-meta-kpi is-violet">
             <span className="ri-meta-kpi-label"><GameCardsIcon size={15} /> Global Card Sample</span>
             <strong>
-              {usage ? fmt(usage.matchSampleSize ?? usage.sampleSize) : usageLoading ? "Scanning…" : "—"}
+              {usage ? fmt(usage.matchSampleSize ?? usage.sampleSize) : usageLoading ? <InlineLoader>Scanning</InlineLoader> : "—"}
             </strong>
             <small>
               {usage
@@ -462,6 +462,7 @@ export function MetaPanel({
 
           <div className="ri-meta-kpi is-emerald">
             <span className="ri-meta-kpi-label"><GameBattleIcon size={15} /> Top Foe Threat</span>
+            {topThreat && <CharacterArt className="ri-kpi-character" name={topThreat.name} image={topThreat.image} />}
             <strong>{topThreat ? topThreat.name : "No battle data"}</strong>
             <small>
               {topThreat
@@ -471,75 +472,45 @@ export function MetaPanel({
           </div>
         </div>
       </section>
+      </PhonePage>
 
       {/* Global Card, Evolution & Hero Power Rankings */}
+      <PhonePage on="cards">
       <section className="ri-panel ri-meta-cards-panel" aria-label="Global Card Meta">
-        <div className="ri-section-title ri-meta-cards-head">
-          <div>
-            <h2>
-              <Flame size={18} aria-hidden="true" /> Global Card &amp; Form Meta{" "}
-              {globalCards.length > 0 && <span className="ri-count-pill">Top {globalCards.length}</span>}
-            </h2>
-            <p>Live win rates and pick shares across ranked top-ladder matches.</p>
-          </div>
+        <PanelHead
+          className="ri-meta-cards-head"
+          title={<><Flame size={18} aria-hidden="true" /> Global Card &amp; Form Meta{" "}
+              {globalCards.length > 0 && <span className="ri-count-pill">Top {globalCards.length}</span>}</>}
+          sub="Live win rates and pick shares across ranked top-ladder matches."
+        >
           <div className="ri-meta-card-controls">
-            <div className="ri-ownership-toggle" role="group" aria-label="Card form meta category">
-              <button
-                type="button"
-                aria-pressed={cardCategory === "all"}
-                className={cardCategory === "all" ? "is-active" : ""}
-                onClick={() => setCardCategory("all")}
-              >
+            <Segmented label="Card form meta category">
+              <Segment active={cardCategory === "all"} onClick={() => setCardCategory("all")}>
                 All Cards
-              </button>
-              <button
-                type="button"
-                aria-pressed={cardCategory === "evolution"}
-                className={cardCategory === "evolution" ? "is-active" : ""}
-                onClick={() => setCardCategory("evolution")}
-              >
+              </Segment>
+              <Segment active={cardCategory === "evolution"} onClick={() => setCardCategory("evolution")}>
                 Evolutions
-              </button>
-              <button
-                type="button"
-                aria-pressed={cardCategory === "hero"}
-                className={cardCategory === "hero" ? "is-active" : ""}
-                onClick={() => setCardCategory("hero")}
-              >
+              </Segment>
+              <Segment active={cardCategory === "hero"} onClick={() => setCardCategory("hero")}>
                 Heroes
-              </button>
-            </div>
-            <div className="ri-ownership-toggle" role="group" aria-label="Card meta metric">
-              <button
-                type="button"
-                aria-pressed={cardSort === "winRate"}
-                className={cardSort === "winRate" ? "is-active" : ""}
-                onClick={() => setCardSort("winRate")}
-              >
+              </Segment>
+            </Segmented>
+            <Segmented label="Card meta metric">
+              <Segment active={cardSort === "winRate"} onClick={() => setCardSort("winRate")}>
                 Win %
-              </button>
-              <button
-                type="button"
-                aria-pressed={cardSort === "wins"}
-                className={cardSort === "wins" ? "is-active" : ""}
-                onClick={() => setCardSort("wins")}
-              >
+              </Segment>
+              <Segment active={cardSort === "wins"} onClick={() => setCardSort("wins")}>
                 Most Wins
-              </button>
-              <button
-                type="button"
-                aria-pressed={cardSort === "usage"}
-                className={cardSort === "usage" ? "is-active" : ""}
-                onClick={() => setCardSort("usage")}
-              >
+              </Segment>
+              <Segment active={cardSort === "usage"} onClick={() => setCardSort("usage")}>
                 Most Used
-              </button>
-            </div>
+              </Segment>
+            </Segmented>
           </div>
-        </div>
+        </PanelHead>
 
         {usageLoading && !usage ? (
-          <p className="ri-muted">Scanning global ranked card telemetry…</p>
+          <ShapeLoader shape="tiles" count={12} label="Scanning ranked decks from the top players" />
         ) : globalCards.length > 0 ? (
           <>
             <div className="ri-meta-card-grid">
@@ -553,22 +524,7 @@ export function MetaPanel({
                     </span>
                     <div className="ri-meta-card-art">
                       {item.image ? (
-                        <img
-                          src={item.image}
-                          alt={item.name}
-                          loading="lazy"
-                          onError={(e) => {
-                            const el = e.currentTarget;
-                            if (
-                              item.fallbackImage &&
-                              item.fallbackImage !== item.image &&
-                              el.dataset.fb !== "1"
-                            ) {
-                              el.dataset.fb = "1";
-                              el.src = item.fallbackImage;
-                            }
-                          }}
-                        />
+                        <CardImage src={item.image} fallback={item.fallbackImage} alt={item.name} />
                       ) : (
                         <Sparkles size={16} aria-hidden="true" />
                       )}
@@ -589,7 +545,7 @@ export function MetaPanel({
                         )}
                       </div>
                       <div className="ri-meta-freq-bar" aria-hidden="true">
-                        <span style={{ width: `${Math.min(100, Math.max(8, item.pickPct))}%` }} />
+                        <Fill pct={Math.max(8, item.pickPct)} />
                       </div>
                       <div className="ri-meta-card-sub">
                         <span>{item.pickPct.toFixed(1)}% pick</span>
@@ -602,100 +558,58 @@ export function MetaPanel({
             </div>
             {globalCards.length >= 12 && (
               <div className="ri-meta-more-row">
-                <button
-                  type="button"
-                  className="ri-button-secondary"
-                  onClick={() => setCardLimit((n) => (n === 12 ? 24 : 12))}
-                >
+                <Button variant="secondary" onClick={() => setCardLimit((n) => (n === 12 ? 24 : 12))}>
                   {cardLimit === 12 ? "Show top 24 cards" : "Show top 12 cards"}
-                </button>
+                </Button>
               </div>
             )}
           </>
         ) : (
-          <div className="ri-empty-inline">
-            <Activity size={16} aria-hidden="true" />
-            <span>Live card telemetry will populate automatically when ranked stats are available.</span>
-          </div>
+          <EmptyState character="Goblins">Live card telemetry will populate automatically when ranked stats are available.</EmptyState>
         )}
       </section>
+      </PhonePage>
 
       {/* Global Leaderboards + Top-3 Podium + Inline Deck Scout */}
+      <PhonePage on="players">
       <section className="ri-panel ri-meta-board-panel">
-        <div className="ri-section-title">
-          <div>
-            <h2>
-              <GameTournamentIcon size={20} /> Global Leaderboards{" "}
-              {filteredLeaders.length > 0 && <span className="ri-count-pill">Top {filteredLeaders.length}</span>}
-            </h2>
-            <p>Scout any pro’s live deck or open their full profile.</p>
-          </div>
+        <PanelHead
+          title={<><GameTournamentIcon size={20} /> Global Leaderboards{" "}
+              {filteredLeaders.length > 0 && <span className="ri-count-pill">Top {filteredLeaders.length}</span>}</>}
+          sub="Scout any pro’s live deck or open their full profile."
+        >
           <div className="ri-row ri-revamp-meta-controls">
-            <div className="ri-ownership-toggle" role="group" aria-label="Leaderboard mode">
-              <button
-                type="button"
-                aria-pressed={board === "ranked"}
-                className={board === "ranked" ? "is-active" : ""}
-                onClick={() => setBoard("ranked")}
-              >
+            <Segmented label="Leaderboard mode">
+              <Segment active={board === "ranked"} onClick={() => setBoard("ranked")}>
                 <GameRankedIcon size={15} /> Ranked
-              </button>
-              <button
-                type="button"
-                aria-pressed={board === "trophyRoad"}
-                className={board === "trophyRoad" ? "is-active" : ""}
-                onClick={() => setBoard("trophyRoad")}
-              >
+              </Segment>
+              <Segment active={board === "trophyRoad"} onClick={() => setBoard("trophyRoad")}>
                 <GameTrophyIcon size={15} /> Trophy Road
-              </button>
-            </div>
-            <button
-              type="button"
+              </Segment>
+            </Segmented>
+            <Button
+              variant="plain"
               className="ri-refresh"
               aria-label="Refresh rankings"
-              disabled={loading}
+              disabled={syncing}
               onClick={() => void loadRankings()}
             >
-              <RefreshCw size={14} className={loading ? "ri-spin" : ""} aria-hidden="true" />
-            </button>
+              <BusyIcon busy={syncing} size={20}><RefreshCw size={14} aria-hidden="true" /></BusyIcon>
+            </Button>
+            {onShowAll && <Button variant="secondary" className="is-small" aria-label="Show all: Top players" onClick={onShowAll}>Show all</Button>}
           </div>
-        </div>
+        </PanelHead>
 
         {rawLeaders.length > 0 && (
           <div className="ri-meta-leader-toolbar">
-            <label className="ri-meta-search-box">
-              <Search size={14} aria-hidden="true" />
-              <input
-                type="text"
-                aria-label="Filter global leaderboard"
-                placeholder="Search player, #tag, or clan…"
-                value={leaderQuery}
-                onChange={(e) => setLeaderQuery(e.target.value)}
-              />
-              {leaderQuery && (
-                <button
-                  type="button"
-                  className="ri-meta-search-clear"
-                  aria-label="Clear search"
-                  onClick={() => setLeaderQuery("")}
-                >
-                  <X size={13} />
-                </button>
-              )}
-            </label>
-            <div className="ri-ownership-toggle" role="group" aria-label="Leaderboard display limit">
+            <SearchField label="Filter global leaderboard" placeholder="Search player, #tag, or clan…" value={leaderQuery} onChange={setLeaderQuery} />
+            <Segmented label="Leaderboard display limit">
               {[20, 50, 100].map((lim) => (
-                <button
-                  key={lim}
-                  type="button"
-                  aria-pressed={leaderLimit === lim}
-                  className={leaderLimit === lim ? "is-active" : ""}
-                  onClick={() => setLeaderLimit(lim)}
-                >
+                <Segment active={leaderLimit === lim} key={lim} onClick={() => setLeaderLimit(lim)}>
                   Top {lim}
-                </button>
+                </Segment>
               ))}
-            </div>
+            </Segmented>
           </div>
         )}
 
@@ -717,28 +631,28 @@ export function MetaPanel({
                       {fmt(score)}
                     </strong>
                   </div>
+                  <CharacterArt className="ri-podium-character" name={favourites.get(entry.tag)?.name ?? ["Prince", "Knight", "Bandit"][idx]} image={favourites.get(entry.tag)?.image} />
                   <div className="ri-meta-podium-body">
                     <strong>{entry.name}</strong>
                     <small className="ri-muted">
                       {entry.clan?.name ? entry.clan.name : entry.tag}
                     </small>
+                    {favourites.get(entry.tag) && <small className="ri-podium-favourite"><Heart size={13} aria-hidden="true" /> {favourites.get(entry.tag)!.name}</small>}
                   </div>
                   <div className="ri-meta-podium-actions">
-                    <button
-                      type="button"
-                      className={"ri-bi-use-btn" + (isScouting ? " is-active" : "")}
+                    <Button
+                      variant="secondary"
+                      className={"is-small" + (isScouting ? " is-active" : "")}
+                      busy={isScouting && scoutLoading}
                       onClick={() => void handleScoutPlayer(entry.tag)}
                     >
                       <Layers size={12} aria-hidden="true" />
                       <span>{isScouting ? "Hide deck" : "Deck"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="ri-text-button"
-                      onClick={() => onInspectPlayer(entry.tag)}
-                    >
+                    </Button>
+                    <KeepButton compact player={{ tag: entry.tag, name: entry.name }} />
+                    <Button variant="text" onClick={() => onInspectPlayer(entry.tag)}>
                       Profile <ArrowUpRight size={13} aria-hidden="true" />
-                    </button>
+                    </Button>
                   </div>
                 </article>
               );
@@ -766,43 +680,29 @@ export function MetaPanel({
               </div>
               <div className="ri-meta-scout-actions">
                 {onUseDeck && scoutProfile?.deck.length === 8 && (
-                  <button
-                    type="button"
-                    className="ri-button ri-meta-use-deck-btn"
-                    onClick={() => onUseDeck(scoutProfile.deck)}
-                  >
+                  <Button className="ri-meta-use-deck-btn" onClick={() => onUseDeck(scoutProfile.deck)}>
                     <Layers size={13} aria-hidden="true" />
                     <span>Load in Decks</span>
-                  </button>
+                  </Button>
                 )}
+                {scoutProfile && <KeepButton player={scoutProfile} />}
                 {scoutProfile && (
-                  <button
-                    type="button"
-                    className="ri-button-secondary"
-                    onClick={() => onInspectPlayer(scoutProfile.tag)}
-                  >
+                  <Button variant="secondary" onClick={() => onInspectPlayer(scoutProfile.tag)}>
                     Inspect profile
-                  </button>
+                  </Button>
                 )}
-                <button
-                  type="button"
-                  className="ri-close"
-                  aria-label="Close scouted deck"
-                  onClick={() => setScoutTag(null)}
-                >
-                  <X size={15} />
-                </button>
+                <CloseButton label="Close scouted deck" onClick={() => setScoutTag(null)} />
               </div>
             </div>
 
-            {scoutLoading && <p className="ri-muted ri-tiny">Fetching player’s active 8-card deck…</p>}
-            {scoutError && <div className="ri-alert" role="alert">{scoutError}</div>}
+            {scoutLoading && <ArenaLoader variant="deck" label="Scouting their deck" />}
+            {scoutError && !scoutLoading && <Notice onRetry={() => { const tag = scoutTag; setScoutTag(null); if (tag) void handleScoutPlayer(tag); }}>{scoutError}</Notice>}
 
             {scoutProfile && scoutProfile.deck.length > 0 && (
               <div className="ri-meta-scout-deck">
                 {scoutProfile.deck.map((c, i) => (
                   <div className="ri-bi-card-mini ri-meta-scout-card" key={`${c.id}-${i}`} title={`${c.name}${c.level != null ? ` · Lv ${c.level}` : ""}`}>
-                    {c.image ? <img src={c.image} alt={c.name} loading="lazy" /> : <span>{c.name.slice(0, 3)}</span>}
+                    {c.image ? <CardImage src={c.image} alt={c.name} /> : <span>{c.name.slice(0, 3)}</span>}
                     {c.elixir != null && (
                       <span className="ri-meta-scout-cost">
                         <Droplet size={9} aria-hidden="true" />
@@ -817,13 +717,14 @@ export function MetaPanel({
           </div>
         )}
 
-        {loading && !data && <p className="ri-muted">Loading global standings…</p>}
-        {error && <div className="ri-alert" role="alert">{error}</div>}
+        {loading && !data && <ShapeLoader count={10} label="Loading global standings" />}
+        {error && <Notice title="The standings could not be loaded" retrying={syncing} onRetry={() => void loadRankings()}>{error}</Notice>}
 
         {filteredLeaders.length > 0 ? (
-          <div className="ri-revamp-leader-list">
-            {filteredLeaders.map((entry, idx) => {
-              const rank = num(entry, "rank") ?? idx + 1;
+          <PhoneMore first={7} total={listedLeaders.length} what="players">
+          <div className="ri-revamp-leader-list ri-pm-list">
+            {listedLeaders.map((entry, idx) => {
+              const rank = num(entry, "rank") ?? podium.length + idx + 1;
               const score =
                 board === "ranked"
                   ? num(entry, "eloRating") ?? num(entry, "trophies")
@@ -834,13 +735,14 @@ export function MetaPanel({
                   <span className={"ri-rank-badge" + (rank <= 3 ? ` is-top-${rank}` : "")}>
                     #{rank}
                   </span>
+                  <FavouritePortrait favourite={favourites.get(entry.tag)} size={42} />
                   <div className="ri-revamp-leader-info">
                     <strong>{entry.name}</strong>
                     <small className="ri-muted ri-inline-metric">
-                      <span>{entry.tag}</span>
+                      <span className="ri-hide-phone">{entry.tag}</span>
                       {entry.clan?.name && (
                         <>
-                          <span>·</span>
+                          <span className="ri-hide-phone">·</span>
                           <GameClanShieldIcon size={13} />
                           <span>{entry.clan.name}</span>
                         </>
@@ -861,44 +763,45 @@ export function MetaPanel({
                     </small>
                   </div>
                   <div className="ri-meta-leader-actions">
-                    <button
-                      type="button"
-                      className={"ri-bi-use-btn" + (isScouting ? " is-active" : "")}
+                    <Button
+                      variant="secondary"
+                      className={"is-small ri-icon-phone" + (isScouting ? " is-active" : "")}
+                      aria-label={(isScouting ? "Hide deck of " : "Show deck of ") + entry.name}
+                      busy={isScouting && scoutLoading}
                       onClick={() => void handleScoutPlayer(entry.tag)}
                     >
                       <Layers size={12} aria-hidden="true" />
                       <span>{isScouting ? "Hide" : "Deck"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      className="ri-text-button"
-                      onClick={() => onInspectPlayer(entry.tag)}
-                    >
-                      Inspect <ArrowUpRight size={14} aria-hidden="true" />
-                    </button>
+                    </Button>
+                    <KeepButton compact player={{ tag: entry.tag, name: entry.name }} />
+                    <Button variant="text" className="ri-icon-phone" aria-label={"Inspect " + entry.name} onClick={() => onInspectPlayer(entry.tag)}>
+                      <span>Inspect</span> <ArrowUpRight size={14} aria-hidden="true" />
+                    </Button>
                   </div>
                 </div>
               );
             })}
           </div>
+          </PhoneMore>
         ) : (
           data && !loading && (
-            <p className="ri-muted">
-              {queryNorm ? "No ranked players match your search." : "No standings returned for this mode."}
-            </p>
+            <EmptyState title={queryNorm ? "No player matches" : "No standings right now"}>
+              {queryNorm ? "Try another name, tag or clan." : "The game has not published this board. Try the other one."}
+            </EmptyState>
           )
         )}
       </section>
+      </PhonePage>
 
+      <PhonePage on="now">
       <div className="ri-revamp-two-col">
         <section className="ri-panel">
-          <div className="ri-section-title">
-            <div>
-              <h2><Calendar size={17} aria-hidden="true" /> Active Events</h2>
-              <p>Live challenges &amp; tournament modes.</p>
-            </div>
+          <PanelHead
+            title={<><Calendar size={17} aria-hidden="true" /> Active Events</>}
+            sub={<>Live challenges &amp; tournament modes.</>}
+          >
             {data?.events.length ? <span className="ri-count-pill">{data.events.length}</span> : null}
-          </div>
+          </PanelHead>
           {data?.events.length ? (
             <div className="ri-revamp-facts">
               {data.events.map((event, idx) => {
@@ -917,21 +820,18 @@ export function MetaPanel({
                 );
               })}
             </div>
+          ) : loading ? (
+            <ShapeLoader count={5} label="Loading events" />
           ) : (
-            <div className="ri-empty-inline">
-              <Calendar size={16} aria-hidden="true" />
-              <span>{loading ? "Loading events…" : "No active events returned."}</span>
-            </div>
+            <EmptyState character="Goblins">No active events returned.</EmptyState>
           )}
         </section>
 
         <section className="ri-panel">
-          <div className="ri-section-title">
-            <div>
-              <h2><GameBattleIcon size={19} /> Opponent Meta</h2>
-              <p>Most-faced cards ({battles.length} {battles.length === 1 ? "battle" : "battles"}).</p>
-            </div>
-          </div>
+          <PanelHead
+            title={<><GameBattleIcon size={19} /> Opponent Meta</>}
+            sub={<>Most-faced cards ({battles.length} {battles.length === 1 ? "battle" : "battles"}).</>}
+          />
           {encountered.length > 0 ? (
             <div className="ri-meta-freq-list">
               {encountered.map((item) => {
@@ -941,7 +841,7 @@ export function MetaPanel({
                 return (
                   <div className="ri-meta-freq-row ri-meta-opp-row" key={item.name}>
                     <div className="ri-meta-opp-art">
-                      {item.image ? <img src={item.image} alt={item.name} loading="lazy" /> : <Swords size={14} aria-hidden="true" />}
+                      <CharacterArt name={item.name} image={item.image} />
                     </div>
                     <div className="ri-meta-opp-body">
                       <div className="ri-meta-freq-head">
@@ -956,7 +856,7 @@ export function MetaPanel({
                         </span>
                       </div>
                       <div className="ri-meta-freq-bar" aria-hidden="true">
-                        <span style={{ width: `${Math.min(100, Math.max(4, pct))}%` }} />
+                        <Fill pct={Math.max(4, pct)} />
                       </div>
                     </div>
                   </div>
@@ -964,13 +864,11 @@ export function MetaPanel({
               })}
             </div>
           ) : (
-            <div className="ri-empty-inline">
-              <Swords size={16} aria-hidden="true" />
-              <span>Load a player with battles to track encountered cards.</span>
-            </div>
+            <EmptyState character="Goblins">Load a player with battles to track encountered cards.</EmptyState>
           )}
         </section>
       </div>
+      </PhonePage>
     </div>
   );
 }

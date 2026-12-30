@@ -172,6 +172,8 @@ test("fifty long nicknames still fit, and a vault saved by an earlier version st
 test("Client source code never sends player tags in URL parameters or writes ?tag= into browser history", () => {
   for (const rel of [
     "../src/app/page.tsx",
+    "../src/lib/useArena.ts",
+    "../src/lib/useVault.ts",
     "../src/components/LegacyWorkspace.tsx",
     "../src/components/MetaPanel.tsx",
     "../src/components/PlayerComparisonPanel.tsx",
@@ -202,17 +204,19 @@ test("PlayerTagVaultModal renders stored tags, security notice, and add form wit
           savedAt: "2026-12-28T09:00:00.000Z",
         },
       ],
-      onSaveTag: async () => {},
-      onActivateTag: () => {},
-      onTogglePin: async () => {},
-      onRemoveTag: async () => {},
-      onClearAll: async () => {},
+      onAdd: async () => {},
+      onVisit: () => {},
+      onOwn: () => {},
+      onEdit: () => {},
+      onRemove: () => {},
+      onClearAll: () => {},
     }),
   );
 
   assert.match(html, /Player Tag Vault/);
-  assert.match(html, /HttpOnly/);
+  assert.match(html, /signed session that scripts cannot read/);
   assert.match(html, /#VUYRP9GQL/);
-  assert.match(html, /Main/);
+  assert.match(html, /Main[\s\S]*My account/);
+  assert.match(html, /add a #TAG/);
   assert.doesNotMatch(html, /<select/);
 });

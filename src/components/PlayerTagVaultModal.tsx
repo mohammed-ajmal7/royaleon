@@ -1,247 +1,191 @@
 "use client";
 
-import { useState } from "react";
-import { Check, KeyRound, Pin, Plus, ShieldCheck, Trash2, X } from "lucide-react";
-import {
-  isValidClashTag,
-  normalizeTagValue,
-  type SavedVaultTag,
-} from "../lib/playerTagVault";
+import { useState, type FormEvent } from "react";
+import { isValidClashTag, normalizeTagValue, VAULT_LIMIT, type SavedVaultTag } from "../lib/playerTagVault";
+import { usePlayerFavourites } from "../lib/playerFavourites";
+import { FavouritePortrait } from "./CharacterArt";
+import { ArrowUpRight, ChevronDown, Crown, Edit3, KeyRound, Pin, Plus, ShieldCheck, Trash2 } from "./GameGlyphs";
+import { GameTrophyIcon } from "./GameIcons";
+import { Button, CloseButton, EmptyState, Fill, Modal, Notice, SearchField } from "./ui";
+import { VaultNote } from "./VaultKit";
 
 type Props = {
   open: boolean;
   onClose: () => void;
   tags: SavedVaultTag[];
   activeTag: string | null;
+  /** The player whose arena is open now. */
+  visitingTag?: string | null;
   loading: boolean;
-  onSaveTag: (payload: { tag: string; label?: string; activate?: boolean }) => Promise<void>;
-  onActivateTag: (tag: string) => void;
-  onTogglePin: (entry: SavedVaultTag) => Promise<void>;
-  onRemoveTag: (tag: string) => Promise<void>;
-  onClearAll: () => Promise<void>;
+  busyTags?: readonly string[];
+  /** Looks a tag up in the game and saves the player. Throws with the reason when it cannot. */
+  onAdd: (tag: string) => Promise<void>;
+  /** Opens a saved player without changing whose account this is. */
+  onVisit: (tag: string) => void;
+  /** Makes a saved player this visitor's own account. */
+  onOwn: (tag: string) => void;
+  onEdit: (tag: string, next: { pinned?: boolean; label?: string }) => void;
+  onRemove: (tag: string) => void;
+  onClearAll: () => void;
 };
 
-/**
- * Dedicated secure Player Tag Vault manager.
- * Stores, pins, labels, switches, and removes player tags inside the server-signed
- * HttpOnly session vault without ever exposing player tags in URL parameters.
- */
-export function PlayerTagVaultModal({
-  open,
-  onClose,
-  tags,
-  activeTag,
-  loading,
-  onSaveTag,
-  onActivateTag,
-  onTogglePin,
-  onRemoveTag,
-  onClearAll,
-}: Props) {
-  const [newTag, setNewTag] = useState("");
-  const [newLabel, setNewLabel] = useState("");
-  const [formError, setFormError] = useState("");
-  const [busyTag, setBusyTag] = useState<string | null>(null);
+const nameOf = (entry: SavedVaultTag) => entry.label || entry.name || entry.tag;
 
+function Row({ entry, mine, here, open, busy, loading, portrait, onToggle, onDone, ...act }: {
+  entry: SavedVaultTag;
+  mine: boolean;
+  here: boolean;
+  open: boolean;
+  busy: boolean;
+  loading: boolean;
+  portrait: Parameters<typeof FavouritePortrait>[0]["favourite"];
+  onToggle: () => void;
+  onDone: () => void;
+} & Pick<Props, "onVisit" | "onOwn" | "onEdit" | "onRemove">) {
+  const [label, setLabel] = useState<string | null>(null);
+  const [sure, setSure] = useState(false);
+  const name = nameOf(entry);
+  return (
+    <li className={"ri-vault-row" + (mine ? " is-active" : "") + (open ? " is-open" : "")} aria-busy={busy || undefined}>
+      <button type="button" className="ri-vault-select-btn" disabled={loading} aria-label={(mine ? "Open my account, " : "Visit ") + name} onClick={() => { act.onVisit(entry.tag); onDone(); }}>
+        <FavouritePortrait favourite={portrait} size={50} />
+        <span className="ri-vault-row-copy">
+          <span className="ri-vault-name">
+            <strong>{name}</strong>
+            {mine && <b>My account</b>}
+            {here && <b className="is-here">Visiting now</b>}
+          </span>
+          <small>{entry.name && entry.label && <><bdi>{entry.name}</bdi> · </>}<bdi>{entry.tag}</bdi></small>
+          <span className="ri-vault-facts">
+            {entry.trophies != null && <span><GameTrophyIcon size={15} /> {entry.trophies.toLocaleString("en-US")}</span>}
+            {entry.kingLevel != null && <span>King {entry.kingLevel}</span>}
+          </span>
+        </span>
+      </button>
+      <button type="button" className={"ri-vault-icon-btn" + (entry.pinned ? " is-pinned" : "")} disabled={busy} aria-pressed={!!entry.pinned} aria-label={`Keep ${name} at the top`} title={entry.pinned ? "Unpin" : "Pin to the top"} onClick={() => act.onEdit(entry.tag, { pinned: !entry.pinned })}>
+        <Pin size={20} aria-hidden="true" />
+      </button>
+      <button type="button" className="ri-vault-icon-btn is-more" aria-expanded={open} aria-label={`More for ${name}`} title="More" onClick={() => { setLabel(null); setSure(false); onToggle(); }}>
+        <ChevronDown size={18} aria-hidden="true" />
+      </button>
+      {open && (
+        <div className="ri-vault-tray">
+          {label === null ? <>
+            {!mine && <Button className="is-small" disabled={loading} icon={<ArrowUpRight size={18} aria-hidden="true" />} onClick={() => { act.onVisit(entry.tag); onDone(); }}>Visit</Button>}
+            {!mine && <Button variant="secondary" className="is-small" disabled={loading} icon={<Crown size={18} aria-hidden="true" />} onClick={() => { act.onOwn(entry.tag); onDone(); }}>Make this my account</Button>}
+            <Button variant="secondary" className="is-small" icon={<Edit3 size={18} aria-hidden="true" />} onClick={() => setLabel(entry.label ?? "")}>Nickname</Button>
+            <Button variant="secondary" className="is-small is-danger" busy={busy} icon={<Trash2 size={18} aria-hidden="true" />} onBlur={() => setSure(false)} onClick={() => { if (mine && !sure) setSure(true); else act.onRemove(entry.tag); }}>
+              {sure ? "Sign out and remove?" : "Remove"}
+            </Button>
+          </> : (
+            <form onSubmit={(event) => { event.preventDefault(); act.onEdit(entry.tag, { label: label.trim() }); setLabel(null); }}>
+              <input type="text" autoFocus aria-label={`Nickname for ${entry.name || entry.tag}`} placeholder="Clan leader, mini, rival…" maxLength={40} value={label} onChange={(event) => setLabel(event.target.value)} />
+              <Button type="submit" className="is-small">Save</Button>
+              <Button variant="text" onClick={() => setLabel(null)}>Cancel</Button>
+            </form>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/**
+ * Every player worth coming back to. One box finds a saved player or takes a new tag; each row opens
+ * that player, and everything else about them is one tap further in.
+ */
+export function PlayerTagVaultModal({ open, onClose, tags, activeTag, visitingTag = null, loading, busyTags = [], onAdd, onVisit, onOwn, onEdit, onRemove, onClearAll }: Props) {
+  const [query, setQuery] = useState("");
+  const [problem, setProblem] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [openTag, setOpenTag] = useState<string | null>(null);
+  const [clearing, setClearing] = useState(false);
+  const favourites = usePlayerFavourites(open ? tags.map((entry) => entry.tag) : []);
   if (!open) return null;
 
-  async function handleAdd(e: React.FormEvent, activateNow: boolean) {
-    e.preventDefault();
-    setFormError("");
-    if (!isValidClashTag(newTag)) {
-      setFormError("Enter a valid Clash Royale tag (3–15 chars using 0,2,8,9,P,Y,L,Q,G,R,J,C,U,V).");
-      return;
-    }
-    const clean = normalizeTagValue(newTag);
-    setBusyTag(clean);
+  const wanted = query.trim().toLowerCase();
+  const typed = wanted && isValidClashTag(wanted) ? normalizeTagValue(wanted) : "";
+  const fresh = typed && !tags.some((entry) => entry.tag === typed) ? typed : "";
+  const full = tags.length >= VAULT_LIMIT;
+  // The player's own account leads, then the order the vault keeps: pinned, then latest.
+  const shown = [...tags]
+    .sort((a, b) => Number(b.tag === activeTag) - Number(a.tag === activeTag))
+    .filter((entry) => !wanted || [entry.tag, entry.name, entry.label].some((value) => value?.toLowerCase().includes(wanted)));
+
+  async function add(event: FormEvent) {
+    event.preventDefault();
+    if (!fresh || adding) return;
+    setProblem("");
+    setAdding(true);
     try {
-      await onSaveTag({
-        tag: clean,
-        label: newLabel.trim() || undefined,
-        activate: activateNow,
-      });
-      setNewTag("");
-      setNewLabel("");
-      if (activateNow) onClose();
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Unable to store player tag.");
+      await onAdd(fresh);
+      setQuery("");
+    } catch (reason) {
+      setProblem(reason instanceof Error ? reason.message : "That player could not be saved.");
     } finally {
-      setBusyTag(null);
+      setAdding(false);
     }
   }
 
   return (
-    <div
-      className="ri-cmd-palette-backdrop ri-vault-backdrop"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Player Tag Vault"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="ri-vault-dialog">
-        <header className="ri-vault-head">
-          <div className="ri-vault-title">
-            <span className="ri-vault-icon">
-              <KeyRound size={18} aria-hidden="true" />
-            </span>
-            <div>
-              <strong>Player Tag Vault</strong>
-              <small>Store accounts privately — zero URL parameters used</small>
-            </div>
-          </div>
-          <button
-            type="button"
-            className="ri-replace-close-btn"
-            aria-label="Close Player Tag Vault"
-            onClick={onClose}
-          >
-            <X size={14} aria-hidden="true" /> Close
-          </button>
-        </header>
-
-        <div className="ri-vault-security-banner">
-          <ShieldCheck size={15} aria-hidden="true" />
-          <span>
-            Tags are saved in an HMAC-signed <strong>HttpOnly</strong> server session vault and
-            transmitted strictly via encrypted POST requests — never in URL query strings.
-          </span>
+    <Modal label="Player Tag Vault" className="ri-vault-dialog" onClose={onClose}>
+      <header className="ri-vault-head">
+        <KeyRound size={52} aria-hidden="true" />
+        <div>
+          <h2>Player Tag Vault</h2>
+          <p>{tags.length} of {VAULT_LIMIT} players saved</p>
+          <span className="ri-vault-meter"><Fill pct={(100 * tags.length) / VAULT_LIMIT} /></span>
         </div>
+        <CloseButton label="Close Player Tag Vault" onClick={onClose} />
+      </header>
 
-        <form className="ri-vault-form" onSubmit={(e) => void handleAdd(e, true)}>
-          <div className="ri-vault-inputs">
-            <label className="ri-vault-field">
-              <span>Player Tag</span>
-              <div className="ri-vault-input-box">
-                <span aria-hidden="true">#</span>
-                <input
-                  type="text"
-                  aria-label="Player tag to store"
-                  placeholder="VUYRP9GQL"
-                  autoCapitalize="characters"
-                  autoCorrect="off"
-                  spellCheck={false}
-                  maxLength={20}
-                  value={newTag}
-                  onChange={(e) => setNewTag(e.target.value)}
-                />
-              </div>
-            </label>
+      <form className="ri-vault-find" onSubmit={(event) => void add(event)}>
+        <SearchField label="Find a saved player, or type a new tag to add" placeholder="Find a player or add a #TAG" value={query} onChange={(next) => { setQuery(next); setProblem(""); }} />
+        {fresh && !problem && (full
+          ? <Notice tone="warn">Your vault is full. Remove a player to save another.</Notice>
+          : <div className="ri-vault-new">
+              <span>New tag <strong>{fresh}</strong></span>
+              <Button type="submit" className="is-small" busy={adding} icon={<Plus size={18} aria-hidden="true" />}>{adding ? "Finding player" : "Add to vault"}</Button>
+              <Button variant="secondary" className="is-small" disabled={adding || loading} onClick={() => { onVisit(fresh); onClose(); }}>Visit first</Button>
+            </div>)}
+        {problem && <Notice>{problem}</Notice>}
+      </form>
 
-            <label className="ri-vault-field">
-              <span>Nickname Label (optional)</span>
-              <div className="ri-vault-input-box">
-                <input
-                  type="text"
-                  aria-label="Account nickname label"
-                  placeholder="Main / Mini / Clanmate"
-                  maxLength={40}
-                  value={newLabel}
-                  onChange={(e) => setNewLabel(e.target.value)}
-                />
-              </div>
-            </label>
-          </div>
+      <VaultNote inside />
 
-          {formError && <p className="ri-alert">{formError}</p>}
+      {!tags.length ? (
+        <EmptyState character="Prince" title="No players saved yet">Type a tag above, or open any player and choose “Save to vault”.</EmptyState>
+      ) : shown.length ? (
+        <ul className="ri-vault-list">
+          {shown.map((entry) => (
+            <Row
+              key={entry.tag}
+              entry={entry}
+              mine={entry.tag === activeTag}
+              here={entry.tag === visitingTag}
+              open={openTag === entry.tag}
+              busy={busyTags.includes(entry.tag)}
+              loading={loading}
+              portrait={favourites.get(entry.tag)}
+              onToggle={() => setOpenTag((now) => (now === entry.tag ? null : entry.tag))}
+              onDone={onClose}
+              onVisit={onVisit}
+              onOwn={onOwn}
+              onEdit={onEdit}
+              onRemove={onRemove}
+            />
+          ))}
+        </ul>
+      ) : !fresh && <EmptyState character="Miner" title="No saved player matches">Try part of a name, or type a full tag to add someone new.</EmptyState>}
 
-          <div className="ri-vault-form-actions">
-            <button
-              type="button"
-              className="ri-button-secondary"
-              disabled={busyTag !== null || loading}
-              onClick={(e) => void handleAdd(e, false)}
-            >
-              <Plus size={14} aria-hidden="true" /> Store without loading
-            </button>
-            <button
-              type="submit"
-              className="ri-button"
-              disabled={busyTag !== null || loading}
-            >
-              <Check size={14} aria-hidden="true" /> Save &amp; Load Player
-            </button>
-          </div>
-        </form>
-
-        <div className="ri-vault-list-wrap">
-          <div className="ri-vault-list-head">
-            <strong>Stored Accounts ({tags.length}/12)</strong>
-            {tags.length > 0 && (
-              <button
-                type="button"
-                className="ri-text-button ri-tiny"
-                onClick={() => void onClearAll()}
-              >
-                Clear all
-              </button>
-            )}
-          </div>
-
-          {tags.length === 0 ? (
-            <p className="ri-empty">
-              No player tags stored yet. Add your Clash Royale tag above to keep accounts ready for
-              instant switching.
-            </p>
-          ) : (
-            <ul className="ri-vault-list">
-              {tags.map((entry) => {
-                const isActive = activeTag === entry.tag;
-                return (
-                  <li
-                    key={entry.tag}
-                    className={"ri-vault-row" + (isActive ? " is-active" : "")}
-                  >
-                    <button
-                      type="button"
-                      className="ri-vault-select-btn"
-                      disabled={loading}
-                      onClick={() => {
-                        onActivateTag(entry.tag);
-                        onClose();
-                      }}
-                    >
-                      <div className="ri-vault-row-title">
-                        <strong>{entry.label || entry.name || entry.tag}</strong>
-                        <span className="ri-vault-tag-chip">{entry.tag}</span>
-                        {entry.pinned && <span className="ri-vault-pin-pill">Pinned</span>}
-                        {isActive && <span className="ri-vault-active-pill">Active</span>}
-                      </div>
-                      <small>
-                        {entry.name && entry.label ? `${entry.name} · ` : ""}
-                        {entry.kingLevel ? `King Lv ${entry.kingLevel}` : "Level unknown"}
-                        {entry.trophies != null ? ` · ${entry.trophies.toLocaleString("en-US")} 🏆` : ""}
-                      </small>
-                    </button>
-
-                    <div className="ri-vault-row-actions">
-                      <button
-                        type="button"
-                        className={"ri-vault-icon-btn" + (entry.pinned ? " is-pinned" : "")}
-                        aria-label={entry.pinned ? `Unpin ${entry.tag}` : `Pin ${entry.tag}`}
-                        title={entry.pinned ? "Unpin default" : "Pin default"}
-                        onClick={() => void onTogglePin(entry)}
-                      >
-                        <Pin size={14} aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        className="ri-vault-icon-btn is-danger"
-                        aria-label={`Remove ${entry.tag} from vault`}
-                        title="Delete from vault"
-                        onClick={() => void onRemoveTag(entry.tag)}
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                      </button>
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-      </div>
-    </div>
+      <footer className="ri-vault-foot">
+        <p><ShieldCheck size={18} aria-hidden="true" /> Kept in this browser, in a signed session that scripts cannot read.</p>
+        {tags.length > 0 && (
+          <Button variant="text" onBlur={() => setClearing(false)} onClick={() => { if (clearing) onClearAll(); setClearing(!clearing); }}>
+            {clearing ? `Remove all ${tags.length} and sign out?` : "Clear vault"}
+          </Button>
+        )}
+      </footer>
+    </Modal>
   );
 }

@@ -1,5 +1,6 @@
 import type { Battle, Card, Snapshot } from "./model";
 import { formatBoostRemaining, resolveActiveBoost, type SavedCardBoostMap } from "./cardBoost";
+import { deckFace } from "./playerSignature";
 import { rankUpgradePriorities } from "../components/UpgradePriorityPanel";
 
 export type AppNotificationCategory = "boost" | "upgrade" | "battle" | "system";
@@ -15,6 +16,8 @@ export type AppNotificationItem = {
   targetTab: "Profile" | "Cards" | "Decks" | "Battles" | "Clan" | "Meta";
   cardsMode?: "catalog" | "upgrades";
   cardId?: number;
+  /** Card pictured beside the alert. */
+  art?: { name: string; image?: string };
   read: boolean;
   priority: number;
 };
@@ -131,6 +134,7 @@ export function buildAppNotifications(params: {
         targetTab: "Cards",
         cardsMode: "catalog",
         cardId: card.id,
+        art: card,
         priority: expiringSoon ? 92 : 76,
       });
     } else {
@@ -144,6 +148,7 @@ export function buildAppNotifications(params: {
         targetTab: "Cards",
         cardsMode: "catalog",
         cardId: card.id,
+        art: card,
         priority: 85,
       });
     }
@@ -193,6 +198,7 @@ export function buildAppNotifications(params: {
               : "Check Opponent Threats & weak matchup risks inside Battles.",
           actionLabel: "View Battles",
           targetTab: "Battles",
+          art: deckFace(battles[0].team.find((person) => person.tag === player.tag)?.cards ?? []) ?? undefined,
           priority: 82,
         });
       }
@@ -207,6 +213,7 @@ export function buildAppNotifications(params: {
         detail: `${battles[0].mode} vs ${battles[0].opponent[0]?.name ?? "Opponent"}.`,
         actionLabel: "Match Log",
         targetTab: "Battles",
+        art: deckFace(battles[0].opponent[0]?.cards ?? []) ?? undefined,
         priority: 64,
       });
     }

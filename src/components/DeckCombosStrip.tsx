@@ -1,4 +1,4 @@
-import { Handshake, AlertTriangle } from "lucide-react";
+import { Handshake, AlertTriangle } from "./GameGlyphs";
 import type { DeckComboSummary } from "../lib/deckComboEngine";
 
 type Props = {

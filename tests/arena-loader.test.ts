@@ -41,3 +41,19 @@ test("the gates are in the first HTML and name a saved player", () => {
   assert.match(renderToStaticMarkup(createElement(ArenaGates, props)), /Entering the arena/);
   assert.match(renderToStaticMarkup(createElement(ArenaGates, { ...props, booted: true, loading: true, target: "2pp" })), /Rival enters the arena/);
 });
+
+test("gates can never trap the visitor", () => {
+  assert.match(read("src/app/arena/loader.css"), /loader-failsafe 0s linear 14s forwards/);
+  assert.match(read("src/app/layout.tsx"), /<noscript><style>\{"\.ri-gates\{display:none!important\}"\}/);
+  assert.match(read("src/components/ArenaLoader.tsx"), /MAX_WAIT_MS = 8000/);
+});
+
+test("no reachable screen falls back to a bare loading paragraph or spinning icon", () => {
+  // These are only reachable from the retired LegacyWorkspace.
+  const retired = new Set(["LegacyWorkspace.tsx", "EventDeckBuilderPanel.tsx", "DeckItemView.tsx", "CardDetails.tsx", "CoverageDeckBuilderPanel.tsx"]);
+  for (const file of readdirSync(new URL("../src/components", import.meta.url)).filter((name) => name.endsWith(".tsx") && !retired.has(name))) {
+    const source = read("src/components/" + file);
+    assert.doesNotMatch(source, /<p[^>]*>\s*(Loading|Fetching|Scanning)\b/, file);
+    assert.doesNotMatch(source, /is-spinning|ri-spin\b/, file);
+  }
+});

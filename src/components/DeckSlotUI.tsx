@@ -1,11 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Sparkles } from "lucide-react";
+import { Sparkles } from "./GameGlyphs";
 import { resolveActiveBoost, type CardBoost, CARD_BOOST_LEVEL_ICON } from "../lib/cardBoost";
 import type { Card } from "../lib/model";
 import { useBoostClock } from "./CardBoostBadge";
 import { CardFormIcon } from "./CardFormIcon";
+import { ElixirIcon } from "./ElixirIcon";
+import { CardImage } from "./ui";
 
 export type ResolvedSlotInfo = {
   kind: "" | "evolution" | "hero" | "wild" | "evolved-champion";
@@ -207,6 +209,48 @@ export function DeckTileHead({
           {levelLabel}
         </span>
       )}
+    </div>
+  );
+}
+
+/** One card of a deck: big art with its cost, slot and level on it, then the name. */
+export function DeckTile({
+  card,
+  index,
+  evoChamp,
+  className = "",
+  title,
+  note,
+  overlay,
+  action,
+}: {
+  card: Card;
+  index: number;
+  /** The deck also fields an evolved Champion, which moves the special slots. */
+  evoChamp: boolean;
+  className?: string;
+  title?: string;
+  note?: ReactNode;
+  overlay?: ReactNode;
+  action?: ReactNode;
+}) {
+  const slot = resolveDeckSlot(card, index, evoChamp);
+  const art = activeCardArt(card);
+  const boost = card.boost;
+  return (
+    <div className={"ri-tile" + deckSlotStateClasses(slot) + (card.owned ? "" : " is-locked") + (className ? " " + className : "")} title={title ?? (slot.tooltip || undefined)}>
+      <div className="ri-tile-art">
+        {art && <CardImage src={art} fallback={card.image} alt="" />}
+        {!card.tower && <span className="ri-cost"><ElixirIcon cost={card.elixir} size={28} decorative /></span>}
+        {slot.badgeSlot && <span className={"ri-tile-slot is-" + slot.kind}><SlotBadgeIcon slot={slot.badgeSlot} /></span>}
+        <span className={"ri-tile-level" + (boost ? " is-boosted" : "")}>
+          {card.owned ? (boost ? `Lv ${card.level ?? "?"} → ${boost.level}` : `Level ${card.level ?? "?"}`) : "Locked"}
+        </span>
+        {overlay}
+      </div>
+      <strong>{card.name}</strong>
+      {note && <small>{note}</small>}
+      {action}
     </div>
   );
 }

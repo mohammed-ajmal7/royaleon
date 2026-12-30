@@ -1,0 +1,105 @@
+/* ==========================================================================
+   Shared components (src/components/ui.tsx). One look for each building block;
+   screens may set the --seg-* colours but should not restyle the parts.
+   ========================================================================== */
+
+/* --- Segmented: one highlight slides to the picked choice ------------------ */
+.ri-shell .ri-segmented { --seg-bg:linear-gradient(180deg, #4b93ff, #2264dc); --seg-ink:#fff; --seg-lip:rgba(5, 28, 92, .42); position:relative; isolation:isolate; }
+.ri-shell .ri-segmented > button { position:relative; z-index:1; touch-action:manipulation; }
+.ri-seg-thumb { position:absolute; z-index:0; left:0; top:0; display:none; width:var(--thumb-w); height:var(--thumb-h); border-radius:9px; background:var(--seg-bg); box-shadow:inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -3px 0 var(--seg-lip); transform:translate(var(--thumb-x), var(--thumb-y)); pointer-events:none; }
+.ri-segmented[data-thumb] > .ri-seg-thumb { display:block; }
+.ri-segmented[data-thumb="ready"] > .ri-seg-thumb { transition:transform .34s cubic-bezier(.3, 1.4, .5, 1), width .24s ease-out, height .24s ease-out; }
+/* The thumb carries the highlight, so the button under it stays clear. */
+html[data-theme] .ri-shell .ri-segmented[data-thumb] > button.is-active { border-color:transparent !important; background:none !important; box-shadow:none !important; color:var(--seg-ink) !important; }
+.ri-shell .ri-main .ri-revamp-subnav > .ri-segmented { --seg-bg:linear-gradient(180deg, var(--ri-gold-bright), #f8ab1a); --seg-ink:var(--ri-gold-ink); --seg-lip:rgba(150, 82, 0, .5); }
+.ri-shell .ri-segmented.ri-decks-switch { --seg-bg:linear-gradient(180deg, #2fc4e6, #0c6c96); --seg-lip:rgba(3, 9, 30, .28); }
+.ri-segmented.ri-decks-switch > .ri-seg-thumb { border-radius:13px; }
+.ri-shell .ri-main .ri-deck-laboratory .ri-segmented { --seg-bg:linear-gradient(180deg, color-mix(in srgb, var(--tool, #3d8bff) 76%, #14307c), var(--tool-deep, #1a4fb8)); }
+
+/* --- Pill: free-standing choice in a wrapping row -------------------------- */
+html[data-theme] .ri-shell .ri-pill {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-height:38px; padding:6px 14px;
+  border:1px solid var(--ri-border); border-radius:11px;
+  background:var(--ri-surface-2); color:var(--ri-sub);
+  font-size:13.5px; font-weight:750; line-height:1.15; white-space:nowrap; cursor:pointer;
+  transition:background-color var(--ri-fast), color var(--ri-fast), border-color var(--ri-fast), transform var(--ri-fast);
+}
+html[data-theme] .ri-shell .ri-pill:hover { border-color:var(--ri-accent); color:var(--ri-text); }
+html[data-theme] .ri-shell .ri-pill:active { transform:scale(.94); }
+html[data-theme] .ri-shell .ri-pill.is-active { border-color:#a9d2ff; background:linear-gradient(180deg, #4b93ff, #2264dc); color:#fff; box-shadow:inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 -2px 0 rgba(5, 28, 92, .42); }
+html[data-theme] .ri-shell .ri-main .ri-deck-laboratory .ri-pill.is-active { border-color:color-mix(in srgb, var(--tool, #3d8bff) 50%, #fff); background:linear-gradient(180deg, color-mix(in srgb, var(--tool, #3d8bff) 74%, #14307c), var(--tool-deep, #1a4fb8)); }
+html[data-theme] .ri-shell .ri-pill > small { color:inherit; font-size:12px; opacity:.85; }
+
+/* --- Search field ---------------------------------------------------------- */
+html[data-theme] .ri-shell .ri-search-field {
+  display:flex; align-items:center; gap:9px;
+  min-width:0; min-height:44px; margin:0; padding:0 6px 0 12px;
+  border:1px solid var(--ri-border); border-radius:var(--ri-r-md);
+  background:var(--ri-surface-2); color:var(--ri-sub);
+  box-shadow:inset 0 2px 5px var(--ri-ledge);
+  transition:border-color var(--ri-fast), box-shadow var(--ri-fast);
+}
+html[data-theme] .ri-shell .ri-search-field:focus-within { border-color:var(--ri-gold); box-shadow:inset 0 2px 5px var(--ri-ledge), 0 0 0 3px rgba(255, 201, 51, .22); }
+.ri-shell .ri-search-field > .ri-glyph { flex:none; }
+html[data-theme] .ri-shell .ri-search-field > input[type="text"] { flex:1 1 0; width:0; min-width:0; min-height:42px; margin:0; padding:0; border:0 !important; outline:0; background:none !important; box-shadow:none !important; color:var(--ri-text); font-size:14.5px; }
+html[data-theme] .ri-shell .ri-search-field > button { display:grid; flex:none; place-items:center; width:34px; height:34px; min-height:0; padding:0; border:0; border-radius:9px; background:var(--ri-surface-3); color:var(--ri-text); cursor:pointer; }
+@media (max-width:760px) { html[data-theme] .ri-shell .ri-search-field > input[type="text"] { font-size:16px; } }
+
+/* --- Messages -------------------------------------------------------------- */
+.ri-shell .ri-alert.ri-notice { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; }
+.ri-shell .ri-notice > div { flex:1 1 210px; min-width:0; }
+.ri-shell .ri-notice > div > strong { display:block; font-size:15.5px; }
+.ri-shell .ri-notice > div > p { margin:2px 0 0; }
+.ri-shell .ri-notice > .ri-notice-art { flex:none; width:58px; height:58px; margin-block:-8px; object-fit:contain; }
+.ri-shell .ri-main .ri-alert.ri-notice.is-warn { border-color:color-mix(in srgb, var(--ri-gold) 70%, transparent); background:color-mix(in srgb, var(--ri-gold) 14%, var(--ri-surface-2)); color:var(--ri-text); }
+.ri-shell .ri-empty.ri-empty-scene { display:grid; justify-items:center; gap:6px; padding:22px 18px 24px; text-align:center; }
+.ri-shell .ri-empty-scene > .ri-empty-art { width:auto; max-width:170px; height:118px; object-fit:contain; object-position:50% 100%; filter:drop-shadow(0 9px 6px rgba(3, 9, 30, .42)); }
+.ri-shell .ri-empty-scene > strong { color:var(--ri-text); font:700 19px/1.2 var(--ri-font-clash); }
+.ri-shell .ri-empty-scene > p { max-width:46ch; margin:0; color:var(--ri-sub); font-size:14px; line-height:1.5; text-wrap:balance; }
+.ri-shell .ri-empty-scene > :is(button, a) { margin-top:8px; }
+
+/* --- Dialog ---------------------------------------------------------------- */
+.ri-modal { width:min(560px, calc(100% - 28px)); max-width:none; max-height:min((88dvh / var(--z, 1)), 820px); margin:auto; padding:0; overflow:auto; overscroll-behavior:contain; }
+.ri-modal:not([open]) { display:none !important; }
+.ri-shell .ri-modal[open] { display:block; }
+.ri-modal::backdrop { background:rgba(2, 8, 30, .76); }
+.ri-modal-body { display:grid; gap:14px; padding:18px; }
+.ri-shell .ri-close { display:grid; flex:none; place-items:center; width:44px; min-width:44px; height:44px; padding:0; cursor:pointer; }
+@media (max-width:760px) {
+  html[data-theme] .ri-shell .ri-modal { width:100%; max-height:calc(90dvh / var(--z, 1)); margin:auto 0 0; padding:0; border-radius:22px 22px 0 0; }
+  .ri-modal-body { padding:16px 14px calc(18px + env(safe-area-inset-bottom)); }
+}
+
+/* --- Bars ------------------------------------------------------------------ */
+.ri-fill { display:block; height:100%; min-width:3px; border-radius:inherit; background:linear-gradient(180deg, #ffe07a, #f5a91b); transform-origin:0 50%; transition:width .5s cubic-bezier(.2, .8, .2, 1); }
+.ri-bi-meter > .ri-fill { background:linear-gradient(180deg, #7db8ff, #2f7bf0); }
+.ri-bi-kpi.is-win .ri-fill { background:linear-gradient(180deg, #6fe8a8, #1aa865); }
+.ri-bi-kpi.is-loss .ri-fill { background:linear-gradient(180deg, #ff9b8f, #d8433c); }
+.ri-main .reasoned-track > .ri-fill { background:linear-gradient(180deg, #8fc0ff, #2f7bf0); }
+
+/* --- Numbers that count keep their width ------------------------------------ */
+.ri-count { font-variant-numeric:tabular-nums; }
+
+/* --- Card pictures --------------------------------------------------------- */
+img[data-art] { color:transparent; }
+img[data-art="loading"] { border-radius:12%; background:linear-gradient(105deg, transparent 32%, color-mix(in srgb, #f27bf6 38%, transparent) 50%, transparent 68%) 150% 0 / 260% 100% no-repeat, color-mix(in srgb, var(--ri-accent) 24%, transparent); animation:kit-shimmer 1.3s ease-in-out infinite; }
+img[data-art="missing"] { opacity:.8; }
+@keyframes kit-shimmer { to { background-position:-60% 0, 0 0; } }
+
+/* --- Refresh strip inside a panel ------------------------------------------ */
+.ri-panel-sync { position:relative; display:block; height:5px; margin-block:-2px 2px; overflow:hidden; border-radius:3px; background:#1a0b38; }
+.ri-panel-sync > i { position:absolute; inset:0; width:46%; background:linear-gradient(90deg, transparent, #e23fe8 38%, #ffd1fb); animation:loader-strip 1.15s cubic-bezier(.5, .1, .5, 1) infinite; }
+.is-updating { position:relative; }
+
+/* --- Small buttons: same skin, less height --------------------------------- */
+html[data-theme] .ri-shell :is(.ri-button, .ri-button-secondary).is-small { min-height:38px; padding:6px 12px 8px; border-radius:11px; font-size:13px; white-space:nowrap; }
+html[data-theme] .ri-shell :is(.ri-button, .ri-button-secondary, .ri-text-button) { touch-action:manipulation; }
+html[data-theme] .ri-shell button[aria-busy="true"] { opacity:1; cursor:progress; }
+@media (pointer:coarse) {
+  html[data-theme] .ri-shell :is(.ri-button, .ri-button-secondary).is-small, html[data-theme] .ri-shell .ri-pill { min-height:44px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ri-seg-thumb, .ri-fill { transition:none !important; }
+  img[data-art="loading"], .ri-panel-sync > i { animation:none; }
+}
