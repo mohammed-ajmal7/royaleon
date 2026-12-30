@@ -2,182 +2,85 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import sample from "../public/catalog-sample.json";
-import { rolesFor, type Card } from "../src/lib/model";
-import {
-  MOST_SYNCING_MAX_DECKS,
-  MOST_SYNCING_PAGE_SIZE,
-  generateMostSyncingDecks,
-  resolveSyncCardPool,
-} from "../src/lib/mostSyncingDeckBuilder";
+import { forgeCard } from "../src/components/ForgeDecks";
 import { MostSyncingDeckBuilderPanel } from "../src/components/MostSyncingDeckBuilderPanel";
+import { CARD_FACTS } from "../src/lib/battle/cardFacts";
+import { PRINCESS_TOWER, playJob, readDeck, rivalsFrom, type ForgeCard, type ForgeRequest } from "../src/lib/battle/forge";
+import { TYPICAL_DECKS } from "../src/lib/battle/learned";
+import { pairsOf, partnersIn, syncOf, teamGain, teamOf } from "../src/lib/battle/partners";
+import { PARTNER_IDS, PARTNER_ROWS, TEAMWORK_STEPS } from "../src/lib/battle/partnerTable";
+import { forge, forgeSwaps } from "../src/lib/battle/search";
+import { rolesFor, type Card } from "../src/lib/model";
 
-function makeCatalog(): { owned: Card[]; full: Card[] } {
-  const raw = (sample as { items: { id: number; name: string; elixirCost?: number; rarity?: string; iconUrls?: { medium?: string; evolutionMedium?: string; heroMedium?: string }; maxEvolutionLevel?: number }[] }).items;
-  const forcedLocked = new Set(["Firecracker", "Mighty Miner", "Golem", "Lava Hound", "Night Witch"]);
-  const full: Card[] = raw.map((item, idx) => {
-    const isOwned = idx < 22 && !forcedLocked.has(item.name);
-    const hasEvo = Boolean(item.iconUrls?.evolutionMedium) || ((item.maxEvolutionLevel ?? 0) & 1) !== 0 || item.name === "Firecracker";
-    const hasHero = Boolean(item.iconUrls?.heroMedium) || ((item.maxEvolutionLevel ?? 0) & 2) !== 0 || item.name === "Mighty Miner";
-    return {
-      id: item.id,
-      name: item.name,
-      rarity: item.rarity ?? "Common",
-      level: isOwned ? 14 : null,
-      elixir: item.elixirCost ?? 3,
-      owned: isOwned,
-      image: item.iconUrls?.medium ?? "",
-      evolutionImage: item.iconUrls?.evolutionMedium,
-      heroImage: item.iconUrls?.heroMedium,
-      hasEvolution: hasEvo,
-      hasHero: hasHero,
-      evo: isOwned && hasEvo ? true : null,
-      hero: isOwned && hasHero ? true : null,
-      active: "base",
-      tower: false,
-      roles: rolesFor(item.name),
-    };
+const idOf = (name: string) => Number(Object.keys(CARD_FACTS).find((id) => CARD_FACTS[Number(id)].name === name));
+const ids = (names: string) => names.split(", ").map((name) => ({ id: idOf(name) }));
+const GOLEM = ids("Golem, Night Witch, Baby Dragon, Lumberjack, Tornado, Lightning, Barbarian Barrel, Mega Minion");
+const MIXED = ids("X-Bow, Golem, Goblin Barrel, Royal Hogs, Rocket, Poison, Barbarian Hut, Lava Hound");
+
+test("the partner table is complete and holds no player", () => {
+  assert.equal(PARTNER_ROWS.length, PARTNER_IDS.length);
+  PARTNER_ROWS.forEach((row, i) => assert.equal(row.length, i));
+  assert.ok(PARTNER_IDS.length >= 115 && PARTNER_IDS.every((id) => CARD_FACTS[id]));
+  assert.ok(TEAMWORK_STEPS.every((step, i) => !i || step >= TEAMWORK_STEPS[i - 1]));
+});
+
+test("cards that belong together pull each other, and rivals for one job do not", () => {
+  const times = (a: string, b: string) => pairsOf(ids(`${a}, ${b}`))[0].times;
+  for (const [a, b] of [["Golem", "Night Witch"], ["Lava Hound", "Balloon"], ["Royal Giant", "Fisherman"], ["Goblin Barrel", "Princess"], ["Hog Rider", "Earthquake"]]) assert.ok(times(a, b) > 1.5, `${a} + ${b}: ${times(a, b)}`);
+  for (const [a, b] of [["Cannon", "Tesla"], ["Fireball", "Rocket"], ["The Log", "Barbarian Barrel"]]) assert.ok(times(a, b) < 0.5, `${a} + ${b}: ${times(a, b)}`);
+  assert.ok(syncOf(GOLEM) > 85 && syncOf(MIXED) < 10);
+  assert.equal(partnersIn(GOLEM, idOf("Golem"))[0].id, idOf("Night Witch"));
+  assert.equal(pairsOf(GOLEM).length, 28);
+  // Adding up what each card brings gives the teamwork of the whole deck.
+  assert.ok(Math.abs(GOLEM.reduce((sum, card, i) => sum + teamGain(GOLEM.slice(0, i), card.id), 0) - teamOf(GOLEM)) < 1e-6);
+});
+
+const rivals = rivalsFrom([], 6000, 11).rivals.slice(0, 6), play = async (job: Parameters<typeof playJob>[0]) => playJob(job, rivals);
+const all = PARTNER_IDS.filter((id) => CARD_FACTS[id].name !== "Mirror"), collection: ForgeCard[] = all.filter((_, i) => i % 4 !== 0).map((id, i) => ({ id, level: 10 + (i % 3), champion: false, evo: false, hero: false }));
+const request = (over: Partial<ForgeRequest> = {}): ForgeRequest => ({
+  cards: collection, towers: [{ id: PRINCESS_TOWER, level: 11 }], rivals, include: [], exclude: [], maxElixir: 9, minLevel: 1, style: "any",
+  current: null, start: [], seed: 1, effort: 0.15, rules: { sync: 70 }, team: 0.3, decks: 20, ...over,
+});
+const real = TYPICAL_DECKS.flatMap((bracket) => bracket.decks.map((text) => readDeck(text, 1)));
+
+test("synced decks have the teamwork asked for, many choices, and the best win chance first", async () => {
+  const result = await forge(request(), real, play), owned = new Set(collection.map((card) => card.id));
+  assert.ok(result.decks.length >= 10 && result.decks.length <= 20);
+  assert.ok(result.decks.length === 10 || result.decks.every((deck) => deck.chance >= 0.5), "a long list holds no losing deck");
+  result.decks.forEach(({ fighter: { cards }, chance }, i) => {
+    assert.ok(syncOf(cards) >= 69.9, String(syncOf(cards)));
+    assert.ok(cards.every((card) => owned.has(card.id)));
+    if (i) assert.ok(result.decks[i - 1].chance >= chance);
+    for (const other of result.decks.slice(0, i)) assert.ok(cards.filter((card) => other.fighter.cards.some((mate) => mate.id === card.id)).length <= 6, "two decks differ by two cards or more");
   });
-
-  // Add rich pro-combo cards (some locked, some unlocked, including Hero/Evo forms)
-  const extras: [number, string, number, string, boolean, boolean, boolean][] = [
-    [26000021, "Hog Rider", 4, "Rare", true, true, false],
-    [28000014, "Earthquake", 3, "Rare", true, false, false],
-    [28000011, "The Log", 2, "Legendary", true, false, false],
-    [26000064, "Firecracker", 3, "Common", false, true, false],
-    [26000065, "Mighty Miner", 4, "Champion", false, false, true],
-    [26000038, "Ice Golem", 2, "Rare", true, false, false],
-    [26000030, "Ice Spirit", 1, "Common", true, true, false],
-    [26000010, "Skeletons", 1, "Common", true, true, false],
-    [27000006, "Tesla", 4, "Common", false, true, false],
-    [26000048, "Night Witch", 4, "Legendary", false, false, false],
-    [26000009, "Golem", 8, "Epic", false, false, false],
-    [28000012, "Tornado", 3, "Epic", true, false, false],
-    [28000007, "Lightning", 6, "Epic", false, false, false],
-    [26000015, "Baby Dragon", 4, "Epic", true, true, false],
-    [26000045, "Executioner", 5, "Epic", false, true, false],
-    [26000036, "Lava Hound", 7, "Legendary", false, false, false],
-    [26000006, "Balloon", 5, "Epic", true, false, false],
-    [26000037, "Inferno Dragon", 4, "Legendary", false, true, false],
-    [26000057, "Flying Machine", 4, "Rare", true, false, false],
-    [26000061, "Fisherman", 3, "Legendary", false, false, false],
-    [26000024, "Royal Giant", 6, "Common", true, true, false],
-    [26000044, "Hunter", 4, "Epic", true, true, false],
-    [26000083, "Mother Witch", 4, "Legendary", false, false, false],
-    [26000084, "Electro Spirit", 1, "Common", true, false, false],
-    [26000059, "Royal Hogs", 5, "Rare", false, true, false],
-    [26000072, "Archer Queen", 5, "Champion", false, true, true],
-    [28000018, "Royal Delivery", 3, "Common", true, false, false],
-    [26000058, "Wall Breakers", 2, "Epic", false, true, false],
-    [26000062, "Magic Archer", 4, "Legendary", false, false, false],
-    [26000046, "Bandit", 3, "Legendary", false, false, false],
-    [26000050, "Royal Ghost", 3, "Legendary", true, false, false],
-    [26000004, "P.E.K.K.A", 7, "Epic", true, true, false],
-    [26000033, "Sparky", 6, "Legendary", false, false, false],
-    [26000060, "Goblin Giant", 6, "Epic", false, true, false],
-    [28000009, "Poison", 4, "Epic", true, false, false],
-    [28000015, "Barbarian Barrel", 2, "Epic", true, false, false],
-    [26000042, "Electro Wizard", 4, "Legendary", false, false, false],
-    [26000023, "Ice Wizard", 3, "Legendary", true, false, false],
-    [28000010, "Graveyard", 5, "Legendary", false, false, false],
-    [26000067, "Goblin Drill", 4, "Epic", false, true, false],
-    [26000035, "Lumberjack", 4, "Legendary", false, true, false],
-  ];
-
-  const existingIds = new Set(full.map((c) => c.id));
-  for (const [id, name, elixir, rarity, owned, hasEvo, hasHero] of extras) {
-    if (existingIds.has(id)) continue;
-    existingIds.add(id);
-    full.push({
-      id,
-      name,
-      elixir,
-      rarity,
-      level: owned ? 14 : null,
-      owned,
-      image: "",
-      hasEvolution: hasEvo,
-      hasHero: hasHero,
-      evo: owned && hasEvo ? true : null,
-      hero: owned && hasHero ? true : null,
-      active: "base",
-      tower: false,
-      roles: rolesFor(name),
-    });
-  }
-
-  return { owned: full.filter((c) => c.owned), full };
-}
-
-test("resolveSyncCardPool strictly separates All (locked+unlocked+evo+hero) from Unlocked Only", () => {
-  const { owned, full } = makeCatalog();
-
-  const allPool = resolveSyncCardPool(owned, full, "all");
-  assert.ok(allPool.length > owned.length);
-  assert.ok(allPool.some((c) => !c.owned && c.name === "Firecracker" && c.evo === true));
-  assert.ok(allPool.some((c) => !c.owned && c.name === "Mighty Miner" && c.hero === true));
-  assert.equal(full.find((c) => c.name === "Firecracker")!.evo, null, "never mutates input catalog");
-
-  const unlockedPool = resolveSyncCardPool(owned, full, "unlocked");
-  assert.equal(unlockedPool.length, owned.length);
-  assert.ok(unlockedPool.every((c) => c.owned));
-  assert.equal(unlockedPool.some((c) => c.name === "Firecracker"), false);
+  const [best] = result.decks, out = best.fighter.cards[0].id;
+  for (const swap of await forgeSwaps(request(), best.fighter, out, result.skill, play)) assert.ok(syncOf([...best.fighter.cards.filter((card) => card.id !== out), swap]) >= 69);
+  const light = await forge(request({ maxElixir: 3.1, decks: 5 }), real, play);
+  assert.ok(light.decks.length > 0 && light.decks.every(({ fighter: { cards } }) => cards.reduce((sum, card) => sum + CARD_FACTS[card.id].cost, 0) / 8 <= 3.1));
 });
 
-test("generateMostSyncingDecks returns up to 50 high-sync decks in All mode and respects Unlocked Only filter", () => {
-  const { owned, full } = makeCatalog();
-
-  const allResult = generateMostSyncingDecks(owned, full, "all", null, MOST_SYNCING_MAX_DECKS);
-  assert.equal(allResult.filter, "all");
-  assert.equal(allResult.decks.length, 50);
-  assert.ok(allResult.decks[0].syncScore >= 70);
-  assert.ok(allResult.decks[0].activePairsCount >= 8);
-  assert.ok(allResult.decks.every((d) => d.cards.length === 8 && new Set(d.cards.map((c) => c.id)).size === 8));
-  assert.ok(allResult.decks.every((d) => d.cards.filter((c) => c.rarity.toLowerCase() === "champion").length <= 2));
-  assert.ok(allResult.decks.some((d) => d.lockedCount > 0), "All mode should freely bring locked high-sync cards & Evos/Heroes");
-
-  const unlockedResult = generateMostSyncingDecks(owned, full, "unlocked", null, MOST_SYNCING_MAX_DECKS);
-  assert.equal(unlockedResult.filter, "unlocked");
-  assert.ok(unlockedResult.decks.length >= 10);
-  assert.ok(unlockedResult.decks.length <= 50);
-  assert.ok(
-    unlockedResult.decks.every((d) => d.lockedCount === 0 && d.cards.every((c) => c.owned)),
-    "Unlocked Only must strictly never use locked cards",
-  );
+test("a collection without a real team still gets decks, and is told so", async () => {
+  const cards = ids("X-Bow, Golem, Goblin Barrel, Royal Hogs, Poison, Zap, Knight, Musketeer, Bats, Cannon").map(({ id }) => ({ id, level: 11, champion: false, evo: false, hero: false }));
+  const result = await forge(request({ cards, rules: { sync: 90 }, decks: 5 }), real, play);
+  assert.ok(result.decks.length > 0);
+  assert.match(result.issues[0], /cannot make a deck with that much teamwork yet/);
 });
 
-test("MostSyncingDeckBuilderPanel renders All / Unlocked Only filter and 5-per-page pagination cleanly", () => {
-  const { owned, full } = makeCatalog();
-  assert.equal(MOST_SYNCING_PAGE_SIZE, 5);
-
-  const html = renderToStaticMarkup(
-    React.createElement(MostSyncingDeckBuilderPanel, {
-      cards: owned,
-      catalog: full,
-      currentDeck: owned.slice(0, 8),
-      playerTag: "#SYNC1",
-      mechanics: null,
-      onChooseDeck: () => {},
-    }),
-  );
-
+test("MostSyncingDeckBuilderPanel offers teamwork, card pool and elixir, and counts locked cards", () => {
+  const card = (id: number, owned: boolean): Card => ({ id, name: CARD_FACTS[id].name, rarity: "Common", level: owned ? 11 : null, elixir: CARD_FACTS[id].cost, owned, hasEvolution: true, evo: null, hero: null, active: "base", tower: false, roles: rolesFor(CARD_FACTS[id].name) });
+  const cards = all.slice(0, 60).map((id) => card(id, true)), catalog = all.map((id) => card(id, id === all[0] || all.indexOf(id) < 60));
+  const html = renderToStaticMarkup(React.createElement(MostSyncingDeckBuilderPanel, {
+    cards, catalog, towers: [], currentDeck: cards.slice(0, 8), inGameDeck: cards.slice(0, 8), cap: 16, trophies: 6000, playerTag: "#SYNC1", battles: [], onChooseDeck: () => {},
+  }));
   assert.match(html, /Most Syncing Decks/);
-  assert.match(html, /All cards/);
-  assert.match(html, /Unlocked only/);
+  assert.match(html, /Unlocked only \(60\)/);
+  assert.match(html, new RegExp(`All cards \\(${all.length}\\)`));
+  assert.match(html, /aria-label="Teamwork"/);
   assert.match(html, /aria-label="Max average elixir filter"/);
-  assert.match(html, /Any elixir/);
   assert.match(html, /≤ 3\.1/);
-  assert.match(html, /Showing 1–5 of 50 top-synced decks/);
-  assert.match(html, /aria-label="Most Syncing Decks pagination"/);
-  assert.match(html, />1<\/button>/);
-  assert.match(html, />10<\/button>/);
+  assert.match(html, /Find my best teams/);
   assert.doesNotMatch(html, /<select/);
-
-  const lightDecks = generateMostSyncingDecks(owned, full, "all", null, MOST_SYNCING_MAX_DECKS, 3.1);
-  assert.equal(lightDecks.maxAvgElixir, 3.1);
-  assert.ok(lightDecks.decks.length > 0, "Should discover synced cycle decks at <= 3.1 avg elixir");
-  assert.ok(
-    lightDecks.decks.every((d) => d.avgElixir != null && d.avgElixir <= 3.1),
-    "Every deck returned for <= 3.1 elixir cap must strictly respect the cap",
-  );
+  // A locked card may use every form it has; an owned one only those that are unlocked.
+  assert.equal(forgeCard(card(all[70], false), 11, true).evo, true);
+  assert.equal(forgeCard(card(all[0], true), 11).evo, false);
 });

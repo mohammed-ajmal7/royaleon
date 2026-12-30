@@ -48,6 +48,19 @@ test("gates can never trap the visitor", () => {
   assert.match(read("src/components/ArenaLoader.tsx"), /MAX_WAIT_MS = 8000/);
 });
 
+test("deck builds run in a worker, so the loader keeps moving", () => {
+  const favourite = read("src/components/FavouriteCardBuilderPanel.tsx");
+  assert.match(favourite, /useDeckResult\(/);
+  assert.match(favourite, /<ArenaLoader (reveal )?variant="deck"/);
+  assert.doesNotMatch(favourite, /(generateSelfMadeDecks|buildAroundFavouriteCard)\(/);
+  // Three builders play matches in several workers and show them live.
+  for (const file of ["CollectionDeckBuilderPanel", "MostSyncingDeckBuilderPanel", "ExcellentDeckBuilderPanel"]) assert.match(read(`src/components/${file}.tsx`), /useForgeDecks\([\s\S]*<ForgeDecks/, file);
+  assert.match(read("src/components/ForgeDecks.tsx"), /useForge<"decks">\(true\)[\s\S]*<ForgeLive progress=/);
+  assert.match(read("src/components/ForgeReport.tsx"), /<ArenaLoader reveal variant="deck"/);
+  assert.match(read("src/lib/battle/useForge.ts"), /new Worker\(new URL\("\.\/forge\.worker\.ts", import\.meta\.url\)/);
+  assert.match(read("src/lib/useDeckJob.ts"), /new Worker\(new URL\("\.\/deckJobs\.worker\.ts", import\.meta\.url\)/);
+});
+
 test("no reachable screen falls back to a bare loading paragraph or spinning icon", () => {
   // These are only reachable from the retired LegacyWorkspace.
   const retired = new Set(["LegacyWorkspace.tsx", "EventDeckBuilderPanel.tsx", "DeckItemView.tsx", "CardDetails.tsx", "CoverageDeckBuilderPanel.tsx"]);

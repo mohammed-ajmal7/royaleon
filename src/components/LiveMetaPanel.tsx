@@ -1,9 +1,12 @@
 "use client";
 
-import { Check, ChevronDown, Clock, Globe2, Layers, ShieldCheck, Users } from "lucide-react";
+import type { CSSProperties } from "react";
+import { Check, ChevronDown, Clock, Globe2, Layers, ShieldCheck, Users } from "./GameGlyphs";
 import type { GlobalRankedLimit, LabProgress, LiveMeta } from "../lib/liveMeta";
 import type { LiveCandidate } from "../lib/liveDeckLab";
+import { ArenaLoader } from "./ArenaLoader";
 import { ElixirIcon } from "./ElixirIcon";
+import { Button } from "./ui";
 
 function computeProgressPercent(
   busy: boolean,
@@ -46,6 +49,7 @@ export function LiveMetaPanel({meta,progress,busy,error,failed,cancel,retry,targ
     { label: "Adapt decks", fullLabel: "Adapt suitable decks to your collection" },
   ];
   return <section className="live-meta is-compact-meta" aria-label={"Live top "+size+" deck analysis"} aria-busy={busy}>
+    {busy&&<ArenaLoader reveal variant="deck" label="Scanning the top players" progress={{done:progressPercent,total:100}}/>}
     <div className="live-meta-stepper">
       <div
         className="live-meta-track"
@@ -86,10 +90,11 @@ export function LiveMetaPanel({meta,progress,busy,error,failed,cancel,retry,targ
     </div>
     <div className="live-meta-status-row">
       <p className="live-meta-status-text" role="status" aria-live="polite">{busy?progress?.message??"Starting live Ranked scan…":
-        meta?"Analyzed "+meta.sampleSize+"/"+meta.requestedCount+
-          " Ranked decks · "+(meta.sampleSize*8)+" card slots.":
-        "Ready to scan global top "+size+" Ranked decks."}</p>
-      {busy&&<button type="button" className="btn secondary ri-live-meta-cancel" onClick={cancel}>Cancel scan</button>}
+        meta?(meta.evidence?.games?"Read "+meta.evidence.games.toLocaleString("en-US")+" top Ranked games"+
+          (meta.evidence.nearby?" and "+meta.evidence.nearby.games.toLocaleString("en-US")+" games near your rating.":"."):
+          "Analyzed "+meta.sampleSize+"/"+meta.requestedCount+" Ranked decks."):
+        error?"Scan stopped.":"Ready to scan global top "+size+" Ranked decks."}</p>
+      {busy&&<Button variant="secondary" className="is-small ri-live-meta-cancel" onClick={cancel}>Cancel scan</Button>}
       {meta&&!busy&&(
         <span className="live-meta-time-pill" title="Click Find global decks to refresh">
           <Clock size={12} aria-hidden="true" />
@@ -98,11 +103,11 @@ export function LiveMetaPanel({meta,progress,busy,error,failed,cancel,retry,targ
       )}
     </div>
     {error&&<div className="live-meta-incomplete" role="alert">
-      <strong>No eligible deck found.</strong>
+      <strong>{meta?"No eligible deck found.":"The scan did not finish."}</strong>
       <p>{error}</p>
-      {!busy&&<button type="button" className="btn" onClick={retry}>
+      {!busy&&<Button variant="secondary" onClick={retry}>
         Retry top-{target} scan
-      </button>}
+      </Button>}
     </div>}
     {meta&&(meta.sampleSize<meta.requestedCount)&&<div className="live-meta-partial" role="status">
       <strong>Sampled {meta.sampleSize} of {meta.requestedCount} global players</strong>
@@ -181,84 +186,49 @@ export function LiveMetaPanel({meta,progress,busy,error,failed,cancel,retry,targ
   </section>;
 }
 
-export function LiveCandidateEvidence({candidate}:{candidate:LiveCandidate}) {
-  const e=candidate.evidence;
-  return <details className="live-meta-evidence"><summary>Why these eight? Live evidence and substitutions</summary>
-    <p>{e.adaptationMethod==="observed-usage-fallback"
-      ? "Owned-level alternative built from observed global card usage; closest observed source:"
-      : "Adapted from observed Ranked deck:"}
-      {" "}#{e.sourceRank} {e.sourceName} ({e.sourceTag}); retains {e.sharedCards}/8 base cards.
-      {" "}This exact base-card combination appeared in {e.exactBaseDeckAccounts}/{e.observedCount} verified source decks
-      (from a requested global top {e.requestedCount}).</p>
-    <p className="micro live-meta-source-cards">Observed source: {e.sourceCards.map((c,index)=>
-      <span className="live-meta-source-card" key={c.name+":"+index}>
-        {c.name} [Lv {c.level??"unknown"} · <ElixirIcon cost={c.elixir} size={15} decorative/> elixir, {c.active}]
-      </span>)}</p>
+const signedPoints=(value:number)=>(value>0?"+":value<0?"−":"")+Math.abs(value).toFixed(1);
+
+/** Why a deck got its win estimate: the parts that add up to it, every changed card, and the games behind it. */
+export function LiveCandidateEvidence({candidate,open=false}:{candidate:LiveCandidate;open?:boolean}) {
+  const e=candidate.evidence,estimate=candidate.estimate;
+  const scale=Math.max(10,...estimate.parts.map(part=>Math.abs(part.points)));
+  return <details className="live-meta-evidence" open={open||undefined}><summary>How the win estimate adds up</summary>
+    <p>Against a typical opponent of equal skill: <b>50%</b> to start, <b>{estimate.chance.toFixed(0)}%</b> with this deck.
+      {candidate.currentDeckChance!==null&&<> Your deck now: <b>{candidate.currentDeckChance.toFixed(0)}%</b>.</>}</p>
+    <ul className="ri-estimate">
+      {estimate.parts.map(part=><li key={part.id} className={part.points<0?"is-minus":"is-plus"}>
+        <strong>{part.label}</strong><b>{signedPoints(part.points)}</b>
+        <i aria-hidden="true" style={{"--w":Math.abs(part.points)/scale*100+"%"} as CSSProperties}/>
+        <small>{part.detail}</small>
+      </li>)}
+    </ul>
     <div className="live-meta-replacement-heading">
-      <strong>Actual owned levels and replacement rules</strong>
-      <p>Level benchmark: <b>Lv {e.ownedLevelBenchmark}</b> (upper-quartile of
-        eligible owned cards). Lowest recommended card: <b>Lv {e.lowestOwnedLevel}</b>.
-        Direct slot replacements must preserve the required attack/defense
-        functions and cost at most <b>+{e.maxSlotElixirIncrease} elixir</b>
-        compared with the observed source card. Overall average elixir
-        remains limited by your selected filter.</p>
+      <strong>{e.origin==="global"?`Started from #${e.sourceRank} ${e.sourceName}'s deck`:
+        e.origin==="nearby"?"Started from a deck played near your rating":
+        e.origin==="built"?"Put together from single cards":"Started from the deck you use now"}</strong>
+      <p>{e.origin==="built"&&<>The estimate was checked on 54,000 real games and is as accurate for unusual decks as for famous ones, but nobody in this scan has played these eight cards together. </>}
+        {e.origin!=="built"&&e.sourceGames>0&&<>It won <b>{e.sourceWins} of {e.sourceGames}</b> games in this scan, played by <b>{e.exactBaseDeckAccounts}</b> {e.exactBaseDeckAccounts===1?"player":"players"}. </>}
+        {e.origin==="built"?"":e.sharedCards===8?"All eight cards are kept.":`${e.sharedCards} of its 8 cards are kept.`}
+        {" "}Your lowest card here is {e.lowestLevelCard}, level {e.lowestOwnedLevel}. One more level on any card is worth about 2 win points.</p>
     </div>
-    {e.adaptationMethod==="observed-usage-fallback"&&
-      <p className="live-meta-replacement-caution">
-        Independently assembled from global observed card usage, card pairs
-        and your eligible owned levels. It competes with direct pro-deck
-        adaptations, but it is not a verified one-to-one replacement of a
-        professional deck. The exact +1-per-source-slot rule applies to
-        direct substitutions only; the owned-card alternative still obeys
-        the max average elixir and minimum level you selected.
-      </p>}
-    {e.substitutions.length>0?
+    {e.substitutions.length>0&&
       <div className="live-meta-replacement-grid">
-        {e.substitutions.map((c,i)=><article key={c.out+":"+c.in+":"+i}
-          className="live-meta-replacement">
+        {e.substitutions.map(c=><article key={c.out+":"+c.in} className="live-meta-replacement">
           <div className="live-meta-replacement-pair">
             <strong>{c.out} <span>→</span> {c.in}</strong>
-            <small>Functional fit {c.score?.toFixed(1)??"—"}/100 · heuristic</small>
           </div>
           <div className="live-meta-replacement-facts">
-            <span>Global player: <b>Lv {c.sourceLevel??"unknown"}</b></span>
-            <span>Your {c.out}: <b>{c.originalOwnedLevel===null
-              ?"Not owned / unknown":"Lv "+c.originalOwnedLevel}</b></span>
-            <span>Your {c.in}: <b>Lv {c.ownedLevel??"unknown"}</b></span>
+            <span>{c.out}: <b>{c.originalOwnedLevel===null?"Not owned":"Lv "+c.originalOwnedLevel}</b></span>
+            <span>{c.in}: <b>Lv {c.ownedLevel??"unknown"}</b></span>
             <span className="live-meta-cost-change">Elixir: <b><ElixirIcon cost={c.sourceElixir} size={16} decorative/> → <ElixirIcon cost={c.ownedElixir} size={16} decorative/></b></span>
           </div>
           <p>{c.reason}</p>
-          <p className="live-meta-replacement-combat">
-            <b>Owned-level combat reference (where published)</b>
-            <span>{c.out}: {c.originalOwnedStats.hp??"—"} HP,
-              {" "}{c.originalOwnedStats.damage??"—"} damage/hit,
-              {" "}{c.originalOwnedStats.dps===null?"—":
-                c.originalOwnedStats.dps.toFixed(1)} DPS</span>
-            <span>{c.in}: {c.replacementStats.hp??"—"} HP,
-              {" "}{c.replacementStats.damage??"—"} damage/hit,
-              {" "}{c.replacementStats.dps===null?"—":
-                c.replacementStats.dps.toFixed(1)} DPS</span>
-          </p>
-          {c.preserved.length>0&&<p><b>Preserved:</b> {c.preserved.join(", ")}</p>}
-          {c.gained.length>0&&<p><b>Additional benefits:</b> {c.gained.join("; ")}</p>}
-          {c.limitations.length>0&&<p className="micro">
-            <b>Data gaps:</b> {c.limitations.join("; ")}</p>}
         </article>)}
-      </div>
-    :e.adaptationMethod==="source-deck"?
-      <p>All eight original base-card identities are retained at your actual
-        owned levels. Their strengths are not assumed equal to those of the
-        global player's higher-level or special-form cards.</p>:null}
-    <p>{e.cardUsage.map(c=>`${c.name}: ${c.count}/${e.observedCount}`).join(" · ")}</p>
-    <ul>{e.components.map(c=><li key={c.name}>{c.name}: {c.score.toFixed(1)}/100, weight {c.weight}%.</li>)}</ul>
+      </div>}
     {e.formDifferences.length>0&&<ul>{e.formDifferences.map(s=><li key={s}>{s}</li>)}</ul>}
-    <p className="micro">Combat-reference HP/damage information is available
-      for {e.measuredCombatCoverage}/8 recommended cards at their owned levels
-      (at least one value per card; the source can be outdated). Missing
-      numbers are never manufactured. Owned levels and elixir costs come
-      from your live Supercell account and catalog; target-capability labels
-      fall back to editorial role definitions when numeric combat data is
-      missing. Form effects, precise matchups and battle outcomes are not
-      simulated. A 100/100 rating is not a 100% win chance.</p>
+    <p className="micro">Learned from {e.gamesRead.toLocaleString("en-US")} Ranked games of the global top {e.requestedCount}
+      {e.nearby?<> and {e.nearby.games.toLocaleString("en-US")} {e.nearby.mode} games of {e.nearby.players} players around you
+        {e.nearby.lowRating!==null&&e.nearby.highRating!==null&&<> ({e.nearby.lowRating.toLocaleString("en-US")}–{e.nearby.highRating.toLocaleString("en-US")})</>}</>:null}.
+      Card levels weigh most, because they decide the most games. Your skill, the matchup and single mistakes are not in this number.</p>
   </details>;
 }

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { card, normalize, rawCard, tag } from "../src/lib/model";
 import { countRankedDecks, ROLE_VERSION, type LabEvent, type RankedDeck, type GlobalRankedLimit } from "../src/lib/liveMeta";
+import { battleTime, buildEvidence, gameKey, readGame, type NearbyPlayers, type RankedGame } from "../src/lib/deckEvidence";
 import type { Env } from "./service";
 
 const rankSchema = z.object({ items: z.array(z.object({
@@ -11,6 +12,9 @@ const rankSchema = z.object({ items: z.array(z.object({
 }).passthrough().optional() });
 const catalogSchema = z.object({ items: z.array(rawCard), supportItems: z.array(rawCard).optional() });
 const ladderBase = "/locations/global/pathoflegend/players";
+/** Logs of players around the visitor's rating. More than this no longer sharpened the result. */
+const NEARBY_LOGS = 120;
+const NEARBY_BUDGET_MS = 45000;
 const inFlight = new Set<string>();
 const lastStarted = new Map<string, number>();
 
@@ -166,6 +170,47 @@ export async function liveDeckLab(req: Request, env: Env, bucket: string, fetche
           throw new LiveError("The game API returned no verifiable global Ranked leaderboard accounts.");
         return {ranks,warning};
       };
+      /** The games of the people this player really meets: their recent opponents, then the opponents
+       * of those. It only sharpens the ranking, so any failure here leaves the global scan intact. */
+      const nearbyGames = async (known:ReadonlySet<number>,cap:number):Promise<{
+        games:RankedGame[];players:number;mode:NearbyPlayers["mode"]}> => {
+        const games=new Map<string,RankedGame>();
+        const read=(payload:unknown,type:string)=>(Array.isArray(payload)?payload:[])
+          .flatMap(battle=>readGame(battle,type,known,cap)??[]);
+        const own=await fresh("/players/"+encodeURIComponent(playerTag)+"/battlelog").catch(()=>null);
+        const ladder=read(own,"PvP"),ranked=read(own,"pathOfLegend");
+        const type=ranked.length>ladder.length?"pathOfLegend":"PvP";
+        const queue:string[]=[],queued=new Set([playerTag]);
+        const enqueue=(list:RankedGame[])=>{
+          for(const game of list)for(const side of game.sides){
+            let found:string;
+            try {found=tag(side.tag);} catch {continue;}
+            if(!queued.has(found)){queued.add(found);queue.push(found);}
+          }
+        };
+        enqueue(type==="PvP"?ladder:ranked);
+        const until=Date.now()+NEARBY_BUDGET_MS;
+        let next=0,waiting=0,players=0;
+        await Promise.all(Array.from({length:6},async()=>{
+          while(next<NEARBY_LOGS&&!abort.signal.aborted&&Date.now()<until){
+            if(next>=queue.length){
+              if(!waiting)return;
+              await delay(60);
+              continue;
+            }
+            const who=queue[next++];
+            waiting++;
+            const payload=await fresh("/players/"+encodeURIComponent(who)+"/battlelog").catch(()=>null);
+            waiting--;
+            const list=read(payload,type);
+            if(!list.length)continue;
+            players++;
+            for(const game of list)games.set(gameKey(game),game);
+            enqueue(list);
+          }
+        }));
+        return {games:[...games.values()],players,mode:type==="PvP"?"Trophy Road":"Ranked"};
+      };
       void (async () => {
         const startedAt=new Date().toISOString();
         const scanSoftDeadline=Date.now()+167000;
@@ -188,6 +233,9 @@ export async function liveDeckLab(req: Request, env: Env, bucket: string, fetche
         const rankIndex=new Map(ranks.map((rank,i)=>[rank.tag,i]));
         const cardIndex=new Map(catalog.items.map(item=>[item.id,item]));
         const towerIds=new Set(catalog.supportItems?.map(item=>item.id)??[]);
+        const known=new Set(cardIndex.keys());
+        const games=new Map<string,RankedGame>();
+        const nearbyScan=nearbyGames(known,cap).catch(()=>({games:[],players:0,mode:"Trophy Road" as const}));
         const issues=new Map<number,string>();
         let next=0,completed=0;
         const cleanTag=(value:unknown):string|null=>{
@@ -212,12 +260,9 @@ export async function liveDeckLab(req: Request, env: Env, bucket: string, fetche
           const sides=[battle.team[0],battle.opponent[0]];
           const tags=sides.map(side=>cleanTag(side?.tag));
           if(!tags.includes(ranks[sourceIndex].tag))return false;
-          const timestamp=battle.battleTime.replace(
-            /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})(?:\.\d+)?Z$/,
-            "$1-$2-$3T$4:$5:$6Z"
-          );
-          const milliseconds=Date.parse(timestamp);
-          if(!Number.isFinite(milliseconds) || milliseconds>Date.now()+60000)return false;
+          const milliseconds=battleTime(battle.battleTime);
+          if(milliseconds===null || milliseconds>Date.now()+60000)return false;
+          const timestamp=new Date(milliseconds).toISOString().replace(".000Z","Z");
           let observed=false;
           for(let sideIndex=0;sideIndex<2;sideIndex++){
             const playerTag=tags[sideIndex];
@@ -278,8 +323,11 @@ export async function liveDeckLab(req: Request, env: Env, bucket: string, fetche
               // Inspect all available Ranked 1v1 entries, not just the
               // first matching battle in each account's recent log.
               let observed=false;
-              for(const battle of payload)
+              for(const battle of payload) {
                 if(observe(battle,index))observed=true;
+                const game=readGame(battle,"pathOfLegend",known,cap);
+                if(game)games.set(gameKey(game),game);
+              }
               if(!observed)
                 issues.set(index,
                   "No valid 1v1 Ranked battle in this account's currently available log.");
@@ -290,7 +338,7 @@ export async function liveDeckLab(req: Request, env: Env, bucket: string, fetche
             completed++;
             const available=players.filter(Boolean).length;
             progress(2,completed,ranks.length,
-              `Checked ${completed}/${ranks.length} current logs; verified ${available}/${requestedCount} requested top-ranked decks.`);
+              `Checked ${completed}/${ranks.length} current logs; read ${games.size} Ranked games and verified ${available}/${requestedCount} requested top-ranked decks.`);
           }
         };
         await Promise.all(Array.from({length:requestedCount===300?10:requestedCount===200?8:6},worker));
@@ -336,6 +384,14 @@ export async function liveDeckLab(req: Request, env: Env, bucket: string, fetche
         } else {
           consistencyWarning="The end-of-scan leaderboard recheck was skipped to respect the scan time budget.";
         }
+        const local=await nearbyScan;
+        abort.signal.throwIfAborted();
+        progress(3,Math.floor(observedPlayers.length/2),observedPlayers.length,
+          "Learning which cards win from "+(games.size+local.games.length)+" real games…");
+        await delay(0);
+        const evidence=buildEvidence([...games.values()],
+          new Map(ranks.map(rank=>[rank.tag,{rank:rank.rank,name:rank.name||rank.tag}])),
+          local);
         const counts=countRankedDecks(observedPlayers);
         const unknown=counts.roleUsage.find(r=>r.role==="Unclassified");
         const completedAt=new Date().toISOString();
@@ -348,7 +404,7 @@ export async function liveDeckLab(req: Request, env: Env, bucket: string, fetche
           source:base+ladderBase,requestedCount,leaderboardCount:ranks.length,
           sampleSize:observedPlayers.length,unavailable,
           leaderboardWarning:leaderboardWarning??null,changedRanks,
-          roleVersion:ROLE_VERSION,players:observedPlayers,...counts,
+          roleVersion:ROLE_VERSION,players:observedPlayers,...counts,evidence,
           warnings:[
             "Fresh API requests do not guarantee the upstream provider updates instantly. These are the latest available Ranked battle decks, not currently selected profile decks.",
             "Ranks matched at the beginning and end of this collection window; the API offers no atomic snapshot or guarantee they stayed unchanged between reads.",
@@ -368,7 +424,10 @@ export async function liveDeckLab(req: Request, env: Env, bucket: string, fetche
             ]:[]),
             ...(unknown?["Some cards lack editorial role definitions: "+unknown.cards.map(c=>c.name).join(", ")+". Their known card identities and other roles remain counted."]:[]),
             ...(recovered?[`${recovered} decks were verified from a Ranked opponent in another selected ranked account\u0027s fresh battle log. No profile deck was substituted.`]:[]),
-            "Card and form usage are observed counts. Role labels, substitutions and recommendation scores are editorial estimates, not win probabilities.",
+            "Card and form usage are observed counts. The win estimate is learned from real games and assumes an opponent of equal skill; it is not a promise about any single match.",
+            ...(evidence.nearby?[]:[
+              "Too few recent 1v1 games were found around your rating, so decks are ranked without knowing what your opponents play."
+            ]),
             ...(old?[`${old} accounts last played an available Ranked battle more than 24 hours ago; individual battle times are shown.`]:[]),
           ],
         }});
