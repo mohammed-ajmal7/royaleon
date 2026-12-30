@@ -1,8 +1,13 @@
 import { z } from "zod";
 import { tag as normalizeTag } from "../src/lib/model";
+import { VAULT_LIMIT } from "../src/lib/playerTagVault";
 
 export const VAULT_COOKIE_NAME = "royaleon_tag_vault";
-export const MAX_VAULT_TAGS = 12;
+export const MAX_VAULT_TAGS = VAULT_LIMIT;
+/** A browser drops any cookie over 4096 bytes, so a long vault is cut into pieces of this size. */
+const PIECE = 3800;
+const PIECES = 2;
+const pieceName = (index: number) => (index === 0 ? VAULT_COOKIE_NAME : `${VAULT_COOKIE_NAME}_${index + 1}`);
 
 export type VaultTagEntry = {
   tag: string;
@@ -129,19 +134,57 @@ export function sanitizeVaultState(raw: VaultState): VaultState {
       activeTag = null;
     }
   }
+  const ordered = deduped.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.savedAt.localeCompare(a.savedAt));
+  const kept = ordered.slice(0, MAX_VAULT_TAGS);
+  // The player's own account never falls off the end of a full vault.
+  const own = ordered.find((entry) => entry.tag === activeTag);
+  if (own && !kept.includes(own)) kept[kept.length - 1] = own;
+  return { activeTag, tags: kept };
+}
+
+type Packed = [version: 2, active: string, rows: [tag: string, name: string, label: string, kingLevel: number | null, trophies: number | null, pinned: 0 | 1, savedAt: string][]];
+
+/** Rows without field names, so fifty players fit in a cookie. */
+function pack(state: VaultState): Packed {
+  return [2, state.activeTag?.slice(1) ?? "", state.tags.map((entry) => [
+    entry.tag.slice(1), entry.name ?? "", entry.label ?? "", entry.kingLevel ?? null, entry.trophies ?? null,
+    entry.pinned ? 1 : 0, (Date.parse(entry.savedAt) || 0).toString(36),
+  ])];
+}
+/** Reads the packed form, and the plain object that earlier versions stored. */
+function unpack(value: unknown): unknown {
+  if (!Array.isArray(value) || value[0] !== 2 || !Array.isArray(value[2])) return value;
+  const [, active, rows] = value as Packed;
   return {
-    activeTag,
-    tags: deduped
-      .sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.savedAt.localeCompare(a.savedAt))
-      .slice(0, MAX_VAULT_TAGS),
+    activeTag: active ? "#" + active : null,
+    tags: rows.map(([tag, name, label, kingLevel, trophies, pinned, savedAt]) => ({
+      tag: "#" + tag, ...(name ? { name } : {}), ...(label ? { label } : {}), kingLevel, trophies,
+      ...(pinned ? { pinned: true } : {}), savedAt: new Date(parseInt(savedAt, 36) || 0).toISOString(),
+    })),
   };
+}
+/** Names and labels give way before a tag does. Only a vault full of long labels ever gets here. */
+function fit(state: VaultState): Uint8Array {
+  const room = Math.floor(((PIECE * PIECES - 60) * 3) / 4);
+  const cut = (value: string | undefined, length: number) => (value ? Array.from(value).slice(0, length).join("") : undefined);
+  const versions = [
+    (entry: VaultTagEntry) => entry,
+    (entry: VaultTagEntry) => ({ ...entry, name: entry.label ? undefined : cut(entry.name, 15), label: cut(entry.label, 20) }),
+    (entry: VaultTagEntry) => ({ ...entry, name: entry.label ? undefined : cut(entry.name, 8), label: cut(entry.label, 8) }),
+  ];
+  for (const version of versions) {
+    const bytes = utf8(JSON.stringify(pack({ ...state, tags: state.tags.map(version) })));
+    if (bytes.length <= room) return bytes;
+  }
+  return utf8(JSON.stringify(pack({ ...state, tags: state.tags.map((entry) => ({ ...entry, name: undefined, label: undefined })) })));
 }
 
 export async function readSignedVaultCookie(
   req: Request,
   env: { VAULT_SECRET?: string; APP_ACCESS_KEY?: string; CLASH_API_TOKEN?: string },
 ): Promise<VaultState> {
-  const rawToken = parseCookies(req.headers.get("cookie")).get(VAULT_COOKIE_NAME);
+  const cookies = parseCookies(req.headers.get("cookie"));
+  const rawToken = Array.from({ length: PIECES }, (_, index) => cookies.get(pieceName(index)) ?? "").join("");
   if (!rawToken) return { activeTag: null, tags: [] };
   const dot = rawToken.indexOf(".");
   if (dot <= 0) return { activeTag: null, tags: [] };
@@ -157,7 +200,7 @@ export async function readSignedVaultCookie(
   }
 
   try {
-    const parsed = vaultStateSchema.safeParse(JSON.parse(new TextDecoder().decode(payloadBytes)));
+    const parsed = vaultStateSchema.safeParse(unpack(JSON.parse(new TextDecoder().decode(payloadBytes))));
     if (!parsed.success) return { activeTag: null, tags: [] };
     return sanitizeVaultState(parsed.data);
   } catch {
@@ -165,18 +208,24 @@ export async function readSignedVaultCookie(
   }
 }
 
-export async function createSignedVaultSetCookie(
+export async function createSignedVaultSetCookies(
   state: VaultState,
   req: Request,
   env: { VAULT_SECRET?: string; APP_ACCESS_KEY?: string; CLASH_API_TOKEN?: string },
-): Promise<string> {
+): Promise<string[]> {
   const clean = sanitizeVaultState(state);
-  const payloadBytes = utf8(JSON.stringify(clean));
+  const payloadBytes = fit(clean);
   const sigBytes = await signBytes(payloadBytes, resolveSecret(env));
   const token = `${toBase64Url(payloadBytes)}.${toBase64Url(sigBytes)}`;
   const isHttps = new URL(req.url).protocol === "https:";
   const secureAttr = isHttps ? "; Secure" : "";
-  return `${VAULT_COOKIE_NAME}=${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000${secureAttr}`;
+  const had = parseCookies(req.headers.get("cookie"));
+  return Array.from({ length: PIECES }, (_, index) => {
+    const part = token.slice(index * PIECE, (index + 1) * PIECE);
+    // A vault that shrank clears its spare piece; left behind, it would break the signature.
+    if (!part && !had.has(pieceName(index))) return "";
+    return `${pieceName(index)}=${part}; HttpOnly; SameSite=Lax; Path=/; Max-Age=${part ? 2592000 : 0}${secureAttr}`;
+  }).filter(Boolean);
 }
 
 export function upsertVaultTag(
