@@ -8,7 +8,9 @@ import {
   type SelfMadeResult,
 } from "../lib/selfMadeDeckLab";
 import { DeckPlaybookPanel } from "./DeckPlaybookPanel";
+import { CardFormIcon } from "./CardFormIcon";
 import { ElixirIcon } from "./ElixirIcon";
+import { Button, CardImage } from "./ui";
 
 type Props = {
   result: SelfMadeResult | null;
@@ -57,7 +59,7 @@ function Candidate({ item, index, selected, focus, mechanics, onChoose }: {
             card.active==="champion"?"Champion":null;
           return <div className="self-lab-card-tile" key={card.id}>
             <small>{card.specialSlot?card.specialSlot+" slot":(position<3&&fallbackSlots[position])||role}</small>
-            {card.image && <img src={card.image} alt="" loading="lazy"/>}
+            {card.image && <CardImage src={card.image} alt="" />}
             <strong>{card.name}</strong>
             <span className="self-lab-card-cost">Lv {card.level ?? "?"} · <ElixirIcon cost={card.elixir} size={17} decorative/> elixir</span>
             {card.specialSlot && formLabel &&
@@ -138,7 +140,7 @@ function Candidate({ item, index, selected, focus, mechanics, onChoose }: {
                     <thead><tr><th>Card</th><th>Lv</th><th>Elixir</th><th>HP</th><th>DPS</th><th>Damage</th><th>Evo / Hero</th><th>Numeric</th><th>Coverage</th><th>Role power</th></tr></thead>
                     <tbody>{slot.alternatives.map(other => (
                       <tr key={other.card.id}>
-                        <td>{other.card.name}{other.card.evo === true ? " ◈" : ""}</td>
+                        <td>{other.card.name}{other.card.evo === true && <CardFormIcon form="evolution" className="ri-inline-form"/>}</td>
                         <td>{other.card.level ?? "?"}</td>
                         <td><ElixirIcon cost={other.card.elixir} size={18} decorative/></td>
                         <td>{stat(other.hp)}</td>
@@ -166,8 +168,8 @@ function Candidate({ item, index, selected, focus, mechanics, onChoose }: {
         <DeckPlaybookPanel guide={buildDeckPlaybook(item.cards, mechanics, focus)}/>
       </details>
       <div className="self-lab-actions">
-        <button className="btn secondary" type="button" onClick={() => onChoose(item.cards)}
-          disabled={chosen}>{chosen ? "Current deck" : "Use this self-made deck"}</button>
+        <Button variant="secondary" onClick={() => onChoose(item.cards)}
+          disabled={chosen}>{chosen ? "Current deck" : "Use this self-made deck"}</Button>
       </div>
     </article>
   );

@@ -96,7 +96,7 @@
   border-color:rgba(245,208,254,.45);
   background:linear-gradient(135deg,#9333ea 0%,#c026d3 65%,#a21caf 100%);
   color:#ffffff;
-  font-size:8.5px;
+  font-size:10.5px;
   font-weight:800;
   letter-spacing:0;
   text-shadow:0 1px 1px rgba(0,0,0,.3);
@@ -121,7 +121,7 @@ html[data-theme="dark"] .ri-overview-deck-card-head .ri-overview-level-pill.is-b
   .ri-overview-deck-card-head .ri-overview-level-pill.is-boosted{
     gap:2px;
     padding:0 3.5px;
-    font-size:6.3px;
+    font-size:10.5px;
   }
   .ri-overview-boost-icon{
     width:9px;
@@ -199,7 +199,7 @@ html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-boosted{
   border:1px solid rgba(192,38,211,.36);
   background:linear-gradient(135deg,#fdf4ff,#fae8ff);
   color:#86198f;
-  font-size:10.5px;
+  font-size:11.5px;
   font-weight:760;
   line-height:1.25;
   letter-spacing:.02em;
@@ -216,7 +216,7 @@ html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-boosted{
   border-color:rgba(245,208,254,.42);
   background:linear-gradient(135deg,#9333ea 0%,#c026d3 65%,#a21caf 100%);
   color:#ffffff;
-  font-size:9.5px;
+  font-size:11px;
   font-weight:780;
   line-height:1.15;
   text-shadow:0 1px 1px rgba(0,0,0,.3);
@@ -245,7 +245,7 @@ html[data-theme="dark"] .ri-overview-deck .ri-overview-deck-card.is-boosted{
   white-space:nowrap;
   padding:1px 6px;
   border-radius:999px;
-  font-size:9px;
+  font-size:10.5px;
   line-height:1.15;
   gap:3px;
 }
@@ -328,7 +328,7 @@ html[data-theme="dark"] .ri-card-boost-pill.is-compact{
   border:1px solid var(--ri-border);
   background:var(--ri-paper);
   color:var(--ri-sub);
-  font-size:10.5px;
+  font-size:11.5px;
   font-weight:700;
   white-space:nowrap;
 }
@@ -352,7 +352,7 @@ html[data-theme="dark"] .ri-boost-bar-count.is-active{
   border-radius:8px;
   background:var(--ri-paper);
   color:var(--ri-accent);
-  font-size:11.5px;
+  font-size:12px;
   font-weight:700;
   white-space:nowrap;
 }
@@ -370,7 +370,7 @@ html[data-theme="dark"] .ri-boost-bar-count.is-active{
   border:1px solid rgba(192,38,211,.34);
   background:var(--ri-paper);
   color:var(--ri-text);
-  font-size:11.5px;
+  font-size:12px;
 }
 .ri-boost-active-thumb{
   width:18px;
@@ -389,7 +389,7 @@ html[data-theme="dark"] .ri-boost-active-lvl{
   color:#f0abfc;
 }
 .ri-boost-active-rem{
-  font-size:10px;
+  font-size:11.5px;
   color:var(--ri-sub);
 }
 .ri-boost-active-remove{
@@ -410,7 +410,7 @@ html[data-theme="dark"] .ri-boost-active-lvl{
 }
 .ri-boost-bar-note{
   margin:0;
-  font-size:11.5px;
+  font-size:12px;
   line-height:1.4;
   color:var(--ri-sub);
 }
@@ -430,7 +430,7 @@ html[data-theme="dark"] .ri-boost-active-lvl{
   display:inline-flex;
   align-items:center;
   gap:4px;
-  font-size:10.5px;
+  font-size:11.5px;
   font-weight:700;
   color:var(--ri-sub);
 }
@@ -467,12 +467,12 @@ html[data-theme="dark"] .ri-boost-active-lvl{
 }
 .ri-boost-days-wrap span{
   flex:0 0 auto;
-  font-size:11px;
+  font-size:12px;
   font-weight:650;
   color:var(--ri-sub);
 }
 .ri-boost-bar-none{
-  font-size:11.5px;
+  font-size:12px;
   color:var(--ri-sub);
   padding:7px 9px;
   border:1px solid var(--ri-border);
@@ -488,7 +488,7 @@ html[data-theme="dark"] .ri-boost-active-lvl{
 .ri-boost-clear-btn{
   min-height:36px;
   padding:6px 12px;
-  font-size:12px;
+  font-size:12.5px;
   white-space:nowrap;
 }
 @media(max-width:720px){

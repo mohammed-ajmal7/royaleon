@@ -18,7 +18,7 @@
 }
 .ri-battle-match-context small{
   color:var(--ri-sub);
-  font-size:10px;
+  font-size:11.5px;
   font-weight:700;
   letter-spacing:.045em;
   text-transform:uppercase;
@@ -26,7 +26,7 @@
 .ri-battle-match-context strong{
   min-width:0;
   color:var(--ri-ink);
-  font-size:12px;
+  font-size:12.5px;
   overflow-wrap:anywhere;
 }
 .ri-battle-decks{
@@ -49,13 +49,13 @@
 }
 .ri-battle-deck-panel>header strong{
   color:var(--ri-ink);
-  font-size:12px;
+  font-size:12.5px;
   font-weight:700;
 }
 .ri-battle-deck-panel>header small{
   flex:0 0 auto;
   color:var(--ri-sub);
-  font-size:10px;
+  font-size:11.5px;
   font-variant-numeric:tabular-nums;
 }
 .ri-battle-deck-panel .ri-deck-grid{
@@ -66,21 +66,21 @@
   background:var(--ri-surface-2);
 }
 .ri-battle-team>header strong{
-  font-size:12px;
+  font-size:12.5px;
   font-weight:750;
 }
 .ri-battle-player-heading{
   align-items:center;
 }
 .ri-battle-player-heading strong{
-  font-size:11px;
+  font-size:12px;
 }
 .ri-battle-player-heading small{
   padding:3px 6px;
   border:1px solid var(--ri-border);
   border-radius:6px;
   background:var(--ri-paper);
-  font-size:9px;
+  font-size:10.5px;
   white-space:nowrap;
 }
 .ri-battle-player .ri-deck-grid{
@@ -119,10 +119,10 @@
   padding-bottom:6px;
 }
 .ri-battle-2v2 .ri-battle-team>header strong{
-  font-size:11px;
+  font-size:12px;
 }
 .ri-battle-2v2 .ri-battle-team>header small{
-  font-size:8px;
+  font-size:10.5px;
 }
 .ri-battle-2v2 .ri-battle-player{
   padding-top:7px;
@@ -136,13 +136,13 @@
   min-height:22px;
 }
 .ri-battle-2v2 .ri-battle-player-heading strong{
-  font-size:10px;
+  font-size:11.5px;
   line-height:1.2;
 }
 .ri-battle-2v2 .ri-battle-player-heading small{
   padding:2px 5px;
   border-radius:5px;
-  font-size:8px;
+  font-size:10.5px;
 }
 .ri-battle-2v2 .ri-battle-player .ri-deck-grid{
   grid-template-columns:repeat(4,minmax(0,1fr));
@@ -162,17 +162,17 @@
   border-radius:5px;
 }
 .ri-battle-2v2 .ri-battle-player .ri-deck-tile strong{
-  font-size:8px;
+  font-size:10.5px;
   line-height:1.15;
 }
 .ri-battle-2v2 .ri-battle-player .ri-deck-tile small{
-  font-size:7px;
+  font-size:10.5px;
   line-height:1.1;
 }
 .ri-battle-2v2 .ri-battle-no-deck{
   margin-top:5px;
   padding:7px;
-  font-size:9px;
+  font-size:10.5px;
 }
 @media(max-width:760px){
   .ri-battle-2v2-teams{
@@ -220,7 +220,7 @@
 }
 .ri-battle-name small{
   color:var(--ri-sub);
-  font-size:11px;
+  font-size:12px;
   line-height:1.2;
 }
 .ri-battle-result{
@@ -235,7 +235,7 @@
   border-radius:8px;
   background:var(--ri-surface-2);
   color:var(--ri-sub);
-  font-size:11px;
+  font-size:12px;
   font-weight:800;
   letter-spacing:.025em;
   white-space:nowrap;
@@ -260,7 +260,7 @@
   padding-left:5px;
   border-left:1px solid currentColor;
   color:inherit;
-  font-size:10px;
+  font-size:11.5px;
   font-weight:750;
 }
 .ri-battle>summary>svg:last-child{
@@ -274,12 +274,12 @@
 @media(max-width:690px){
   .ri-battle>summary{min-height:62px;padding:9px 10px;gap:8px}
   .ri-battle-name strong{font-size:13px;line-height:1.22}
-  .ri-battle-name small{font-size:10px}
-  .ri-battle-result{min-height:28px;padding:4px 7px;font-size:10px}
+  .ri-battle-name small{font-size:11.5px}
+  .ri-battle-result{min-height:28px;padding:4px 7px;font-size:11.5px}
 }
 @media(max-width:390px){
   .ri-battle>summary{gap:6px}
-  .ri-battle-name strong{font-size:12px}
+  .ri-battle-name strong{font-size:12.5px}
   .ri-battle-result{gap:4px;padding-inline:6px}
   .ri-battle-trophy-change{padding-left:4px}
 }

@@ -1,0 +1,225 @@
+/* ==========================================================================
+   Fit: how each screen packs itself on phones, tablets, laptops and desktops.
+     phone ≤760 · tablet 761–1179 · laptop 1180–1379 (side rail, little room)
+   ========================================================================== */
+
+/* --- Search boxes always show their field ---------------------------------- */
+html[data-theme] .ri-shell .ri-search-field { flex:1 1 260px; width:100%; max-width:380px; }
+
+/* --- Nothing below a readable size ----------------------------------------- */
+html[data-theme] .ri-shell .ri-main :is(.ri-eyebrow, .ri-profile-stat-label, .ri-deck-summary-rating, .ri-overview-slot-pill, .ri-overview-level-pill, .reasoned-eyebrow, .reasoned-label, .reasoned-status, .deck-play-eyebrow, .ri-bi-card-lv, .ri-inspector dt, .ri-inspector-fact > span) { font-size:12px; }
+html[data-theme] .ri-shell .ri-elixir-icon.is-unknown { font-size:12px; }
+.ri-shell .ri-main .ri-bi-card-lv { right:1px; bottom:1px; padding:1px 3px; font-size:11.5px; }
+
+html .ri-shell .ri-main .ri-eyebrow { font-size:12px !important; }
+.ri-foot-sections small { overflow:visible; white-space:normal; }
+
+html[data-theme] .ri-shell .ri-hub-clock-tile > span { font-size:12px; letter-spacing:.02em; }
+@media (min-width:761px) { html[data-theme] .ri-shell .ri-main :is(.ri-overview-deck .ri-overview-slot-pill, .ri-deck-grid > .ri-deck-tile .ri-overview-slot-pill.is-wild) { padding-inline:4px; font-size:11px; letter-spacing:-.03em; } }
+
+/* --- Comfortable targets ----------------------------------------------------- */
+.ri-shell :is(.ri-disclosure, .reasoned-detail, .ri-inspector-about, .self-lab-details, .deck-play-details, .deck-play-alternative) > summary { display:flex; align-items:center; gap:6px; min-height:44px; cursor:pointer; list-style:none; }
+.ri-shell :is(.ri-disclosure, .reasoned-detail, .ri-inspector-about, .self-lab-details, .deck-play-details, .deck-play-alternative) > summary::-webkit-details-marker { display:none; }
+.ri-shell :is(.reasoned-detail, .self-lab-details, .deck-play-details, .deck-play-alternative) > summary:not(:has(> .ri-glyph))::after { content:""; flex:none; width:8px; height:8px; margin-left:auto; margin-right:6px; border:solid currentColor; border-width:0 2.5px 2.5px 0; rotate:-45deg; transition:rotate .2s; }
+.ri-shell :is(.reasoned-detail, .self-lab-details, .deck-play-details, .deck-play-alternative)[open] > summary:not(:has(> .ri-glyph))::after { rotate:45deg; }
+.ri-shell .ri-main .ri-bi-deck-coach-summary { min-height:42px; }
+html[data-theme] .ri-shell .ri-main .ri-gnum-step { width:34px; min-width:34px; height:34px; min-height:34px; border-radius:9px; background:var(--ri-surface-3); color:var(--ri-text); }
+html[data-theme] .ri-shell .ri-main .ri-gnum { min-height:40px; }
+html[data-theme] .ri-shell .ri-main .ri-gnum input { min-height:34px; font-size:14.5px; }
+.ri-shell .ri-main .ri-res-input-row { max-width:210px; }
+.ri-shell .ri-main .ri-text-link { display:inline-flex; align-items:center; min-height:32px; }
+html[data-theme] .ri-shell .ri-inspector-forms button { min-height:44px; }
+
+html[data-theme] .ri-shell .ri-inspector-forms { width:100%; padding:4px; border:1px solid var(--ri-border); border-radius:var(--ri-r-md); background:var(--ri-surface-2); }
+html[data-theme] .ri-shell .ri-inspector-forms button { flex:1 1 0; justify-content:center; font-size:14px; font-weight:750; }
+
+/* --- Dialogs ------------------------------------------------------------------- */
+html[data-theme] .ri-shell .ri-inspector-header .ri-inspector-cost { color:#fff; }
+.ri-shell .ri-inspector .ri-inspector-about { padding-top:0; }
+.ri-shell .ri-inspector .ri-inspector-about > summary { font-size:13.5px; }
+.ri-shell .ri-level-trigger-copy > span:first-child, .ri-shell .ri-level-owned-badge { font-size:12px; }
+html[data-theme="light"] .ri-shell .ri-main :is(.ri-text-button:not(.ri-overview-edit), .ri-hq-alert, .ri-battle > summary) .ri-glyph:has(> image[href*="chevron"]),
+html[data-theme="light"] .ri-shell :is(.ri-disclosure-chevron, .ri-gs-caret, .ri-level-trigger-chevron) { filter:brightness(.2); }
+html[data-theme="light"] .ri-shell .ri-main :is(.ri-segmented button:not(.is-active)) .ri-glyph:has(> image[href*="gear"]) { filter:brightness(.55); }
+.ri-shell .ri-cmd-search-clear { min-width:36px; min-height:36px; }
+
+/* --- Decks inside a match: small tiles, so the gem stands in for the slot name --- */
+.ri-shell .ri-main .ri-battle-detail .ri-deck-grid > .ri-deck-tile .ri-overview-deck-card-head { height:20px; }
+.ri-shell .ri-main .ri-battle-detail .ri-deck-grid > .ri-deck-tile .ri-overview-slot-pill > span { display:none; }
+.ri-shell .ri-main .ri-battle-detail .ri-deck-grid > .ri-deck-tile :is(.ri-overview-slot-pill, .ri-overview-level-pill) { height:19px; padding:0 4px; font-size:11.5px; }
+.ri-shell .ri-main .ri-battle-detail .ri-deck-grid > .ri-deck-tile .ri-overview-slot-pill :is(svg, .ri-overview-slot-icon) { width:12px; height:12px; }
+.ri-shell .ri-main .ri-battle-detail .ri-deck-grid > .ri-deck-tile strong { display:block; height:auto; min-height:2.4em; max-height:none; overflow:visible; font-size:12px; line-height:1.2; text-overflow:clip; white-space:normal; overflow-wrap:break-word; }
+.ri-shell .ri-main .ri-battle-detail .ri-deck-grid > .ri-deck-tile small { height:auto; font-size:11.5px; line-height:1.2; }
+.ri-shell .ri-main .ri-deck-tile .ri-overview-slot-pill { font-size:11.5px; }
+
+/* --- Shared bits -------------------------------------------------------------- */
+.ri-shell .ri-count-pill { flex:none; white-space:nowrap; }
+.ri-shell .ri-main .ri-section-title > div { min-width:0; }
+.ri-foot-sections button, .ri-foot-grid a { overflow-wrap:normal; word-break:normal; hyphens:none; }
+.ri-shell .ri-main :is(.ri-meta-kpi, .ri-up-kpi) > strong { white-space:normal; overflow-wrap:break-word; text-overflow:clip; }
+.ri-only-phone { display:none !important; }
+
+/* --- Squad: two rows of three wherever six would be slivers ------------------ */
+.ri-shell .ri-main .ri-squad-member > strong { white-space:normal; text-wrap:balance; }
+@media (min-width:761px) and (max-width:1379px) {
+  .ri-shell .ri-main .ri-squad-line { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  .ri-shell .ri-main .ri-squad-stage { height:112px; }
+  .ri-shell .ri-main .ri-squad-stage .ri-character { height:102px; }
+  .ri-shell .ri-main .ri-squad-stage .ri-character.is-framed { height:92px; }
+}
+@media (min-width:761px) and (max-width:1179px) {
+  .ri-shell .ri-main .ri-squad { grid-template-columns:minmax(220px, 280px) minmax(0, 1fr); }
+}
+
+/* --- Laptop: the rail leaves about 860px of page ------------------------------ */
+@media (min-width:1180px) and (max-width:1379px) {
+  .ri-shell .ri-main .ri-hub-door-copy small { display:none; }
+  .ri-shell .ri-main .ri-hub-door { min-height:86px; }
+  .ri-shell .ri-main .ri-hub-door-guard { max-width:40%; }
+}
+@media (min-width:1100px) and (max-width:1379px) {
+  /* The feed is as tall as the deck; the alerts take the full row below. */
+  .ri-shell .ri-main .ri-overview-stack .ri-hq-side { display:contents; }
+  .ri-shell .ri-main .ri-hq-side > .ri-hq-feed { grid-column:2; min-width:0; }
+  .ri-shell .ri-main .ri-hq-side > :not(.ri-hq-feed) { grid-column:1 / -1; min-width:0; }
+  .ri-shell .ri-main .ri-hq-side > :not(.ri-hq-feed) > ul { grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); }
+  .ri-shell .ri-main .ri-pqa-footer { flex-wrap:wrap; }
+  .ri-shell .ri-main .ri-pqa-meta { flex:1 1 100%; }
+  .ri-shell .ri-main .ri-pqa-character { bottom:78px; }
+}
+
+/* --- Meta ---------------------------------------------------------------------- */
+.ri-shell .ri-main .ri-meta-card-grid { grid-template-columns:repeat(auto-fill, minmax(min(100%, 292px), 1fr)); }
+.ri-shell .ri-main .ri-meta-card-tile { overflow:hidden; }
+.ri-shell .ri-main .ri-meta-card-tile > :last-child { min-width:0; }
+.ri-shell .ri-main .ri-meta-card-body, .ri-shell .ri-main .ri-meta-card-top strong { min-width:0; }
+.ri-shell .ri-main .ri-meta-card-body { grid-template-columns:minmax(0, 1fr); }
+.ri-shell .ri-main .ri-meta-card-top strong { overflow:hidden; text-overflow:ellipsis; }
+.ri-shell .ri-main .ri-explore-heading h2 { color:#fff; text-shadow:0 2px 0 rgba(4,16,52,.55); }
+.ri-shell .ri-main .ri-explore-heading .ri-text-link { min-height:44px; color:#fff; }
+@media (max-width:1379px) {
+  .ri-shell .ri-main .ri-meta-cards-head { flex-direction:column; align-items:stretch; }
+}
+.ri-shell .ri-main .ri-meta-leader-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+.ri-shell .ri-main .ri-revamp-leader-info > small > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* --- Upgrades -------------------------------------------------------------------- */
+@media (max-width:1379px) {
+  /* Name, progress and score share the first line; the evidence runs below them. */
+  .ri-shell .ri-main .ri-up-row { grid-template-columns:40px 52px minmax(0, 1fr) minmax(150px, 200px) auto; align-items:center; }
+}
+
+@media (min-width:1380px) {
+  .ri-shell .ri-main .ri-up-row { grid-template-columns:44px 54px minmax(0, 1fr) 180px auto; }
+}
+
+/* --- Tablet ------------------------------------------------------------------------ */
+@media (min-width:761px) and (max-width:1179px) {
+  .ri-shell .ri-main .ri-overview-deck-grid { max-width:none; }
+  .ri-shell .ri-main .ri-hub-door-copy small { max-width:17ch; }
+}
+
+@media (min-width:761px) and (max-width:1099px) {
+  .ri-shell .ri-main .ri-hq-side { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+}
+
+/* --- Rows of choices that would wrap onto many lines slide instead ------------------ */
+@media (max-width:760px) {
+  .ri-shell .ri-main :is(.ri-bi-sort-chips, .ri-bi-mode-chips) {
+    display:flex; flex-wrap:nowrap; gap:7px; min-width:0; max-width:100%; margin-inline:-4px; padding:3px 18px 3px 4px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none;
+    -webkit-mask-image:linear-gradient(90deg, #000 calc(100% - 26px), transparent); mask-image:linear-gradient(90deg, #000 calc(100% - 26px), transparent);
+  }
+  .ri-shell .ri-main :is(.ri-bi-sort-chips, .ri-bi-mode-chips)::-webkit-scrollbar { display:none; }
+  .ri-shell .ri-main :is(.ri-bi-sort-chips, .ri-bi-mode-chips) > * { flex:none; }
+}
+
+/* --- Phone --------------------------------------------------------------------------- */
+@media (max-width:760px) {
+  .ri-only-phone { display:inline-flex !important; }
+  .ri-shell .ri-main .ri-hide-phone { display:none !important; }
+  /* Visible as an icon, still read out in full. */
+  .ri-shell .ri-main .ri-icon-phone { justify-content:center; width:44px; min-width:44px; min-height:44px; padding:0 !important; }
+  .ri-shell .ri-main .ri-icon-phone > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  html[data-theme] .ri-shell .ri-search-field { max-width:none; }
+
+  .ri-shell .ri-main .ri-card-sort-level { flex:1 1 100%; width:100%; }
+  .ri-shell .ri-main .ri-cards-toolbar .ri-segmented { display:flex; width:100%; }
+  .ri-shell .ri-main .ri-cards-toolbar .ri-segmented > button { flex:1 1 0; }
+
+  /* Battles: eight cards on one line, one header line, one stats line. */
+  .ri-shell .ri-main .ri-bi-deck-row { gap:8px; padding:10px 9px 4px; }
+  .ri-shell .ri-main .ri-bi-deck-strip { grid-template-columns:repeat(8, minmax(0, 1fr)); gap:3px; }
+  .ri-shell .ri-main .ri-bi-card-mini { border-radius:6px; }
+  .ri-shell .ri-main .ri-bi-card-mini > img { padding:0; }
+  .ri-shell .ri-main .ri-bi-deck-top .is-small { flex:none; }
+  .ri-shell .ri-main .ri-bi-deck-top .is-small > .ri-glyph:last-child { display:none; }
+  .ri-shell .ri-main .ri-bi-deck-stats { gap:4px 9px; }
+  .ri-shell .ri-main .ri-bi-deck-top { flex-wrap:nowrap; }
+  .ri-shell .ri-main .ri-bi-deck-coach-summary { padding-inline:2px; gap:6px; }
+  .ri-shell .ri-main .ri-bi-deck-coach-label { flex:none; gap:4px; font-size:12px; white-space:nowrap; }
+  .ri-shell .ri-main .ri-bi-deck-coach-right { gap:4px; }
+  .ri-shell .ri-main .ri-bi-coach-count { padding-inline:6px; font-size:11.5px; white-space:nowrap; }
+  .ri-shell .ri-main .ri-bi-sort-bar { display:grid; grid-template-columns:minmax(0, 1fr); gap:4px; }
+  .ri-shell .ri-main :is(.ri-bi-block, .ri-bi-mode-group) { min-width:0; }
+
+  /* Leaderboard: one line of name, one of score, actions as icons. */
+  .ri-shell .ri-main .ri-revamp-leader-row.ri-meta-leader-row-pro { grid-template-columns:34px 42px minmax(0, 1fr) auto; grid-template-areas:"rank pic info act" "rank pic score act"; gap:1px 9px; align-items:center; padding-block:7px; }
+  .ri-shell .ri-main .ri-meta-leader-row-pro > :nth-child(1) { grid-area:rank; }
+  .ri-shell .ri-main .ri-meta-leader-row-pro > :nth-child(2) { grid-area:pic; }
+  .ri-shell .ri-main .ri-meta-leader-row-pro > .ri-revamp-leader-info { grid-area:info; align-self:end; }
+  .ri-shell .ri-main .ri-revamp-leader-row.ri-meta-leader-row-pro > .ri-revamp-score-col { grid-area:score; display:flex; align-items:baseline; justify-content:flex-start; gap:5px; align-self:start; }
+  .ri-shell .ri-main .ri-revamp-leader-row.ri-meta-leader-row-pro > .ri-meta-leader-actions { grid-area:act; display:flex; align-items:center; gap:6px; width:auto; margin:0; }
+  .ri-shell .ri-main .ri-revamp-leader-info > small { flex-wrap:nowrap; max-width:100%; overflow:hidden; }
+  .ri-shell .ri-main .ri-revamp-meta-controls { display:grid; grid-template-columns:minmax(0, 1fr) 44px; width:100%; }
+  .ri-shell .ri-main .ri-revamp-meta-controls .ri-segmented { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .ri-shell .ri-main .ri-meta-card-tile { padding-block:6px; }
+
+  /* Clan roster: name, trophies and donations, with the role under the name. */
+  .ri-shell .ri-main .ri-clan-table { width:100%; min-width:0; table-layout:fixed; }
+  .ri-shell .ri-main .ri-clan-table :is(th, td) { padding:8px 4px; }
+  .ri-shell .ri-main .ri-clan-table th { font-size:12px; }
+  .ri-shell .ri-main .ri-clan-table :is(th, td):nth-child(1) { width:46px; }
+  .ri-shell .ri-main .ri-clan-table :is(th, td):nth-child(3) { display:none; }
+  .ri-shell .ri-main .ri-clan-table :is(th, td):nth-child(4) { width:56px; }
+  .ri-shell .ri-main .ri-clan-table :is(th, td):nth-child(5) { width:42px; }
+  .ri-shell .ri-main .ri-clan-table :is(th, td):nth-child(6) { width:46px; }
+  .ri-shell .ri-main .ri-clan-table td.ri-num-cell { font-size:13.5px; }
+  .ri-shell .ri-main .ri-clan-table .ri-member { gap:7px; min-width:0; }
+  .ri-shell .ri-main .ri-clan-table .ri-member > :first-child { width:36px; height:36px; }
+  .ri-shell .ri-main .ri-clan-table .ri-member > div { min-width:0; }
+  .ri-shell .ri-main .ri-clan-table .ri-member strong { overflow-wrap:anywhere; font-size:13.5px; }
+  .ri-shell .ri-main .ri-clan-table .ri-only-phone.ri-clan-role-pill { display:block !important; width:fit-content; margin-top:2px;  padding:1px 7px; font-size:11.5px; }
+  .ri-shell .ri-main .ri-clan-roster-controls { display:grid; gap:9px; width:100%; }
+
+  /* Upgrades: picture and name, then progress beside the action. */
+  .ri-shell .ri-main .ri-up-row { grid-template-columns:44px minmax(0, 1fr) auto; gap:7px 10px; padding:10px; }
+  .ri-shell .ri-main .ri-up-row { position:relative; margin-top:6px; }
+  .ri-shell .ri-main .ri-up-thumb { grid-column:1; grid-row:1; }
+  /* The score sits at the end of the level line. */
+
+  /* Profile */
+  .ri-shell .ri-main .ri-res-input-row { max-width:none; }
+  .ri-shell .ri-main .ri-res-input-row .ri-gnum-suffix { display:none; }
+}
+@media (pointer:coarse) {
+  html[data-theme] .ri-shell .ri-main .ri-gnum-step { width:40px; min-width:40px; height:40px; min-height:40px; }
+}
+/* Small phones (360px and under): let the long labels wrap instead of pushing the page. */
+.ri-shell .ri-main :is(.ri-bi-deck-list, .ri-bi-mode-group, .ri-bi-deck-row) { grid-template-columns:minmax(0, 1fr); min-width:0; }
+@media (max-width:374px) {
+  .ri-shell .ri-main .ri-meta-card-top strong { font-size:12.5px; white-space:normal; line-height:1.2; }
+  .ri-shell .ri-main .ri-bi-deck-coach-label { flex:1 1 auto; min-width:0; white-space:normal; }
+  .ri-shell .ri-main .ri-bi-deck-top .is-small { padding-inline:9px; }
+  .ri-shell .ri-main .ri-meta-podium-actions { flex-wrap:wrap; gap:4px; }
+  .ri-shell .ri-main .ri-meta-podium-actions > * { padding-inline:8px; }
+  .ri-shell .ri-main .ri-pqa-footer { flex-wrap:wrap; }
+  .ri-shell .ri-main .ri-pqa-meta { flex:1 1 100%; }
+}
+@media (max-width:359px) {
+  .ri-shell .ri-main .ri-meta-leader-row-pro > :nth-child(2) { display:none; }
+  .ri-shell .ri-main .ri-revamp-leader-row.ri-meta-leader-row-pro { grid-template-columns:32px minmax(0, 1fr) auto; grid-template-areas:"rank info act" "rank score act"; }
+  .ri-shell .ri-main .ri-clan-table :is(th, td):nth-child(5) { display:none; }
+}
+
+/* Player names in the scan report are links in a table: give them a full row to tap. */
+.ri-shell .ri-main .live-meta-scroll td :is(a, button) { display:inline-flex; align-items:center; min-width:44px; min-height:40px; }

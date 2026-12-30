@@ -1,0 +1,221 @@
+/* ==========================================================================
+   Phone: what a small screen gets instead of a squeezed desktop page.
+     pages    one part of a section at a time, with a bar that stays in reach
+     sheets   filters slide up from the bottom
+     rails    rows that swipe sideways instead of stacking
+     short    long lists show their first rows, blocks fold to their title
+   The parts are in components/PhoneKit.tsx. Wider screens show everything in place.
+   ========================================================================== */
+
+@media (min-width:761px) {
+  .ri-pp, .ri-page, .ri-pm, .ri-sheet[popover] { display:contents; }
+  .ri-pp-bar, .ri-pm-more, .ri-sheet-open, .ri-sheet-head, .ri-sheet-note, .ri-sheet-foot, .ri-pf-toggle { display:none !important; }
+}
+
+@media (max-width:760px) {
+  .ri-shell .ri-main { --pad:12px; }
+  .ri-shell .ri-wide-only { display:none; }
+
+  /* --- Pages ---------------------------------------------------------------- */
+  .ri-pp { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px; min-height:calc(100dvh / var(--z, 1) - 190px); align-content:start; scroll-margin-top:-16px; }
+  .ri-stack .ri-pp > .ri-stack { gap:0; }
+  .ri-page { display:none; }
+  .ri-page.is-open { display:grid; grid-template-columns:minmax(0, 1fr); gap:12px; min-width:0; }
+  .ri-stack > .ri-page.is-open + .ri-page.is-open, .ri-stack > .ri-page.is-open ~ .ri-page.is-open { margin-top:12px; }
+  .ri-shell .ri-main :has(> .ri-page):not(.ri-pp, .ri-stack, :has(.ri-page.is-open)) { display:none; }
+
+  .ri-pp-bar {
+    position:sticky; top:-14px; z-index:12; display:flex; gap:2px; margin:0 calc(-1 * var(--pad)); padding:0 8px;
+    overflow-x:auto; scrollbar-width:none; border-block:1px solid rgba(120, 165, 255, .22);
+    background:linear-gradient(180deg, #14307c, #0c1c50); box-shadow:0 8px 16px rgba(1, 5, 20, .34);
+  }
+  .ri-pp-bar::-webkit-scrollbar { display:none; }
+  html[data-theme] .ri-shell .ri-main .ri-pp-bar > button {
+    position:relative; display:grid; flex:1 0 auto; justify-items:center; align-content:center; gap:2px; min-width:64px; min-height:56px; padding:6px 8px 8px;
+    border:0; border-radius:0; background:none; box-shadow:none; color:#b9cbf6; font:700 12.5px/1.1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; white-space:nowrap;
+  }
+  .ri-pp-bar > button > :is(svg, img) { width:24px; height:24px; opacity:.72; object-fit:contain; transition:transform .24s cubic-bezier(.2, 1.5, .4, 1); }
+  html[data-theme] .ri-shell .ri-main .ri-pp-bar > button.is-active { color:#fff; }
+  .ri-pp-bar > .is-active > :is(svg, img) { opacity:1; transform:translateY(-1px) scale(1.14); }
+  .ri-pp-bar > button::after { content:""; position:absolute; inset:auto 10px 0; height:4px; border-radius:4px 4px 0 0; background:var(--ri-gold, #ffc933); transform:scaleX(0); transition:transform .22s ease-out; }
+  .ri-pp-bar > .is-active::after { transform:none; }
+
+  /* --- Sheets --------------------------------------------------------------- */
+  html[data-theme] .ri-shell .ri-main .ri-sheet-open {
+    position:relative; display:flex; align-items:center; gap:9px; width:100%; min-width:0; min-height:50px; padding:6px 12px; border:1px solid var(--ri-border); border-radius:13px;
+    background:var(--ri-surface-2); color:var(--ri-text); text-align:left; box-shadow:inset 0 -3px 0 var(--ri-ledge);
+  }
+  html[data-theme] .ri-shell .ri-main .ri-sheet-open.is-on { border-color:var(--ri-accent); }
+  .ri-sheet-open > i { display:grid; flex:none; place-items:center; width:32px; height:32px; border-radius:10px; background:linear-gradient(180deg, #4b95ff, #1f5fe0); box-shadow:inset 0 -2px 0 rgba(3, 20, 80, .4); }
+  .ri-sheet-open > i > :is(svg, img) { width:20px; height:20px; }
+  .ri-sheet-open > span { display:grid; flex:1; gap:1px; min-width:0; }
+  .ri-sheet-open strong { font-size:14.5px; line-height:1.2; }
+  .ri-sheet-open small { overflow:hidden; color:var(--ri-sub); font-size:12px; text-overflow:ellipsis; white-space:nowrap; }
+  .ri-sheet-open > b { display:grid; place-items:center; min-width:22px; height:22px; border-radius:11px; background:var(--ri-gold, #ffc933); color:#2b1a00; font-size:13px; }
+  .ri-sheet[popover] {
+    position:fixed; inset:auto 0 0; width:100%; max-width:none; max-height:calc(86dvh / var(--z, 1)); margin:0; padding:0 16px; overflow:auto; overscroll-behavior:contain;
+    border:0; border-top:2px solid color-mix(in srgb, var(--ri-accent) 60%, transparent); border-radius:22px 22px 0 0;
+    background:linear-gradient(180deg, var(--ri-panel-top), var(--ri-paper) 160px); color:var(--ri-text); box-shadow:0 -18px 50px rgba(1, 5, 20, .6);
+  }
+  .ri-sheet:popover-open { display:grid; align-content:start; gap:16px; }
+  .ri-sheet::backdrop { background:rgba(2, 8, 30, .7); }
+  .ri-sheet-head { position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:space-between; margin:0 -16px; padding:14px 16px 8px; background:var(--ri-panel-top); }
+  .ri-sheet-head > strong { font:700 21px/1.1 var(--ri-font-clash); }
+  .ri-shell .ri-sheet-head > .ri-close { position:static; }
+  .ri-shell .ri-main p.ri-sheet-note { margin:0; color:var(--ri-sub); font-size:14px; line-height:1.45; }
+  .ri-sheet-foot { position:sticky; bottom:0; z-index:2; margin:0 -16px; padding:12px 16px calc(14px + env(safe-area-inset-bottom)); border-top:1px solid var(--ri-border); background:var(--ri-paper); }
+  .ri-sheet-foot > button { width:100%; }
+  html[data-theme] .ri-shell .ri-sheet .ri-segmented > button { min-height:46px; }
+  .ri-sheet .ri-gs { width:100%; }
+  /* Room for an open list, which would otherwise hang out of the sheet. */
+  .ri-sheet:has(.ri-gs.is-open) .ri-gs-dropdown { position:static; width:100%; max-height:none; margin-top:8px; }
+
+  .ri-shell .ri-main .ri-cards-toolbar { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:9px; padding:12px; }
+  .ri-shell .ri-main .ri-cards-toolbar > .ri-filterbar { display:contents; }
+  .ri-shell .ri-main .ri-cards-toolbar .ri-card-toolbar-search-row { grid-column:1 / -1; }
+  .ri-shell .ri-main .ri-cards-toolbar > .ri-card-sort-controls { display:contents; }
+  .ri-shell .ri-main .ri-sheet :is(.ri-card-filter-groups, .ri-card-sort-select, .ri-card-sort-level, .ri-filter-group) { display:grid; grid-template-columns:minmax(0, 1fr); gap:8px; width:100%; margin:0; }
+  .ri-shell .ri-main .ri-sheet .ri-card-filter-groups { gap:18px; }
+
+  /* --- Rails ---------------------------------------------------------------- */
+  .ri-shell .ri-main :is(.ri-home-events > ul, .ri-home-cards, .ri-home-boards, .ri-squad-line, .ri-clan-favourites ul, .ri-meta-podium) {
+    display:grid !important; grid-auto-flow:column; grid-template-columns:none !important; grid-auto-columns:var(--peek, 40%); gap:9px;
+    margin-inline:-12px; padding:4px 12px 8px; overflow-x:auto; overscroll-behavior-x:contain; scroll-padding-inline:12px; scroll-snap-type:x proximity; scrollbar-width:none;
+  }
+  .ri-shell .ri-main :is(.ri-home-events > ul, .ri-home-cards, .ri-home-boards, .ri-squad-line, .ri-clan-favourites ul, .ri-meta-podium)::-webkit-scrollbar { display:none; }
+  .ri-shell .ri-main :is(.ri-home-events > ul, .ri-home-cards, .ri-home-boards, .ri-squad-line, .ri-clan-favourites ul, .ri-meta-podium) > * { grid-column:auto !important; min-width:0; margin:0; scroll-snap-align:start; }
+  .ri-home-events > ul { --peek:78%; }
+  .ri-home-cards { --peek:104px; }
+  html .ri-shell .ri-main .ri-home-boards { --peek:88%; align-items:start; margin-inline:calc(-1 * var(--pad)); padding-inline:var(--pad); }
+  .ri-squad-line, .ri-clan-favourites ul { --peek:118px; }
+  .ri-meta-podium { --peek:90%; }
+
+  /* --- Short lists ---------------------------------------------------------- */
+  .ri-pm { display:grid; grid-template-columns:minmax(0, 1fr); gap:10px; min-width:0; }
+  .ri-pm.is-first-4 .ri-pm-list > :nth-child(n + 5),
+  .ri-pm.is-first-7 .ri-pm-list > :nth-child(n + 8),
+  .ri-pm.is-first-12 .ri-pm-list > :nth-child(n + 13):not(.is-you),
+  .ri-gallery .ri-cards.is-short > :nth-child(n + 13) { display:none; }
+  .ri-shell .ri-main .ri-pm-more { justify-self:stretch; }
+
+  /* --- Folds ---------------------------------------------------------------- */
+  .ri-shell .ri-pf > h3 { display:none; }
+  html[data-theme] .ri-shell .ri-site-footer .ri-pf > .ri-pf-toggle { display:flex; align-items:center; gap:10px; width:100%; min-height:50px; padding:8px 4px; border:0; border-radius:0; background:none; box-shadow:none; color:#fff; font:700 17px/1.1 var(--ri-font-clash); text-align:left; }
+  .ri-pf-toggle > span { flex:1; }
+  .ri-pf-toggle > svg:last-child { transition:transform .2s; }
+  .ri-pf.is-open > .ri-pf-toggle > svg:last-child { transform:rotate(180deg); }
+  .ri-shell .ri-pf:not(.is-open) > ul { display:none; }
+  .ri-shell .ri-pf > ul { padding-bottom:10px; }
+
+  /* --- Footer: the dock already lists the sections ---------------------------- */
+  .ri-shell .ri-site-footer > .ri-foot-grid { grid-template-columns:minmax(0, 1fr); gap:0; padding:6px 14px; }
+  .ri-shell .ri-foot-grid > nav:not(.ri-pf) { display:none; }
+  .ri-shell .ri-foot-grid > .ri-pf { grid-column:auto; border-bottom:1px solid rgba(160, 190, 255, .18); }
+  .ri-shell .ri-foot-grid > .ri-pf > ul { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .ri-shell .ri-foot-grid > .ri-pf:not(.is-open) > ul { display:none; }
+
+  /* --- Section title plate: one slim strip ------------------------------------ */
+  .ri-shell .ri-main .ri-banner, .ri-shell .ri-main .ri-banner:has(.ri-banner-facts) { flex-wrap:nowrap; align-items:center; justify-content:flex-start; gap:9px; min-height:70px; margin:12px 0 10px; padding:8px 104px 10px 12px; }
+  .ri-shell .ri-main .ri-banner :is(p, .ri-banner-star) { display:none; }
+  .ri-shell .ri-main .ri-banner .ri-banner-art, .ri-shell .ri-main .ri-banner .ri-banner-art .ri-cr-icon { width:42px; height:42px; }
+  .ri-shell .ri-main .ri-banner .ri-banner-copy, .ri-shell .ri-main .ri-banner:has(.ri-banner-facts) .ri-banner-copy { flex:none; width:auto; padding:0; }
+  .ri-shell .ri-main .ri-banner h1 { font-size:24px; white-space:nowrap; }
+  .ri-shell .ri-main .ri-banner .ri-banner-troop { top:auto; bottom:4px; right:4px; max-width:92px; height:82px; }
+  .ri-shell .ri-main .ri-banner .ri-banner-facts { display:flex; flex:1 1 auto; justify-content:flex-start; gap:10px; margin:0; }
+  .ri-shell .ri-main .ri-banner .ri-banner-facts > div { flex:none; min-width:0; padding:0; background:none; box-shadow:none; text-align:left; }
+  .ri-shell .ri-main .ri-banner .ri-banner-facts dt { font-size:11.5px; }
+  .ri-shell .ri-main .ri-banner .ri-banner-facts dd { font-size:15.5px; }
+  .ri-shell .ri-main .ri-banner .ri-banner-facts > div:nth-child(n + 3) { display:none; }
+
+  /* --- Cards: four to a row, like the game ------------------------------------- */
+  .ri-shell .ri-main .ri-cards { grid-template-columns:repeat(4, minmax(0, 1fr)) !important; gap:7px; }
+  .ri-shell .ri-main .ri-cards > .ri-card { padding:6px 4px 6px; contain-intrinsic-size:auto 142px; }
+  .ri-shell .ri-main .ri-cards > .ri-card > strong { min-height:27px; font-size:11.5px; line-height:1.15; }
+  .ri-shell .ri-main .ri-cards > .ri-card > small { padding:2px 3px; font-size:11px; }
+  .ri-shell .ri-main .ri-cards > .ri-card .ri-cost, .ri-shell .ri-main .ri-cards > .ri-card .ri-cost img { width:27px; height:27px; }
+
+  /* The card's own action stays under the thumb while its stats scroll. */
+  html[data-theme] .ri-shell .ri-inspector-body > .ri-button-secondary:last-child { position:sticky; bottom:calc(10px + env(safe-area-inset-bottom)); z-index:2; justify-self:stretch; min-height:50px; font-size:15px; }
+  html[data-theme] .ri-shell .ri-inspector-body > .ri-button-secondary:last-child:disabled { opacity:1; background:var(--ri-surface-3); color:var(--ri-sub); box-shadow:none; }
+  .ri-pp .ri-page > * { scroll-margin-top:64px; }
+
+  /* --- Home ------------------------------------------------------------------ */
+  .ri-shell .ri-main .ri-home-top .ri-section-title { flex-direction:row; }
+  .ri-door-actions { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:7px; }
+  .ri-door-actions > :first-child { grid-column:1 / -1; }
+  .ri-door-actions > :last-child:not(:first-child) { grid-column:auto; }
+  .ri-shell .ri-main .ri-door:not(.is-guest) { display:grid; grid-template-columns:58px minmax(0, 1fr); gap:10px 12px; padding:14px; }
+  .ri-shell .ri-main .ri-door:not(.is-guest) > .ri-door-copy { display:contents; }
+  .ri-shell .ri-main .ri-door:not(.is-guest) h2 { align-self:center; font-size:24px; }
+  .ri-shell .ri-main .ri-door:not(.is-guest) :is(dl, .ri-door-actions) { grid-column:1 / -1; }
+  .ri-shell .ri-main .ri-door:not(.is-guest) dl { justify-content:space-between; gap:8px; }
+  .ri-shell .ri-main .ri-door:not(.is-guest) .ri-button-secondary { padding-inline:6px; font-size:13px; }
+
+  /* --- Battles ---------------------------------------------------------------- */
+  .ri-shell .ri-main .ri-battle > summary { display:grid; grid-template-columns:44px minmax(0, 1fr) auto; gap:8px 10px; padding:9px 10px; }
+  .ri-shell .ri-main .ri-battle > summary > .ri-battle-meta { grid-column:3; grid-row:1; display:grid; justify-items:end; gap:4px; }
+  .ri-shell .ri-main .ri-battle > summary > .ri-battle-meta > svg { display:none; }
+  .ri-shell .ri-main .ri-battle > summary > .ri-deck-strip { grid-column:1 / -1; grid-row:2; }
+
+  /* --- Upgrades ----------------------------------------------------------------- */
+  .ri-shell .ri-main .ri-up-kpi { align-content:start; min-height:0; padding:10px 12px; }
+  /* Wins have their own pill lower down, so the tags show what it does not. */
+
+  /* --- Boosted cards: title and button on one line ------------------------------------ */
+  .ri-shell .ri-main .ri-boost-bar { margin:0; padding:8px 10px 8px 12px; }
+  .ri-shell .ri-main .ri-boost-bar-head { flex-flow:row nowrap; align-items:center; }
+  .ri-shell .ri-main .ri-boost-bar-title { flex-wrap:wrap; gap:3px 7px; }
+
+  /* --- Resources: the icon sits beside its name ------------------------------------ */
+  .ri-shell .ri-main .ri-res-currency-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .ri-shell .ri-main .ri-res-tile { position:relative; display:grid; grid-template-columns:30px minmax(0, 1fr); align-items:center; gap:5px 8px; padding:9px; }
+  .ri-shell .ri-main .ri-res-tile > * { grid-column:1 / -1; }
+  .ri-shell .ri-main .ri-res-tile > .ri-res-icon-stage { grid-column:1; grid-row:1; width:30px; height:30px; min-height:0; margin:0; padding:0; }
+  .ri-shell .ri-main .ri-res-tile > .ri-res-icon-stage > * { width:30px; height:30px; }
+  .ri-shell .ri-main .ri-res-tile > .ri-res-tile-head { grid-column:2; grid-row:1; margin:0; }
+
+  /* --- Clan table ---------------------------------------------------------------- */
+  .ri-shell .ri-main .ri-clan-table :is(th, td):nth-child(5) { padding-left:12px; }
+
+  /* --- My deck ------------------------------------------------------------------------ */
+  .ri-shell .ri-main .ri-active-deck .ri-mini-metrics { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:7px; }
+  .ri-shell .ri-main .ri-active-deck .ri-mini-metrics > span { grid-template-columns:minmax(0, 1fr); gap:5px; padding:9px 8px; font-size:12.5px; }
+  .ri-shell .ri-main .ri-active-deck .ri-mini-metrics strong { margin:0; font-size:17px; }
+  .ri-shell .ri-main .ri-active-deck .ri-deck-summary { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:7px; }
+
+  @media (prefers-reduced-motion:no-preference) {
+    .ri-pp[data-dir="next"] .ri-page.is-open { animation:pp-next .24s cubic-bezier(.2, .8, .2, 1); }
+    .ri-pp[data-dir="back"] .ri-page.is-open { animation:pp-back .24s cubic-bezier(.2, .8, .2, 1); }
+    .ri-sheet:popover-open { animation:pp-sheet .28s cubic-bezier(.16, .95, .3, 1); }
+    .ri-pf.is-open > ul { animation:loader-in .2s ease-out; }
+  }
+}
+@keyframes pp-next { from { opacity:0; transform:translateX(36px); } }
+@keyframes pp-back { from { opacity:0; transform:translateX(-36px); } }
+@keyframes pp-sheet { from { transform:translateY(100%); } }
+
+@media (max-width:359px) {
+  .ri-shell .ri-main { --pad:9px; }
+  .ri-shell .ri-main .ri-active-deck .ri-deck-summary-item > small { display:none; }
+  .ri-shell .ri-main .ri-active-deck .ri-deck-summary-item > span { overflow:visible; white-space:normal; }
+}
+@media (max-width:339px) {
+  .ri-shell .ri-main .ri-cards { grid-template-columns:repeat(3, minmax(0, 1fr)) !important; }
+  .ri-shell .ri-main .ri-banner .ri-banner-facts { display:none; }
+}
+@media (min-width:561px) and (max-width:760px) {
+  .ri-shell .ri-main .ri-cards { grid-template-columns:repeat(6, minmax(0, 1fr)) !important; }
+  .ri-home-events > ul { --peek:46%; }
+  .ri-shell .ri-main .ri-home-boards, .ri-meta-podium { --peek:48%; }
+}
+@media (min-width:561px) and (max-width:760px) and (min-height:501px) { .ri-shell .ri-main { --pad:18px; } }
+
+@media (max-width:760px) {
+  html[data-theme] .ri-shell .ri-main .ri-rt-results-toolbar .ri-rt-source { display:grid; grid-template-columns:auto auto auto auto; width:100%; }
+  html[data-theme] .ri-shell .ri-main .ri-rt-results-toolbar .ri-rt-source > button { min-width:0; padding-inline:6px; white-space:nowrap; }
+}
+
+@media (max-width:760px) {
+  html[data-theme] .ri-shell .ri-main .ri-fav-source { display:grid; grid-template-columns:auto auto auto; width:100%; }
+  html[data-theme] .ri-shell .ri-main .ri-fav-source > button { min-width:0; padding-inline:6px; white-space:nowrap; }
+}

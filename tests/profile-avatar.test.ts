@@ -18,9 +18,12 @@ test("player profile metadata resolves arena and clan artwork from each live pla
   assert.match(header,/raw\.arena\?\.id/);
   assert.match(header,/raw\.clan\?\.badgeId/);
   assert.match(header,/getArenaConstants\(\)/);
-  assert.match(header,/getBadgeConstants\(\)/);
+  assert.match(header,/useClanBadges\(/);
   assert.match(header,/arena" \+ arenaNumber \+ "\.png"/);
-  assert.match(header,/badges\/" \+ badge\.name \+ "\.png"/);
+  // The badge list is shared by every page that shows a clan.
+  const badges=readFileSync(new URL("../src/lib/clanBadges.ts",import.meta.url),"utf8");
+  assert.match(badges,/cr-api-assets\/badges\//);
+  assert.match(badges,/ART \+ badge\.name \+ "\.png"/);
   assert.match(header,/player\.kingLevel/);
   assert.match(header,/player\.arena/);
   assert.match(header,/player\.clan/);

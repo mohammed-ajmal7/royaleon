@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, BrainCircuit, Swords } from "lucide-react";
+import { BookOpen, BrainCircuit, Swords } from "./GameGlyphs";
 import type { Card, Snapshot } from "../lib/model";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import { assessStrategy, focusChoices, type StrategyFocus } from "../lib/deckStrategy";
@@ -9,6 +9,7 @@ import { buildDeckPlaybook } from "../lib/deckPlaybook";
 import { DeckStrategyPanel } from "./DeckStrategyPanel";
 import { DeckPlaybookPanel } from "./DeckPlaybookPanel";
 import { MatchupPanel } from "./MatchupPanel";
+import { EmptyState, PanelHead, Pill, Segment, Segmented } from "./ui";
 
 type AnalysisTab = "strategy" | "playbook" | "matchup";
 
@@ -32,14 +33,12 @@ export function DeckAnalysisSection({
 
   return (
     <section className="ri-panel ri-deck-analysis" aria-labelledby="ri-deck-analysis-heading">
-      <div className="ri-section-title ri-deck-analysis-head">
-        <div>
-          <h2 id="ri-deck-analysis-heading">
-            <BrainCircuit size={18} aria-hidden="true" /> Deck Analysis
-          </h2>
-          <p>Inspect strategy, game plan, and opponent matchups for your active deck.</p>
-        </div>
-
+      <PanelHead
+        className="ri-deck-analysis-head"
+        id="ri-deck-analysis-heading"
+        title={<><BrainCircuit size={18} aria-hidden="true" /> Deck Analysis</>}
+        sub="Inspect strategy, game plan, and opponent matchups for your active deck."
+      >
         {deck.length === 8 && (
           <div className="ri-lab-context-pills">
             {playbook?.title && <span className="ri-status">{playbook.title}</span>}
@@ -47,47 +46,32 @@ export function DeckAnalysisSection({
             <span>{deck.filter((c) => c.specialSlot).length}/3 special slots</span>
           </div>
         )}
-      </div>
+      </PanelHead>
 
-      <div className="ri-analysis-tabs" role="tablist" aria-label="Selected deck analysis">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "strategy"}
-          className={tab === "strategy" ? "is-active" : ""}
-          onClick={() => setTab("strategy")}
+      <Segmented bare label="Selected deck analysis" role="tablist" className="ri-analysis-tabs">
+        <Segment tab active={tab === "strategy"} onClick={() => setTab("strategy")}
         >
           <BrainCircuit size={15} aria-hidden="true" />
           <span>Strategy</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "playbook"}
-          className={tab === "playbook" ? "is-active" : ""}
-          onClick={() => setTab("playbook")}
+        </Segment>
+        <Segment tab active={tab === "playbook"} onClick={() => setTab("playbook")}
         >
           <BookOpen size={15} aria-hidden="true" />
           <span>Playbook</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "matchup"}
-          className={tab === "matchup" ? "is-active" : ""}
-          onClick={() => setTab("matchup")}
+        </Segment>
+        <Segment tab active={tab === "matchup"} onClick={() => setTab("matchup")}
         >
           <Swords size={15} aria-hidden="true" />
           <span>Matchup Lab</span>
-        </button>
-      </div>
+        </Segment>
+      </Segmented>
 
       {tab === "strategy" && (
         <div className="ri-lab-analysis">
           {strategy ? (
             <DeckStrategyPanel report={strategy} showCards />
           ) : (
-            <p className="ri-muted">Choose eight cards above to see a strategy assessment.</p>
+            <EmptyState title="Your deck is not complete">Choose eight cards above to see a strategy assessment.</EmptyState>
           )}
         </div>
       )}
@@ -98,15 +82,13 @@ export function DeckAnalysisSection({
             <span className="ri-tiny ri-muted">Game plan focus:</span>
             <div className="ri-chip-row" role="group" aria-label="Playbook focus">
               {focusChoices.map(({ value, label }) => (
-                <button
+                <Pill
                   key={value}
-                  type="button"
-                  className={"ri-chip" + (focus === value ? " is-active" : "")}
-                  aria-pressed={focus === value}
+                  active={focus === value}
                   onClick={() => setFocus(value)}
                 >
                   {label}
-                </button>
+                </Pill>
               ))}
             </div>
           </div>

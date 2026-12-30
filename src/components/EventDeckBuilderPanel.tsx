@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Calendar, Check, RefreshCw, Sparkles, Trophy } from "lucide-react";
+import { Calendar, Check, RefreshCw, Sparkles, Trophy } from "./GameGlyphs";
 import type { Card } from "../lib/model";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import { key } from "../lib/engine";

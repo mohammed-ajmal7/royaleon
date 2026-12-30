@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
-  <title>Damage blast</title>
-  <rect x="1" y="1" width="46" height="46" rx="11" fill="#19283d"/>
-  <path d="M3 11q0-8 8-8h26" stroke="#49627e" stroke-width="1" fill="none" opacity=".75"/>
-  <path d="M24 4.5 28.4 12l8.2-4-1.1 9.1L44 21l-7.8 5.2 3.4 8.4-9-1.1L24 42l-4.6-8.1-8.5 3.4 1.2-8.7L4 24l7.9-5.2-3.5-8.1 9 1.1Z" fill="#ffb33b" stroke="#d96d25" stroke-width="1.5" stroke-linejoin="round"/>
-  <path d="m24 10 3.8 8.5 8.4-1.8-4.8 7.2 6.1 6.2-8.7-.2-3.6 8-3.1-8.1-8.7.8 5.3-6.8-5.4-6.7 8.7 1.2Z" fill="#f36c35" stroke="#c94e2d" stroke-width="1.1" stroke-linejoin="round"/>
-  <path d="m24.4 17.2 2.1 4.4 4.7-1-2.7 4 3.4 3.4-4.8-.1-2 4.5-1.7-4.5-4.8.5 2.9-3.8-3-3.7 4.8.7Z" fill="#fff6d7"/>
-  <path d="m8 14-2.5-2M40 12l2.3-2M7 34l-2.8 1.3m36.2-1.1 2.7 1.6" stroke="#ffd37a" stroke-width="2" stroke-linecap="round"/>
-</svg>

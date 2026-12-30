@@ -92,7 +92,7 @@ const samplePlayer: Snapshot = {
   cap: 16,
 };
 
-test("custom Battle Gauntlet cursor PNG assets exist and theme.css wires cursor + cosmic tokens", () => {
+test("sword pointer PNG assets exist and theme.css wires cursor + cosmic tokens", () => {
   const defaultCursorUrl = new URL("../public/brand/royaleon-cursor.png", import.meta.url);
   const hoverCursorUrl = new URL("../public/brand/royaleon-cursor-hover.png", import.meta.url);
   assert.equal(existsSync(defaultCursorUrl), true);
@@ -100,7 +100,7 @@ test("custom Battle Gauntlet cursor PNG assets exist and theme.css wires cursor 
 
   const theme = readFileSync(new URL("../src/app/theme.css", import.meta.url), "utf8");
   assert.match(theme, /--royaleon-cursor-default: url\(\/brand\/royaleon-cursor\.png\) 4 3, auto/);
-  assert.match(theme, /--royaleon-cursor-hover: url\(\/brand\/royaleon-cursor-hover\.png\) 13 2, pointer/);
+  assert.match(theme, /--royaleon-cursor-hover: url\(\/brand\/royaleon-cursor-hover\.png\) 4 3, pointer/);
   assert.match(theme, /font-family: "Clash Royale Display"/);
   for (const weight of ["light", "regular", "bold", "heavy"]) {
     assert.equal(existsSync(new URL(`../public/fonts/clash-royale-${weight}.otf`, import.meta.url)), true);
@@ -161,7 +161,7 @@ test("buildAppNotifications emits boost alerts, upgrade priority, battle streaks
 test("CommandHeader renders icon navigation, ⌘K search, cursor toggle, notifications, and account dropdown", () => {
   const html = renderToStaticMarkup(
     React.createElement(CommandHeader, {
-      navItems: ["Profile", "Cards", "Decks", "Battles", "Clan", "Meta"],
+      navItems: ["Home", "Meta", "Profile", "Battles", "Clan", "Cards", "Decks"],
       tab: "Profile",
       onSelectTab: () => {},
       player: samplePlayer,
@@ -201,7 +201,7 @@ test("HubShowcase renders RoyaleTools-style hero for guests and compact doors+ti
     }),
   );
 
-  assert.match(guestHtml, /Clash Royale tools,/);
+  assert.match(guestHtml, /<h1[^>]*>Everything Clash Royale,/);
   assert.match(guestHtml, /#YOURTAG, a tool or a card/);
   assert.match(guestHtml, /Decks/);
   assert.match(guestHtml, /Cards/);
@@ -258,7 +258,7 @@ test("official Clash Royale app UI sprites exist and render across CommandHeader
 
   const headerHtml = renderToStaticMarkup(
     React.createElement(CommandHeader, {
-      navItems: ["Profile", "Cards", "Decks", "Battles", "Clan", "Meta"],
+      navItems: ["Home", "Meta", "Profile", "Battles", "Clan", "Cards", "Decks"],
       tab: "Decks",
       onSelectTab: () => {},
       player: samplePlayer,
@@ -302,9 +302,17 @@ test("official Clash Royale app UI sprites exist and render across CommandHeader
 
   // Viewport lock, heading-only Clash Royale font, and compact 8-card grid CSS rules
   const theme = readFileSync(new URL("../src/app/theme.css", import.meta.url), "utf8");
-  assert.match(theme, /height:\s*100dvh;\s*min-height:\s*0 !important;\s*overflow:\s*hidden;/);
+  assert.match(theme, /\.ri-shell \{\s*height:\s*calc\(100dvh \/ var\(--z, 1\)\);\s*min-height:\s*0 !important;\s*overflow:\s*hidden;/);
   assert.match(theme, /\.ri-main\s*\{[\s\S]*overflow-y:\s*auto;/);
   assert.match(theme, /\.royal-app \.sidebar\s*\{[\s\S]*overflow-y:\s*auto;/);
   assert.match(theme, /\.ri-overview-deck \.ri-overview-deck-grid\s*\{[\s\S]*max-width:\s*440px;/);
   assert.doesNotMatch(theme, /\.ri-shell \*:not\(svg\)/);
+});
+
+test("a door's shine stays inside its own plate", () => {
+  const battle = readFileSync(new URL("../src/app/arena/battle.css", import.meta.url), "utf8");
+  // Doors let their characters lean out, so nothing would clip a strip that slides past the edge.
+  assert.match(battle, /\.ri-hub-door::after \{[^}]*inset:0;[^}]*\}/);
+  assert.match(battle, /\.ri-hub-door:hover::after \{ animation:battle-door-shine/);
+  assert.match(battle, /@keyframes battle-door-shine \{[^@]*background-position/);
 });

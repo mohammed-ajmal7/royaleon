@@ -1,0 +1,281 @@
+/* ==========================================================================
+   Arena sections — headquarters, collection, laboratory, battles, clan, meta.
+   ========================================================================== */
+
+/* --- Headquarters: player hero -------------------------------------------- */
+.ri-shell .ri-main .ri-profile {
+  position:relative;
+  grid-template-columns:124px minmax(0, 1fr) minmax(280px, 330px);
+  grid-template-rows:auto auto;
+  grid-template-areas:"avatar heading road" "avatar stats meta";
+  align-items:center;
+  gap:12px 22px;
+  padding:20px 22px 24px;
+  border-color:rgba(255, 214, 92, .72);
+  border-radius:var(--ri-r-xl);
+  overflow:hidden;
+  background:
+    linear-gradient(95deg, rgba(4, 13, 46, .1), rgba(4, 13, 46, .5)),
+    var(--arena-tiles),
+    linear-gradient(180deg, #2f78ec, #133b97);
+  color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255, 255, 255, .5), inset 0 0 0 3px rgba(255, 201, 51, .16), inset 0 -5px 0 rgba(3, 9, 30, .3), 0 0 0 2px var(--ri-ink-line), var(--ri-shadow-soft);
+}
+.ri-shell .ri-main .ri-profile > .ri-profile-avatar-wrap {
+  grid-area:avatar;
+  width:124px;
+  height:124px;
+  padding:5px;
+  border:0;
+  border-radius:24px;
+  background:linear-gradient(180deg, #fff1b8, var(--ri-gold) 45%, #c97a08);
+  box-shadow:0 0 0 2px var(--ri-ink-line), inset 0 -4px 0 rgba(120, 62, 0, .4), 0 8px 16px rgba(2, 7, 26, .4);
+}
+.ri-shell .ri-main .ri-profile .ri-profile-avatar { border-radius:19px; background:linear-gradient(180deg, #7fc0ff, #1f56c4); }
+.ri-profile-level { grid-area:avatar; align-self:end; justify-self:end; z-index:1; position:relative; display:grid; place-items:center; width:46px; height:46px; margin:0 -13px -9px 0; }
+.ri-profile-level > * { grid-area:1 / 1; }
+.ri-profile-level b { position:relative; color:#fff; font:700 17px/1 var(--ri-font-clash); text-shadow:0 2px 0 rgba(3, 30, 70, .8), 0 0 3px rgba(3, 30, 70, .9); }
+.ri-shell .ri-main .ri-profile .ri-profile-heading { display:contents; }
+.ri-shell .ri-main .ri-profile .ri-profile-title-row { grid-area:heading; flex-wrap:wrap; align-items:baseline; gap:4px 12px; min-height:0; align-self:end; }
+.ri-shell .ri-main .ri-profile-title-row h2 { color:#fff; font-size:clamp(28px, 3.6vw, 44px); font-weight:900; line-height:1.05; letter-spacing:0; text-shadow:0 3px 0 rgba(3, 9, 30, .55); }
+.ri-profile-tag { color:#d9e8ff; font-size:14px; font-weight:650; letter-spacing:.02em; }
+.ri-shell .ri-main .ri-profile .ri-profile-stats { grid-area:stats; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:8px; justify-content:stretch; }
+.ri-shell .ri-main .ri-profile :is(.ri-profile-stat, .ri-profile-meta-item) {
+  border:0;
+  border-radius:var(--ri-r-md);
+  background:rgba(3, 12, 44, .52);
+  color:#fff;
+  box-shadow:inset 0 2px 5px rgba(2, 7, 26, .4), inset 0 0 0 1px rgba(255, 255, 255, .13);
+}
+.ri-shell .ri-main .ri-profile .ri-profile-stat { display:grid; grid-template-columns:32px minmax(0, 1fr); align-items:center; gap:0 8px; padding:9px 10px; }
+.ri-shell .ri-main .ri-profile .ri-profile-stat-icon { grid-row:1 / 3; }
+.ri-shell .ri-main .ri-profile .ri-profile-stat-icon .ri-cr-icon { width:32px; height:32px; }
+.ri-shell .ri-main .ri-profile .ri-profile-stat-label { align-self:end; color:#cfe1ff !important; font-size:12px; font-weight:600; }
+.ri-shell .ri-main .ri-profile .ri-profile-stat strong { align-self:start; color:#fff; font:700 16px/1.2 var(--ri-font-clash); }
+.ri-shell .ri-main .ri-profile .ri-profile-meta { grid-area:meta; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; width:100%; }
+.ri-shell .ri-main .ri-profile .ri-profile-meta-item { flex-direction:column; justify-content:center; gap:4px; min-height:0; padding:9px 8px; text-align:center; }
+.ri-shell .ri-main .ri-profile .ri-profile-meta-icon, .ri-shell .ri-main .ri-profile .ri-profile-meta-icon img { flex:none; width:34px; height:34px; color:#fff; }
+.ri-shell .ri-main .ri-profile .ri-profile-meta-copy { width:100%; flex:none; }
+.ri-shell .ri-main .ri-profile .ri-profile-meta-copy small { color:#cfe1ff !important; font-size:11.5px; font-weight:600; letter-spacing:0; text-transform:none; }
+.ri-shell .ri-main .ri-profile .ri-profile-meta-copy strong { color:#fff; font-size:13.5px; font-weight:750; }
+.ri-profile-road { grid-area:road; align-self:end; display:grid; gap:7px; }
+.ri-profile-road-copy { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:2px 10px; font-size:13px; color:#d9e8ff; }
+.ri-profile-road-copy strong { color:#fff; font-weight:750; }
+.ri-profile-road-track { height:16px; padding:3px; border-radius:9px; background:rgba(3, 10, 36, .72); box-shadow:inset 0 2px 4px rgba(2, 7, 26, .6), 0 0 0 1px rgba(255, 255, 255, .16); }
+.ri-profile-road-track > span { display:block; height:100%; border-radius:6px; background:linear-gradient(180deg, #ffe88e, #ffbd24 55%, #ee970a); box-shadow:inset 0 1px 0 rgba(255, 255, 255, .6); transition:width .5s cubic-bezier(.2, .8, .2, 1); }
+
+/* --- Headquarters: layout ------------------------------------------------- */
+.ri-shell .ri-main .ri-hub-doors { gap:12px; }
+.ri-shell .ri-main .ri-hub-door {
+  min-height:84px;
+  padding:12px 14px 15px;
+  border:1px solid rgba(255, 255, 255, .42);
+  border-radius:var(--ri-r-lg);
+  background-size:auto;
+  box-shadow:inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -4px 0 rgba(3, 9, 30, .3), 0 0 0 2px var(--ri-ink-line);
+  transition:transform var(--ri-smooth), box-shadow var(--ri-smooth);
+}
+.ri-shell .ri-main .ri-hub-door.is-decks { background-image:var(--arena-tiles), linear-gradient(180deg, #22aef0, #0a5f9f); }
+.ri-shell .ri-main .ri-hub-door.is-cards { background-image:var(--arena-tiles), linear-gradient(180deg, #a262fb, #5524ab); }
+.ri-shell .ri-main .ri-hub-door.is-battles { background-image:var(--arena-tiles), linear-gradient(180deg, #ff7443, #a52c13); }
+.ri-shell .ri-main .ri-hub-door.is-clan { background-image:var(--arena-tiles), linear-gradient(180deg, #28c37d, #0c6d49); }
+.ri-shell .ri-main .ri-hub-door-art { width:60px; height:60px; border-radius:0; background:none; }
+.ri-shell .ri-main .ri-hub-door-art .ri-cr-icon { width:58px; height:58px; filter:drop-shadow(0 4px 3px rgba(3, 9, 30, .45)); }
+.ri-hub-door-copy strong { font-size:20px; text-shadow:0 2px 0 rgba(3, 9, 30, .5); }
+.ri-hub-door-copy small { color:#fff; font-size:12.5px; line-height:1.35; }
+.ri-shell .ri-main .ri-hub-door:active { transform:translateY(2px); }
+.ri-shell .ri-main .ri-hub-season-pill { padding:9px 16px 12px; border-radius:var(--ri-r-md); }
+.ri-hub-season-meta { font-size:13.5px; }
+.ri-hub-season-digits strong { color:var(--ri-text); font:700 18px/1 var(--ri-font-clash); }
+.ri-hub-season-digits { font-size:13px; }
+
+.ri-overview-deck-title h2 { display:flex; align-items:center; gap:8px; }
+.ri-shell .ri-main .ri-overview-deck-chip { border-radius:8px; font-size:12px; }
+.ri-shell .ri-main .ri-overview-deck .ri-overview-deck-grid { margin-inline:auto; }
+
+.ri-hq-side { display:grid; align-content:start; gap:16px; min-width:0; }
+.ri-hq-side ul { display:grid; gap:7px; margin:0; padding:0; list-style:none; }
+.ri-hq-head { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:40px; margin-bottom:10px; }
+.ri-shell .ri-main .ri-hq-head h2 { display:flex; align-items:center; gap:9px; font-size:19px; }
+.ri-hq-form { display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:5px; margin-bottom:11px; }
+.ri-hq-form > span { display:grid; place-items:center; height:28px; border-radius:7px; color:#fff; font:700 14px/1 var(--ri-font-clash); box-shadow:inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -2px 0 rgba(3, 9, 30, .3); background:#5e78ab; }
+.ri-hq-form > .is-win { background:linear-gradient(180deg, #2fb873, #0f7f49); }
+.ri-hq-form > .is-loss { background:linear-gradient(180deg, #e65550, #a82427); }
+.ri-hq-battle, .ri-hq-alert {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  width:100%;
+  min-height:52px;
+  padding:7px 12px;
+  border:1px solid var(--ri-border);
+  border-radius:var(--ri-r-md);
+  background:var(--ri-surface-2);
+  color:var(--ri-text);
+  text-align:left;
+  transition:border-color var(--ri-fast), background-color var(--ri-fast);
+}
+.ri-hq-battle:hover, .ri-hq-alert:hover { border-color:var(--ri-accent); background:var(--ri-accent-soft); }
+.ri-hq-battle.is-win { background:linear-gradient(90deg, color-mix(in srgb, #1fae69 30%, var(--ri-surface-2)), var(--ri-surface-2) 62%); }
+.ri-hq-battle.is-loss { background:linear-gradient(90deg, color-mix(in srgb, #e04646 28%, var(--ri-surface-2)), var(--ri-surface-2) 62%); }
+.ri-hq-battle-copy, .ri-hq-alert > span { display:grid; gap:2px; flex:1 1 auto; min-width:0; }
+.ri-hq-battle-copy strong { overflow:hidden; font-size:14px; text-overflow:ellipsis; white-space:nowrap; }
+.ri-hq-battle-copy small, .ri-hq-alert small { color:var(--ri-sub); font-size:12px; line-height:1.4; }
+.ri-hq-crowns { display:inline-flex; align-items:center; gap:5px; flex:none; font:700 16px/1 var(--ri-font-clash); }
+.ri-hq-crowns i { font-style:normal; opacity:.6; }
+.ri-hq-delta { display:inline-flex; align-items:center; justify-content:flex-end; gap:4px; flex:none; min-width:52px; font-size:13px; font-weight:800; font-variant-numeric:tabular-nums; }
+.ri-hq-battle.is-win .ri-hq-delta { color:var(--ri-success); }
+.ri-hq-battle.is-loss .ri-hq-delta { color:var(--ri-danger); }
+.ri-hq-alert strong { font-size:14px; }
+.ri-hq-alert > svg { flex:none; color:var(--ri-sub); }
+.ri-hq-empty { margin:0; padding:18px; border-radius:var(--ri-r-md); background:var(--ri-surface-2); text-align:center; }
+
+.ri-shell .ri-main .ri-pqa-card { transition:transform var(--ri-smooth), box-shadow var(--ri-smooth); text-align:left; }
+.ri-shell .ri-main .ri-pqa-card:hover { transform:translateY(-3px); }
+.ri-shell .ri-main .ri-pqa-title { font-size:20px; text-shadow:var(--ri-title-shadow); }
+.ri-shell .ri-main .ri-pqa-eyebrow { font-size:13px; font-weight:700; letter-spacing:0; text-transform:none; color:var(--ri-sub); }
+
+@media (min-width:1100px) {
+  .ri-shell .ri-main .ri-overview-stack { display:grid; grid-template-columns:minmax(0, 1.32fr) minmax(0, 1fr); align-items:start; }
+  .ri-overview-stack > *, .ri-overview-stack > .ri-pp > .ri-page > * { grid-column:1 / -1; }
+  .ri-overview-stack > .ri-pp > .ri-page > .ri-overview-deck { grid-column:1; align-self:stretch; }
+  .ri-overview-stack > .ri-pp > .ri-page > .ri-hq-side { grid-column:2; align-self:stretch; grid-template-rows:auto 1fr; }
+}
+@media (min-width:1100px) and (max-width:1379px) {
+  .ri-shell .ri-main .ri-profile .ri-profile-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width:1099px) {
+  .ri-shell .ri-main .ri-profile { grid-template-columns:112px minmax(0, 1fr); grid-template-areas:"avatar heading" "avatar road" "stats stats" "meta meta"; gap:10px 20px; }
+  .ri-shell .ri-main .ri-profile > .ri-profile-avatar-wrap { width:112px; height:112px; border-radius:22px; }
+  .ri-shell .ri-main .ri-profile .ri-profile-stats { margin-top:6px; }
+  .ri-shell .ri-main .ri-profile .ri-profile-meta-item { flex-direction:row; text-align:left; justify-content:flex-start; padding:9px 12px; }
+}
+@media (max-width:760px) {
+  .ri-shell .ri-main .ri-profile { grid-template-columns:86px minmax(0, 1fr); padding:14px 13px 18px; gap:8px 16px; border-radius:18px; }
+  .ri-shell .ri-main .ri-profile > .ri-profile-avatar-wrap { width:86px; height:86px; padding:4px; border-radius:18px; }
+  .ri-shell .ri-main .ri-profile .ri-profile-avatar { border-radius:14px; }
+  .ri-shell .ri-main .ri-profile .ri-profile-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+  .ri-shell .ri-main .ri-profile .ri-profile-meta { grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  .ri-shell .ri-main .ri-profile .ri-profile-meta-item { flex-direction:column; justify-content:center; padding:8px 4px; text-align:center; }
+  .ri-shell .ri-main .ri-profile .ri-profile-meta-copy strong { font-size:12.5px; white-space:normal; }
+  .ri-profile-road-copy { font-size:12px; }
+  .ri-shell .ri-main .ri-hub-doors { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:9px; }
+  .ri-shell .ri-main .ri-hub-door { min-height:66px; padding:8px 10px 12px; gap:9px; }
+  .ri-shell .ri-main .ri-hub-door-art, .ri-shell .ri-main .ri-hub-door-art .ri-cr-icon { width:42px; height:42px; }
+  .ri-hub-door-copy strong { font-size:17px; }
+  .ri-hub-door-copy small { display:none; }
+  .ri-hq-side { gap:12px; }
+  .ri-shell .ri-main .ri-panel { padding:15px 13px 18px; }
+}
+
+/* --- Collection toolbar: one plate, filters left, sorting right ----------- */
+.ri-shell .ri-main .ri-cards-toolbar { display:flex; flex-direction:column; gap:14px; padding:16px 18px 20px; }
+.ri-shell .ri-main .ri-cards-toolbar .ri-filterbar { padding:0; border:0; background:none; box-shadow:none; }
+.ri-shell .ri-main .ri-cards-toolbar .ri-card-search input { border:0; background:transparent; }
+.ri-shell .ri-main .ri-cards-toolbar .ri-filter-group-label { font-size:13px; font-weight:700; letter-spacing:0; text-transform:none; color:var(--ri-sub); }
+.ri-shell .ri-main .ri-cards-toolbar > :last-child:not(.ri-filterbar) { margin:0; padding:14px 0 0; border-top:1px solid var(--ri-border); }
+
+/* --- Guest landing -------------------------------------------------------- */
+.ri-shell .ri-main .ri-hub-hero-clean { gap:24px; padding-top:clamp(20px, 6vh, 64px); }
+.ri-shell .ri-main .ri-hub-display-title { max-width:16ch; font-size:clamp(38px, 6.2vw, 76px); line-height:1; color:#fff; text-shadow:0 4px 0 rgba(3, 9, 30, .55); text-wrap:balance; }
+.ri-shell .ri-main .ri-hub-display-title span { background:none; color:var(--ri-gold); }
+.ri-shell .ri-main .ri-hub-kicker { padding:6px 14px; background:rgba(3, 12, 42, .5); color:#d3e3ff; font-size:13px; font-weight:650; }
+html[data-theme] .ri-shell .ri-hub-search-bar { width:min(620px, 100%); padding:7px 7px 7px 18px; border:1px solid #fff; border-radius:16px; background:#f6faff; color:#0d2150; box-shadow:0 0 0 2px var(--ri-ink-line), inset 0 -3px 0 rgba(18, 52, 122, .2), var(--ri-shadow-hover); }
+html[data-theme] .ri-shell .ri-hub-search-bar input { min-height:46px; color:#0d2150; font-size:17px; }
+.ri-hub-search-bar input::placeholder { color:#566c98; }
+.ri-shell .ri-main .ri-hub-search-submit { width:50px; height:46px; border:1px solid #fff0b0; border-radius:11px; background:linear-gradient(180deg, var(--ri-gold-bright), #f5a10f); color:var(--ri-gold-ink); box-shadow:inset 0 -3px 0 rgba(150, 82, 0, .5); }
+.ri-shell .ri-main .ri-hub-vault-pill { min-height:44px; padding:8px 18px; border-radius:var(--ri-r-md); color:var(--ri-text); font-size:13.5px; }
+.ri-shell .ri-main .ri-hub-clock-tile { border-radius:10px; background:var(--ri-surface-2); }
+.ri-shell .ri-main .ri-hub-clock-tile strong { color:var(--ri-text); font-size:26px; }
+
+/* --- Decks: the active deck beside its vital signs ------------------------ */
+.ri-shell .ri-main .ri-active-deck .ri-mini-metrics { display:grid; grid-template-columns:minmax(0, 1fr); justify-items:stretch; gap:8px; width:100%; max-width:none; margin:0; }
+.ri-shell .ri-main .ri-active-deck .ri-mini-metrics > span { width:100%; max-width:none; display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:baseline; gap:8px; padding:11px 14px 13px; border:1px solid var(--ri-border); border-radius:var(--ri-r-md); background:var(--ri-surface-2); color:var(--ri-sub); font-size:14px; font-weight:650; }
+.ri-shell .ri-main .ri-active-deck .ri-mini-metrics strong { color:var(--ri-text); font:700 18px/1 var(--ri-font-clash); }
+.ri-active-deck .ri-mini-metrics i { grid-column:1 / -1; height:10px; border-radius:6px; background:linear-gradient(90deg, #2f8dff, #6fe0ff) 0 / calc(var(--score, 0) * 1%) 100% no-repeat, var(--ri-surface-3); }
+.ri-shell .ri-main .ri-active-deck .ri-deck-summary { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin:0; }
+.ri-shell .ri-main .ri-active-deck .ri-deck-summary-item { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:4px 9px; padding:12px 14px; border-radius:var(--ri-r-md); font-size:13px; }
+.ri-shell .ri-main .ri-active-deck .ri-deck-summary-item strong { grid-column:1 / 3; grid-row:2; font:700 26px/1 var(--ri-font-clash); }
+.ri-shell .ri-main .ri-active-deck .ri-deck-stats-row { display:grid; grid-template-columns:minmax(0, 1fr); justify-content:stretch; gap:10px; align-content:start; width:100%; margin:0; }
+.ri-active-deck .ri-deck-stats-row > * { width:100%; max-width:none; }
+@media (max-width:999px) { .ri-shell .ri-main .ri-active-deck > .ri-deck-stats-row { margin-top:14px; } }
+@media (min-width:1000px) {
+  .ri-shell .ri-main .ri-active-deck { display:grid; grid-template-columns:minmax(0, 580px) minmax(0, 1fr); gap:0 26px; }
+  .ri-active-deck > * { grid-column:1; }
+  .ri-active-deck > .ri-section-title { grid-column:1 / -1; }
+  .ri-active-deck > .ri-deck-stats-row { grid-column:2; grid-row:2 / span 4; align-self:stretch; grid-template-rows:minmax(0, 3fr) minmax(0, 1fr); }
+  .ri-shell .ri-main .ri-active-deck > .ri-deck-stats-row > .ri-mini-metrics { align-self:stretch; align-content:stretch; height:100%; grid-auto-rows:1fr; }
+  .ri-shell .ri-main .ri-active-deck .ri-mini-metrics > span { align-content:center; padding-inline:18px; }
+}
+
+/* --- Battles: decks get the width, modes sit above them ------------------- */
+.ri-shell .ri-main .ri-bi-panel .ri-revamp-two-col { grid-template-columns:minmax(0, 1fr); }
+.ri-shell .ri-main .ri-bi-panel .ri-bi-deck-list { grid-template-columns:repeat(auto-fill, minmax(min(100%, 430px), 1fr)); gap:12px; align-items:start; }
+
+/* --- Upgrade intelligence ------------------------------------------------- */
+.ri-shell .ri-main .ri-up-row { border-radius:var(--ri-r-md); background:linear-gradient(180deg, color-mix(in srgb, var(--ri-surface-3) 34%, var(--ri-surface-2)), var(--ri-surface-2)); }
+.ri-shell .ri-main .ri-up-row:hover { border-color:var(--ri-accent); }
+@media (min-width:900px) { .ri-shell .ri-main .ri-res-magic-grid { grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+.ri-shell .ri-main .ri-res-icon-stage { min-height:64px; }
+.ri-shell .ri-main .ri-res-icon-stage > * { transform:scale(1.35); }
+
+/* --- Tables: clan roster, comparison, progress, API ----------------------- */
+html[data-theme] .ri-shell .ri-main :is(.ri-revamp-table, .ri-clan-table, .ri-pt-table, .ri-pc-table, .ri-api-table) th { background:color-mix(in srgb, var(--ri-surface-3) 70%, var(--ri-surface-2)); color:var(--ri-text); font-size:12.5px; font-weight:700; letter-spacing:0; text-transform:none; }
+.ri-shell .ri-main .ri-clan-table td { font-size:14px; }
+.ri-shell .ri-main .ri-rank-badge { border-radius:8px; font:700 14px/1.3 var(--ri-font-clash); }
+.ri-shell .ri-main .ri-revamp-facts { font-size:14px; }
+.ri-shell .ri-main .ri-revamp-hero .ri-profile-icon img { width:52px; height:52px; }
+
+/* --- Deck laboratory: five builders, five colours, one frame -------------- */
+.ri-lab-tabs button:nth-child(1), .ri-lab-global { --tool:#b46cff; --tool-deep:#5a22a8; }
+.ri-lab-tabs button:nth-child(2), .ri-lab-analysis:has(.ri-fav-panel) { --tool:#38d08a; --tool-deep:#0c6f49; }
+.ri-lab-tabs button:nth-child(3), .ri-lab-collection { --tool:#4e9dff; --tool-deep:#17499f; }
+.ri-lab-tabs button:nth-child(4), .ri-lab-analysis:has(.ri-sync-panel) { --tool:#27c9e8; --tool-deep:#0b6480; }
+.ri-lab-tabs button:nth-child(5), .ri-lab-analysis:has(.ri-exc-panel) { --tool:#ffbe2e; --tool-deep:#96580a; }
+
+/* --- Battle log ----------------------------------------------------------- */
+.ri-shell .ri-main .ri-battle { border:1px solid var(--ri-border); border-left:5px solid var(--ri-muted); border-radius:var(--ri-r-md); background:var(--ri-surface-2); }
+.ri-shell .ri-main .ri-battle.is-win { border-left-color:#2fc67f; background:linear-gradient(90deg, color-mix(in srgb, #1fae69 22%, var(--ri-surface-2)), var(--ri-surface-2) 46%); }
+.ri-shell .ri-main .ri-battle.is-loss { border-left-color:#ee5a55; background:linear-gradient(90deg, color-mix(in srgb, #e04646 21%, var(--ri-surface-2)), var(--ri-surface-2) 46%); }
+.ri-shell .ri-main .ri-battle > summary { min-height:58px; }
+.ri-shell .ri-main .ri-battle-name strong { font-size:15px; }
+.ri-shell .ri-main .ri-battle-name small { font-size:12.5px; }
+.ri-shell .ri-main .ri-battle-crowns { font:700 15px/1 var(--ri-font-clash); }
+.ri-shell .ri-main .ri-battle-result { border-radius:8px; font-weight:800; }
+.ri-shell .ri-main .ri-bi-form-pills > * { min-width:28px; min-height:28px; border-radius:7px; font:700 13px/1 var(--ri-font-clash); }
+
+@media (max-width:400px) {
+  /* The rating chip drops under the label instead of squeezing it. */
+  .ri-shell .ri-main .ri-active-deck > .ri-deck-stats-row { min-width:0; }
+  .ri-shell .ri-main .ri-active-deck .ri-deck-stats-row small, .ri-shell .ri-main .ri-active-deck .ri-deck-stats-row em { overflow-wrap:normal; }
+}
+
+/* --- Phone: magic items get two columns so their steppers fit -------------- */
+@media (max-width:760px) {
+  .ri-shell .ri-main .ri-res-magic-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+  .ri-shell .ri-main .ri-res-magic-grid > * { min-width:0; }
+}
+
+/* Deck analysis: the chosen tab reads as pressed, panels sit close to it. */
+html[data-theme] .ri-shell .ri-main .ri-analysis-tabs button { min-height:46px; color:var(--ri-sub); font:700 15px/1.15 var(--ri-font-clash); }
+html[data-theme] .ri-shell .ri-main .ri-analysis-tabs button.is-active { border-color:#a9d2ff; background:linear-gradient(180deg, #4b93ff, #2264dc); color:#fff; box-shadow:inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 -2px 0 rgba(5, 28, 92, .42); }
+html[data-theme] .ri-shell .ri-main .deck-play-warning { border:1px solid color-mix(in srgb, var(--ri-warning) 38%, transparent); background:color-mix(in srgb, var(--ri-warning) 11%, var(--ri-surface-2)); color:var(--ri-warning); }
+@media (max-width:760px) { html[data-theme] .ri-shell .ri-main .ri-analysis-tabs button { padding-inline:5px; font-size:13px; } }
+@media (max-width:760px) {
+  .ri-shell .ri-main .ri-bi-form-pills { display:grid; grid-template-columns:repeat(10, minmax(0, 1fr)); gap:4px; width:100%; }
+  .ri-shell .ri-main .ri-bi-form-pills > * { min-width:0; width:auto; }
+}
+
+/* --- Player comparison: the page never widens; only the table scrolls ------ */
+.ri-shell .ri-main .ri-pc-panel { grid-template-columns:minmax(0, 1fr); }
+.ri-shell .ri-main .ri-pc-panel > * { min-width:0; }
+@media (max-width:760px) {
+  .ri-shell .ri-main .ri-pc-table :is(th, td) { padding:9px 7px; font-size:12.5px; white-space:normal; }
+}
+.ri-pc-deck-box .ri-overview-slot-pill > span { display:none; }
+
+/* --- Deck analysis: panels follow their tabs without dead space ------------ */
+.ri-shell .ri-main .ri-deck-analysis .ri-lab-analysis { margin:0; padding:0; border:0; }
+.ri-shell .ri-main .reasoned-deck > .reasoned-detail { margin:0; }
+
+/* --- Global Deck Finder ---------------------------------------------------- */

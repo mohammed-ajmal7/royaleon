@@ -155,7 +155,7 @@ test("all-level view uses one combined Base versus Evolution/Hero comparison tab
   assert.ok(component.includes("ri-level-row-current"));
   assert.ok(component.includes("cell.delta"));
   assert.ok(component.includes("ri-level-table-track"));
-  assert.ok(component.includes('style={{width:ratio+"%"}}'));
+  assert.ok(component.includes('<Fill pct={ratio}/>'));
 
   assert.ok(css.includes(".ri-level-table-heading"));
   assert.ok(css.includes(".ri-level-metric-icon.is-health"));

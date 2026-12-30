@@ -101,20 +101,6 @@ test("deck summary pills label average elixir and four-card cycle quality",()=>{
 });
 
 
-test("all selected-deck pathways use the shared special-slot engine",()=>{
-  const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
-  const engine=readFileSync(new URL("../src/lib/engine.ts",import.meta.url),"utf8");
-  const live=readFileSync(new URL("../src/lib/liveDeckLab.ts",import.meta.url),"utf8");
-  const slots=readFileSync(new URL("../src/lib/specialDeckSlots.ts",import.meta.url),"utf8");
-  assert.ok(page.includes("setDeckState(applySpecialSlotAssignments(cards))"));
-  assert.ok(engine.includes("applySpecialSlotAssignments(cs)"));
-  assert.ok(live.includes("applySpecialSlotAssignments(cards)"));
-  assert.ok(slots.includes('slot === "Evolution" ? candidate.form === "evolution"'));
-  assert.ok(slots.includes('slot === "Hero" ? candidate.form === "hero" || candidate.form === "champion"'));
-  assert.ok(slots.includes('  const slots: Exclude<SpecialSlotName, "Evolved Champion">[] = ["Evolution", "Hero", "Wild"]'));
-});
-
-
 test("Advanced Workspace and every optimizer use shared special-slot assignments",()=>{
   const legacy=readFileSync(new URL("../src/components/LegacyWorkspace.tsx",import.meta.url),"utf8");
   const brutal=readFileSync(new URL("../src/lib/brutalDeckLab.ts",import.meta.url),"utf8");

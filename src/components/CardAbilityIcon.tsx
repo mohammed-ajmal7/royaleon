@@ -59,12 +59,7 @@ export function CardAbilityIcon({
   if (!src || failed) {
     return (
       <span className={"ri-ability-icon ri-ability-icon-fallback" + (size === "small" ? " is-small" : "")} aria-hidden="true">
-        <svg viewBox="0 0 32 32" fill="none">
-          <path d="m16 2.5 3.1 7.1 7.6-2-2 7.5 5.2 3.2-7.2 3.4.4 7.8-7.1-3.3-6.3 4.5.2-8-7.1-3.3 6-4.9-2.1-7.5 7.5 2.1L16 2.5Z"
-            fill="currentColor" opacity=".92"/>
-          <path d="m16 9 2.1 4.8 5.1-1.3-1.3 5 3.5 2.1-4.8 2.3.3 5.2-4.8-2.2-4.2 3 .1-5.3-4.7-2.2 4-3.3-1.4-5 5 1.4L16 9Z"
-            fill="#fff" opacity=".9"/>
-        </svg>
+        <img src="/game-icons/ui/power.webp" alt="" />
       </span>
     );
   }

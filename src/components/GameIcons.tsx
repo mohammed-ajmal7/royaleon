@@ -143,25 +143,3 @@ export function cardFrameClass(card: Pick<Card, "rarity" | "evo" | "hero" | "act
   if (r === "rare") return "is-frame-rare";
   return "is-frame-common";
 }
-
-export function GameGauntletIcon({ size = 16, className = "" }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <defs>
-        <linearGradient id="crGauntletGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fde68a" />
-          <stop offset="60%" stopColor="#d97706" />
-          <stop offset="100%" stopColor="#78350f" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M8.5 3.5L13 8.8l3.6-3.1 2.1 2.4-2.8 4.2 3.1 3.6c.8 1 .7 2.4-.2 3.3l-2.1 2c-1 .9-2.5.9-3.5 0L5.8 13.7l-1.5-4 4.2-6.2Z"
-        fill="url(#crGauntletGrad)"
-        stroke="#0f172a"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <circle cx="11.5" cy="12" r="1.7" fill="#38bdf8" stroke="#0f172a" strokeWidth="1" />
-    </svg>
-  );
-}

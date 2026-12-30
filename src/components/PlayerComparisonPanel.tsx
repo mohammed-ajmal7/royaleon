@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowUpRight, GitCompareArrows, Search } from "lucide-react";
+import { ArrowUpRight, GitCompareArrows, Heart, Search } from "./GameGlyphs";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import type { Snapshot } from "../lib/model";
 import {
@@ -9,9 +9,13 @@ import {
   snapshotToPublicProfile,
   type PublicPlayerProfile,
 } from "../lib/playerComparison";
+import { usePlayerFavourites } from "../lib/playerFavourites";
+import { ArenaLoader, BusyIcon } from "./ArenaLoader";
+import { CharacterArt } from "./CharacterArt";
 import { ElixirIcon } from "./ElixirIcon";
 import { readApiJson } from "../lib/safeFetchJson";
 import { activeCardArt, DeckTileHead, deckSlotStateClasses, resolveDeckSlot } from "./DeckSlotUI";
+import { Button, CardImage, EmptyState, Notice, PanelHead, Segment, Segmented } from "./ui";
 
 type CardFilterMode = "all" | "deck" | "a-ahead" | "b-ahead";
 
@@ -43,19 +47,22 @@ export function PlayerComparisonPanel({
   mechanics,
   onInspectPlayer,
   initialPlayerB,
+  rival = null,
 }: {
   player: Snapshot | null;
   mechanics?: MechanicsCatalog | null;
   onInspectPlayer?: (tag: string) => void;
   initialPlayerB?: PublicPlayerProfile | null;
+  /** The player being visited: compared at once, without typing their tag. */
+  rival?: Snapshot | null;
 }) {
   const [tagA, setTagA] = useState(player?.tag.replace(/^#/, "") ?? "");
-  const [tagB, setTagB] = useState("");
+  const [tagB, setTagB] = useState(rival?.tag.replace(/^#/, "") ?? "");
   const [profileA, setProfileA] = useState<PublicPlayerProfile | null>(() =>
     player ? snapshotToPublicProfile(player) : null,
   );
   const [profileB, setProfileB] = useState<PublicPlayerProfile | null>(
-    () => initialPlayerB ?? null,
+    () => initialPlayerB ?? (rival ? snapshotToPublicProfile(rival) : null),
   );
   const [cardFilter, setCardFilter] = useState<CardFilterMode>("all");
   const [loading, setLoading] = useState(false);
@@ -67,6 +74,12 @@ export function PlayerComparisonPanel({
       setTagA(player.tag.replace(/^#/, ""));
     }
   }, [player]);
+
+  useEffect(() => {
+    if (!rival) return;
+    setProfileB(snapshotToPublicProfile(rival));
+    setTagB(rival.tag.replace(/^#/, ""));
+  }, [rival]);
 
   async function fetchScout(rawTag: string): Promise<PublicPlayerProfile> {
     const res = await fetch("/api/scout", {
@@ -106,6 +119,9 @@ export function PlayerComparisonPanel({
     return comparePublicPlayers(profileA, profileB, mechanics ?? null);
   }, [profileA, profileB, mechanics]);
 
+  const rivals = useMemo(() => (report ? [report.playerA.tag, report.playerB.tag] : []), [report]);
+  const favourites = usePlayerFavourites(rivals);
+
   const visibleCards = useMemo(() => {
     if (!report) return [];
     return report.cardDiffs.filter((row) => {
@@ -118,12 +134,10 @@ export function PlayerComparisonPanel({
 
   return (
     <section className="ri-panel ri-pc-panel" aria-label="Player Comparison">
-      <div className="ri-section-title">
-        <div>
-          <h2><GitCompareArrows size={18} aria-hidden="true" /> Player Comparison</h2>
-          <p>Compare trophies, ranked medals, decks &amp; card levels.</p>
-        </div>
-      </div>
+      <PanelHead
+        title={<><GitCompareArrows size={18} aria-hidden="true" /> Player Comparison</>}
+        sub={<>Compare trophies, ranked medals, decks &amp; card levels.</>}
+      />
 
       <div className="ri-pc-form">
         <label className="ri-field">
@@ -150,26 +164,41 @@ export function PlayerComparisonPanel({
             }}
           />
         </label>
-        <button
-          type="button"
-          className="ri-button ri-pc-submit"
+        <Button
+          className="ri-pc-submit"
           disabled={loading || !tagB.trim() || (!tagA.trim() && !profileA)}
           onClick={() => void handleCompare()}
         >
-          <Search size={14} aria-hidden="true" />
+          <BusyIcon busy={loading} size={18}><Search size={14} aria-hidden="true" /></BusyIcon>
           {loading ? "Comparing…" : "Compare"}
-        </button>
+        </Button>
       </div>
 
-      {error && <div className="ri-alert" role="alert">{error}</div>}
+      {error && !loading && <Notice onRetry={tagB.trim() ? () => void handleCompare() : undefined}>{error}</Notice>}
 
-      {!report ? (
-        <div className="ri-empty-inline">
-          <GitCompareArrows size={16} aria-hidden="true" />
-          <span>Enter a second player tag above to compare stats, active decks, and card levels.</span>
-        </div>
+      {loading ? (
+        <ArenaLoader label="Setting up the face-off" hint="Fetching both players from the live game API." />
+      ) : !report ? (
+        <EmptyState character="Dark Prince">Enter a second player tag above to compare stats, active decks, and card levels.</EmptyState>
       ) : (
         <div className="ri-stack">
+          <div className="ri-versus">
+            {[report.playerA, report.playerB].map((side, index) => {
+              const favourite = favourites.get(side.tag);
+              const lead = (index ? -1 : 1) * (report.trophiesDelta ?? 0) > 0;
+              return (
+                <div key={index} className={"ri-versus-side " + (index ? "is-red" : "is-blue")}>
+                  <CharacterArt name={favourite?.name ?? (index ? "Dark Prince" : "Prince")} image={favourite?.image} />
+                  <div>
+                    <strong>{side.name}</strong>
+                    <span>{fmtNum(side.trophies)} trophies{lead ? " · ahead" : ""}</span>
+                    {favourite && <small><Heart size={14} aria-hidden="true" /> {favourite.name}</small>}
+                  </div>
+                </div>
+              );
+            })}
+            <b className="ri-versus-mark" aria-hidden="true">VS</b>
+          </div>
           <div className="ri-pc-table-wrap">
             <table className="ri-pc-table">
               <thead>
@@ -180,14 +209,10 @@ export function PlayerComparisonPanel({
                   </th>
                   <th>
                     {report.playerB.name} <span className="ri-muted">{report.playerB.tag}</span>
-                    {onInspectPlayer && (
-                      <button
-                        type="button"
-                        className="ri-text-button"
-                        onClick={() => onInspectPlayer(report.playerB.tag)}
-                      >
-                        Load <ArrowUpRight size={13} aria-hidden="true" />
-                      </button>
+                    {onInspectPlayer && report.playerB.tag !== rival?.tag && (
+                      <Button variant="text" onClick={() => onInspectPlayer(report.playerB.tag)}>
+                        Visit <ArrowUpRight size={13} aria-hidden="true" />
+                      </Button>
                     )}
                   </th>
                   <th>Difference (A − B)</th>
@@ -270,10 +295,10 @@ export function PlayerComparisonPanel({
 
           <div className="ri-revamp-two-col">
             {[
-              { title: `${report.playerA.name}’s Deck`, summary: report.deckA },
-              { title: `${report.playerB.name}’s Deck`, summary: report.deckB },
+              { id: "a", title: `${report.playerA.name}’s Deck`, summary: report.deckA },
+              { id: "b", title: `${report.playerB.name}’s Deck`, summary: report.deckB },
             ].map((side) => (
-              <div className="ri-pc-deck-box" key={side.title}>
+              <div className="ri-pc-deck-box" key={side.id}>
                 <div className="ri-row ri-space">
                   <strong>{side.title}</strong>
                   <small className="ri-muted">
@@ -298,7 +323,7 @@ export function PlayerComparisonPanel({
                           >
                             <DeckTileHead slotInfo={slotInfo} levelLabel={"Lv " + (c.level ?? "?")} />
                             <div className="ri-art">
-                              {art && <img src={art} alt="" loading="lazy" />}
+                              {art && <CardImage src={art} alt="" />}
                               {!c.tower && (
                                 <span className="ri-cost">
                                   <ElixirIcon cost={c.elixir} size={24} decorative />
@@ -327,7 +352,7 @@ export function PlayerComparisonPanel({
           <div className="ri-pc-cards-section">
             <div className="ri-section-title">
               <h3>Card-level comparison ({report.cardDiffs.length} compared)</h3>
-              <div className="ri-ownership-toggle" role="group" aria-label="Card comparison filter">
+              <Segmented label="Card comparison filter">
                 {(
                   [
                     { id: "all", label: "Largest gaps" },
@@ -336,17 +361,11 @@ export function PlayerComparisonPanel({
                     { id: "b-ahead", label: `${report.playerB.name} higher` },
                   ] as const
                 ).map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    aria-pressed={cardFilter === f.id}
-                    className={cardFilter === f.id ? "is-active" : ""}
-                    onClick={() => setCardFilter(f.id)}
-                  >
+                  <Segment active={cardFilter === f.id} key={f.id} onClick={() => setCardFilter(f.id)}>
                     {f.label}
-                  </button>
+                  </Segment>
                 ))}
-              </div>
+              </Segmented>
             </div>
 
             <div className="ri-pc-table-wrap">

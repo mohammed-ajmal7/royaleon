@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, Clock, X } from "lucide-react";
+import { ChevronDown, ChevronUp, Clock, X } from "./GameGlyphs";
 import type { Card } from "../lib/model";
 import {
   applySavedCardBoosts,
@@ -18,6 +18,7 @@ import {
 } from "../lib/cardBoost";
 import { useBoostClock } from "./CardBoostBadge";
 import { GraphicalSelect, type GraphicalSelectOption } from "./GraphicalSelect";
+import { Button, CardImage } from "./ui";
 
 export function usePlayerCardBoosts(
   playerTag: string | undefined,
@@ -171,7 +172,7 @@ export function CardBoostManager({
         label: c.name,
         subtitle: `Lv ${c.level ?? "?"} -> Lv ${targetLevel}`,
         badge: c.elixir != null ? `${c.elixir}` : undefined,
-        icon: c.image ? <img src={c.image} alt="" /> : undefined,
+        icon: c.image ? <CardImage src={c.image} alt="" /> : undefined,
       })),
     [eligibleCards, targetLevel],
   );
@@ -214,7 +215,7 @@ export function CardBoostManager({
             const rem = formatBoostRemaining(boost.expiresAt, nowMs);
             return (
               <span key={card.id} className="ri-boost-active-chip">
-                {card.image && <img src={card.image} alt="" className="ri-boost-active-thumb" aria-hidden="true" />}
+                {card.image && <CardImage src={card.image} alt="" className="ri-boost-active-thumb" aria-hidden="true" />}
                 <span className="ri-boost-active-name">{card.name}</span>
                 <span className="ri-boost-active-lvl">Lv {boost.level}</span>
                 {rem && <small className="ri-boost-active-rem">{rem}</small>}
@@ -285,9 +286,8 @@ export function CardBoostManager({
               </div>
             </div>
             <div className="ri-boost-bar-actions">
-              <button
-                type="button"
-                className="ri-button ri-boost-apply-btn"
+              <Button
+                className="ri-boost-apply-btn"
                 disabled={!resolvedSelectedId || parsedDays < 1}
                 onClick={() => {
                   const id = Number(resolvedSelectedId);
@@ -295,11 +295,11 @@ export function CardBoostManager({
                 }}
               >
                 Apply boost
-              </button>
+              </Button>
               {activeBoosted.length > 0 && (
-                <button type="button" className="ri-button-secondary ri-boost-clear-btn" onClick={onClear}>
+                <Button variant="secondary" className="ri-boost-clear-btn" onClick={onClear}>
                   Clear
-                </button>
+                </Button>
               )}
             </div>
           </div>

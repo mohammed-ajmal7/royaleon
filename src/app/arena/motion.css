@@ -1,0 +1,119 @@
+/* ==========================================================================
+   Motion. Loops move only transform and opacity, stop with the "Battle effects"
+   switch (html[data-effects="off"]) and never run under reduced motion.
+   Entrances and tilt are driven by components/ArenaMotion.tsx.
+   ========================================================================== */
+
+@property --score { syntax:"<number>"; inherits:true; initial-value:0; }
+
+/* --- Embers drifting up behind everything ---------------------------------- */
+.ri-shell { isolation:isolate; }
+.ri-embers { display:none; }
+
+/* --- Light that follows the pointer over a card ----------------------------- */
+.ri-shell .ri-main :is(.ri-cards > .ri-card, .ri-deck-grid > .ri-deck-tile)::after {
+  content:""; position:absolute; z-index:3; inset:0; border-radius:inherit; pointer-events:none; opacity:0;
+  background:linear-gradient(112deg, transparent 34%, rgba(255, 240, 180, .5) 43%, rgba(255, 170, 250, .5) 50%, rgba(140, 225, 255, .5) 57%, transparent 66%) 140% 0 / 280% 100% no-repeat;
+  transition:opacity .2s;
+}
+
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-effects="off"]) .ri-embers { position:fixed; z-index:-1; inset:0; display:block; overflow:hidden; pointer-events:none; contain:strict; }
+  .ri-embers > i { --size:7px; --far:0px; position:absolute; bottom:-20px; left:4%; width:var(--size); height:var(--size); border-radius:50% 50% 50% 12%; background:radial-gradient(circle at 40% 40%, #fff6cf, var(--ri-gold) 45%, transparent 72%); opacity:0; animation:motion-ember 13s linear infinite; }
+  .ri-embers > i:nth-child(2) { left:12%; --size:5px; --far:60px; animation-duration:17s; animation-delay:-4s; }
+  .ri-embers > i:nth-child(3) { left:21%; --size:9px; --far:-50px; animation-duration:15s; animation-delay:-9s; }
+  .ri-embers > i:nth-child(4) { left:29%; --size:6px; --far:40px; animation-duration:19s; animation-delay:-2s; }
+  .ri-embers > i:nth-child(5) { left:37%; --size:8px; --far:-70px; animation-duration:14s; animation-delay:-11s; }
+  .ri-embers > i:nth-child(6) { left:45%; --size:5px; --far:50px; animation-duration:18s; animation-delay:-7s; }
+  .ri-embers > i:nth-child(7) { left:53%; --size:10px; --far:-30px; animation-duration:16s; animation-delay:-13s; }
+  .ri-embers > i:nth-child(8) { left:61%; --size:6px; --far:70px; animation-duration:20s; animation-delay:-5s; }
+  .ri-embers > i:nth-child(9) { left:68%; --size:7px; --far:-60px; animation-duration:13s; animation-delay:-3s; }
+  .ri-embers > i:nth-child(10) { left:75%; --size:9px; --far:35px; animation-duration:17s; animation-delay:-12s; }
+  .ri-embers > i:nth-child(11) { left:82%; --size:5px; --far:-45px; animation-duration:15s; animation-delay:-6s; }
+  .ri-embers > i:nth-child(12) { left:88%; --size:8px; --far:-80px; animation-duration:19s; animation-delay:-15s; }
+  .ri-embers > i:nth-child(13) { left:94%; --size:6px; --far:-40px; animation-duration:16s; animation-delay:-1s; }
+  .ri-embers > i:nth-child(14) { left:98%; --size:7px; --far:-90px; animation-duration:18s; animation-delay:-10s; }
+  .ri-embers > i:nth-child(3n) { background:radial-gradient(circle at 40% 40%, #ffe3ff, #f06bf4 45%, transparent 72%); }
+  .ri-embers > i:nth-child(4n) { background:radial-gradient(circle at 40% 40%, #fff, var(--sec) 45%, transparent 72%); }
+}
+@media (max-width:760px) { .ri-embers > i:nth-child(2n) { display:none; } }
+@keyframes motion-ember {
+  0% { opacity:0; transform:translate3d(0, 0, 0) rotate(0) scale(.6); }
+  12% { opacity:.9; }
+  50% { transform:translate3d(var(--far), -54vh, 0) rotate(220deg) scale(1.1); }
+  82% { opacity:.65; }
+  100% { opacity:0; transform:translate3d(calc(var(--far) * -.4), -108vh, 0) rotate(460deg) scale(.4); }
+}
+
+/* --- Pointer tilt ----------------------------------------------------------- */
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .ri-shell .ri-main [data-tilt][data-tilt] { transform:perspective(820px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translateY(-4px) scale(1.035); transition:transform .1s ease-out, box-shadow .2s; }
+  .ri-shell .ri-main [data-tilt][data-tilt]:active { transform:perspective(820px) scale(.96); }
+  .ri-shell .ri-main :is(.ri-squad-lead, .ri-pqa-card, .ri-hub-door)[data-tilt][data-tilt] { transform:perspective(1100px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translateY(-3px); }
+  .ri-shell .ri-main :is(.ri-card, .ri-deck-tile)[data-tilt]::after { opacity:1; background:radial-gradient(circle at var(--glare-x) var(--glare-y), rgba(255, 255, 255, .3), rgba(255, 255, 255, .06) 38%, transparent 62%); }
+  .ri-shell .ri-main :is(.is-frame-legendary, .is-frame-champion, .is-frame-evo, .is-frame-hero)[data-tilt]::after {
+    background:
+      radial-gradient(circle at var(--glare-x) var(--glare-y), rgba(255, 255, 255, .3), transparent 42%),
+      linear-gradient(112deg, rgba(255, 90, 170, .15), rgba(255, 220, 90, .15), rgba(90, 255, 200, .15), rgba(90, 170, 255, .15), rgba(220, 110, 255, .15)) var(--glare-x) var(--glare-y) / 260% 260%;
+  }
+  /* Slot tray, sort arrows and links answer the pointer too. */
+  html:not([data-effects="off"]) .ri-shell :is(.ri-button, .ri-button-secondary, .ri-text-button):hover > .ri-glyph { animation:motion-nudge .42s cubic-bezier(.2, 1.4, .4, 1); }
+  html:not([data-effects="off"]) .ri-shell .ri-battle:hover .ri-deck-strip > img { animation:motion-wave .5s ease-in-out backwards; }
+  html:not([data-effects="off"]) .ri-shell .ri-deck-strip > img:nth-child(2) { animation-delay:.03s; }
+  html:not([data-effects="off"]) .ri-shell .ri-deck-strip > img:nth-child(3) { animation-delay:.06s; }
+  html:not([data-effects="off"]) .ri-shell .ri-deck-strip > img:nth-child(4) { animation-delay:.09s; }
+  html:not([data-effects="off"]) .ri-shell .ri-deck-strip > img:nth-child(5) { animation-delay:.12s; }
+  html:not([data-effects="off"]) .ri-shell .ri-deck-strip > img:nth-child(6) { animation-delay:.15s; }
+  html:not([data-effects="off"]) .ri-shell .ri-deck-strip > img:nth-child(7) { animation-delay:.18s; }
+  html:not([data-effects="off"]) .ri-shell .ri-deck-strip > img:nth-child(8) { animation-delay:.21s; }
+}
+@keyframes motion-nudge { 40% { translate:0 -3px; rotate:-10deg; scale:1.16; } }
+@keyframes motion-wave { 45% { translate:0 -6px; scale:1.08; } }
+
+/* --- Characters that never stand quite still -------------------------------- */
+@media (prefers-reduced-motion:no-preference) {
+  html:not([data-effects="off"]) .ri-shell :is(.ri-banner-troop, .ri-squad-lead > .ri-character, .ri-podium-character, .ri-foot-cast > .ri-character, .ri-welcome > img, .ri-empty-art, .ri-hub-troop, .ri-find-intro-art, .ri-versus-side > .ri-character) {
+    transform-origin:50% 100%; animation:motion-breathe 3.4s ease-in-out infinite;
+  }
+  html:not([data-effects="off"]) .ri-shell :is(.ri-podium-character, .ri-foot-cast > .ri-character):nth-child(2n) { animation-delay:-1.3s; animation-duration:3.9s; }
+  html:not([data-effects="off"]) .ri-shell .ri-foot-cast > .ri-character:nth-child(3n) { animation-delay:-2.2s; }
+  html:not([data-effects="off"]) .ri-shell .ri-versus-side.is-red > .ri-character { animation-delay:-1.7s; }
+  html:not([data-effects="off"]) .ri-shell .ri-notice-art { animation:motion-shiver 2.6s ease-in-out infinite; }
+  html:not([data-effects="off"]) .ri-squad-burst { animation:motion-turn 70s linear infinite; }
+  html:not([data-effects="off"]) .ri-shell .ri-versus-mark { animation:motion-clash 2.8s cubic-bezier(.3, 1.4, .5, 1) infinite; }
+
+  /* The one action that matters on a finder catches the light now and then. */
+  html:not([data-effects="off"]) .ri-shell .ri-button.ri-find-go:not(:disabled)::after { animation:motion-glint 4.6s ease-in-out 1.2s infinite; }
+
+  /* Score rings wind up to their value. */
+  .ri-find-score, .ri-find-bars i, .ri-mini-metrics i { animation:motion-score .95s cubic-bezier(.2, .8, .2, 1) backwards; }
+
+  /* Anything that folds open drops into place. */
+  details[open] > :not(summary) { animation:motion-unfold .28s cubic-bezier(.16, .9, .3, 1); }
+  .ri-shell details > summary .ri-disclosure-chevron { transition:transform .24s cubic-bezier(.3, 1.4, .5, 1); }
+
+  /* Sheets come up from the thumb on phones; everywhere else dialogs pop. */
+  .ri-modal[open]::backdrop, .ri-card-dialog[open]::backdrop { animation:loader-in .2s ease-out; }
+}
+@media (max-width:760px) and (prefers-reduced-motion:no-preference) {
+  .ri-shell :is(.ri-modal[open], .ri-card-dialog.ri-inspector[open]) { animation:motion-sheet .34s cubic-bezier(.16, .95, .3, 1); }
+}
+@keyframes motion-breathe { 50% { scale:1.018 1.035; translate:0 -2px; } }
+@keyframes motion-shiver { 0%, 78%, 100% { rotate:0deg; } 82%, 90% { rotate:-5deg; } 86%, 94% { rotate:5deg; } }
+@keyframes motion-turn { to { rotate:360deg; } }
+@keyframes motion-clash { 0%, 80%, 100% { scale:1; } 88% { scale:1.22; rotate:-8deg; } 94% { scale:.95; rotate:4deg; } }
+@keyframes motion-glint { 0%, 72% { left:-60%; opacity:0; } 74% { opacity:1; } 96%, 100% { left:120%; opacity:1; } }
+@keyframes motion-score { from { --score:0; } }
+@keyframes motion-unfold { from { opacity:0; translate:0 -12px; } }
+@keyframes motion-sheet { from { translate:0 100%; } }
+
+/* --- Turning from one section to the next ------------------------------------ */
+/* The veil covers the change (loader.css); the page then slides in from lib/arenaMoves.ts. */
+html[data-turn] .ri-shell .ri-main { pointer-events:none; }
+html[data-turn][data-swipe] .ri-shell .ri-main > * { animation:none; }
+
+/* --- Popovers fold away instead of vanishing --------------------------------- */
+@media (prefers-reduced-motion:no-preference) {
+  .ri-shell [popover]:not(.ri-battle-fx) { transition:opacity .16s ease-in, translate .16s ease-in, overlay .16s allow-discrete, display .16s allow-discrete; }
+  .ri-shell [popover]:not(.ri-battle-fx, :popover-open) { opacity:0; translate:0 -8px; }
+}

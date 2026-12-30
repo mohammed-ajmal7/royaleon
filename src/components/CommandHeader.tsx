@@ -1,25 +1,36 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { BUILDER_ICONS } from "./builderIcons";
 import {
+  ArrowUpCircle,
+  Award,
   Bell,
+  BookOpen,
   Bookmark,
+  BoostPotion,
   CheckCheck,
   ChevronDown,
+  Coins,
   Crown,
   Edit3,
+  Heart,
   KeyRound,
-  Layers3,
   LogOut,
   Moon,
   RefreshCw,
+  Scale,
   Search,
-  Sparkles,
+  SlidersHorizontal,
+  SoundOff,
+  SoundOn,
   Sun,
   Swords,
-  Tag,
+  Trophy,
+  Users,
   X,
-} from "lucide-react";
+  Zap,
+} from "./GameGlyphs";
 import type { Card, Snapshot } from "../lib/model";
 import {
   normalizeTagValue,
@@ -32,11 +43,21 @@ import {
   type AppNotificationItem,
 } from "../lib/appNotifications";
 import type { SavedCardBoostMap } from "../lib/cardBoost";
-import { GameGauntletIcon, NavGameBadge } from "./GameIcons";
+import { readVeil } from "../lib/arenaMoves";
+import { ARENA_TABS, GAME_TABS, type NavTab, type Tab } from "../lib/sections";
+import { playArenaSound } from "../lib/arenaSound";
+import { openDeckBuilder, type DeckBuilderId } from "../lib/deckBuilderNav";
+import { usePlayerFavourites } from "../lib/playerFavourites";
+import { turnPhonePage } from "./PhoneKit";
+import { ownsHorizontalGesture, swipeStep } from "../lib/swipeTabs";
+import { BusyIcon, ElixirSpinner } from "./ArenaLoader";
+import { CharacterArt, FavouritePortrait, useSignature } from "./CharacterArt";
+import { GameBattleIcon, GameCardsIcon, GameDeckIcon, GameExpStarIcon, GameTrophyIcon, NavGameBadge } from "./GameIcons";
 import { useThemeControl } from "./ThemeProvider";
+import { Button, CardImage } from "./ui";
 
-export type NavTab = "Profile" | "Cards" | "Decks" | "Battles" | "Clan" | "Meta";
-export type AnyTab = NavTab | "Explore";
+export type { NavTab };
+export type AnyTab = Tab;
 
 type Props = {
   brandLabel?: string;
@@ -54,7 +75,13 @@ type Props = {
   nowMs: number;
   tagInput: string;
   onTagInputChange: (next: string) => void;
+  /** The visitor's own account. It stays in the header while someone else's section is open. */
+  own?: SavedVaultTag | null;
   onLoadTag: (tag: string, fresh?: boolean) => void;
+  /** Changes whose account this is. */
+  onOwnTag?: (tag: string) => void;
+  /** Ends the visit under way and opens a page of the visitor's own. */
+  onReturn?: (tab?: NavTab) => void;
   onRefresh: () => void;
   onLogout: () => void;
   onSelectCard: (card: Card) => void;
@@ -63,34 +90,50 @@ type Props = {
   onRemoveVaultTag?: (tag: string) => void;
 };
 
+/** Saved players listed in the account menu; the vault window holds the rest. */
+const MENU_ACCOUNTS = 5;
+
+/** One-line purpose for each section, shown under its name in the desktop side rail. */
+const NAV_HINT: Record<NavTab, string> = {
+  Home: "Cards, events, top players",
+  Profile: "Headquarters & season",
+  Cards: "Collection & upgrades",
+  Decks: "Laboratory & builders",
+  Battles: "Intelligence & log",
+  Clan: "Roster & river race",
+  Meta: "Rankings & rivals",
+};
+
 type AppFunctionItem = {
   label: string;
   subtitle: string;
   keywords: string;
   tab: AnyTab;
   cardsMode?: "catalog" | "upgrades";
-  deckBuilder?: "global" | "favourite" | "collection" | "syncing" | "excellent";
+  deckBuilder?: DeckBuilderId;
   action?: "vault";
+  Icon: typeof Search;
 };
 
 const QUICK_TOOLS: AppFunctionItem[] = [
-  { label: "Global Deck Finder", subtitle: "Top 100–300 Ranked decks adapted to your levels", keywords: "global meta top ranked finder search swap", tab: "Decks", deckBuilder: "global" },
-  { label: "Most Syncing Decks", subtitle: "Top 50 combinational 8-card teams by card synergy", keywords: "sync synergy combo teamwork pagination", tab: "Decks", deckBuilder: "syncing" },
-  { label: "Collection Builder", subtitle: "10 role-balanced teams + top 5 swaps per card", keywords: "collection builder swap replace 6 factor", tab: "Decks", deckBuilder: "collection" },
-  { label: "Favourite Card Builder", subtitle: "Build a custom 8-card synergy deck around 1 card", keywords: "favourite anchor card custom", tab: "Decks", deckBuilder: "favourite" },
-  { label: "Excellent Cycle Deck", subtitle: "Fast 3.0–3.4 elixir & 10–11 card cycle builder", keywords: "excellent fast cycle elixir minitank", tab: "Decks", deckBuilder: "excellent" },
-  { label: "Upgrade Priority", subtitle: "Rank card copies, Evo shards & Hero coins to upgrade next", keywords: "upgrade level copies evolution shards hero coins", tab: "Cards", cardsMode: "upgrades" },
-  { label: "CR Resources Vault", subtitle: "Simulate gold, wild cards, gems, shards & hero coins", keywords: "resources coins gems wild cards potions star points", tab: "Cards", cardsMode: "upgrades" },
-  { label: "Card Catalog & Filters", subtitle: "Inspect cards, Evos, Heroes, DPS & hit speed stats", keywords: "cards catalog evolutions heroes filters sort dps", tab: "Cards", cardsMode: "catalog" },
-  { label: "Card Level Boosts", subtitle: "Manage timed boosted cards & countdown days", keywords: "boost boosted temporary level countdown", tab: "Cards", cardsMode: "catalog" },
-  { label: "Battle Intelligence", subtitle: "Decks played by mode, win/loss streaks & threats", keywords: "battle log streaks mode ladder 2v2", tab: "Battles" },
-  { label: "Saved Deck Comparison", subtitle: "Compare saved battle decks, risks & win tips", keywords: "saved deck compare weaknesses", tab: "Battles" },
-  { label: "Clan & River Race", subtitle: "Roster, war fame, donations & clan leaderboard", keywords: "clan war river race members roster", tab: "Clan" },
-  { label: "Meta Leaderboards", subtitle: "Tracked threat rates, global pro decks & stats", keywords: "meta leaderboards ranked trophy road usage", tab: "Meta" },
-  { label: "Player Comparison", subtitle: "Compare stats and cards against another player", keywords: "compare player rival stats", tab: "Meta" },
-  { label: "Player Tag Vault", subtitle: "Manage saved & pinned Clash Royale accounts", keywords: "tag vault switch account save player pin", tab: "Profile", action: "vault" },
-  { label: "Profile & Season Progress", subtitle: "Trophy progression, current deck & arena standing", keywords: "profile overview trophies chest progress", tab: "Profile" },
-  { label: "API Explorer", subtitle: "Inspect live Clash Royale API endpoints", keywords: "api explorer endpoints raw json", tab: "Explore" },
+  { label: "Home", Icon: Crown, subtitle: "Every card, live events, top players and clans", keywords: "home start game all cards events clans", tab: "Home" },
+  { label: "Global Deck Finder", Icon: BUILDER_ICONS.global, subtitle: "Top 100–300 Ranked decks adapted to your levels", keywords: "global meta top ranked finder search swap", tab: "Decks", deckBuilder: "global" },
+  { label: "Most Syncing Decks", Icon: BUILDER_ICONS.syncing, subtitle: "Up to 50 decks of cards that belong together, best win chance first", keywords: "sync synergy combo teamwork partners pairs", tab: "Decks", deckBuilder: "syncing" },
+  { label: "Collection Builder", Icon: BUILDER_ICONS.collection, subtitle: "10 role-balanced teams + top 5 swaps per card", keywords: "collection builder swap replace 6 factor", tab: "Decks", deckBuilder: "collection" },
+  { label: "Favourite Card Builder", Icon: BUILDER_ICONS.favourite, subtitle: "Build a custom 8-card synergy deck around 1 card", keywords: "favourite anchor card custom", tab: "Decks", deckBuilder: "favourite" },
+  { label: "Excellent Cycle Deck", Icon: BUILDER_ICONS.excellent, subtitle: "Fast 3.0–3.4 elixir decks with an answer to everything", keywords: "excellent fast cycle elixir minitank", tab: "Decks", deckBuilder: "excellent" },
+  { label: "Upgrade Priority", Icon: ArrowUpCircle, subtitle: "Rank card copies, Evo shards & Hero coins to upgrade next", keywords: "upgrade level copies evolution shards hero coins", tab: "Cards", cardsMode: "upgrades" },
+  { label: "CR Resources Vault", Icon: Coins, subtitle: "Simulate gold, wild cards, gems, shards & hero coins", keywords: "resources coins gems wild cards potions star points", tab: "Cards", cardsMode: "upgrades" },
+  { label: "Card Catalog & Filters", Icon: SlidersHorizontal, subtitle: "Inspect cards, Evos, Heroes, DPS & hit speed stats", keywords: "cards catalog evolutions heroes filters sort dps", tab: "Cards", cardsMode: "catalog" },
+  { label: "Card Level Boosts", Icon: BoostPotion, subtitle: "Manage timed boosted cards & countdown days", keywords: "boost boosted temporary level countdown", tab: "Cards", cardsMode: "catalog" },
+  { label: "Battle Intelligence", Icon: Swords, subtitle: "Decks played by mode, win/loss streaks & threats", keywords: "battle log streaks mode ladder 2v2", tab: "Battles" },
+  { label: "Saved Deck Comparison", Icon: Bookmark, subtitle: "Compare saved battle decks, risks & win tips", keywords: "saved deck compare weaknesses", tab: "Battles" },
+  { label: "Clan & River Race", Icon: Users, subtitle: "Roster, war fame, donations & clan leaderboard", keywords: "clan war river race members roster", tab: "Clan" },
+  { label: "Meta Leaderboards", Icon: Award, subtitle: "Tracked threat rates, global pro decks & stats", keywords: "meta leaderboards ranked trophy road usage", tab: "Meta" },
+  { label: "Player Comparison", Icon: Scale, subtitle: "Compare stats and cards against another player", keywords: "compare player rival stats", tab: "Meta" },
+  { label: "Player Tag Vault", Icon: KeyRound, subtitle: "Visit, pin and add up to 50 saved players", keywords: "tag vault switch account save player pin", tab: "Profile", action: "vault" },
+  { label: "Profile & Season Progress", Icon: Trophy, subtitle: "Trophy progression, current deck & arena standing", keywords: "profile overview trophies chest progress", tab: "Profile" },
+  { label: "API Explorer", Icon: BookOpen, subtitle: "Inspect live Clash Royale API endpoints", keywords: "api explorer endpoints raw json", tab: "Explore" },
 ];
 
 /**
@@ -98,7 +141,7 @@ const QUICK_TOOLS: AppFunctionItem[] = [
  * - Icon-led main navigation tabs
  * - `/` / `⌘K` unified Command Search (#TAG, cards, and tools)
  * - Real-time Notification Center (boost expirations, upgrades, battle streaks)
- * - Custom Battle Gauntlet Cursor toggle + Theme toggle + Account Switcher / Edit / Refresh / Logout
+ * - Sound, effects, sword pointer and theme switches + Account Switcher / Edit / Refresh / Logout
  */
 export function CommandHeader({
   brandLabel = "Royaleon",
@@ -116,7 +159,10 @@ export function CommandHeader({
   nowMs,
   tagInput,
   onTagInputChange,
+  own,
   onLoadTag,
+  onOwnTag = onLoadTag,
+  onReturn,
   onRefresh,
   onLogout,
   onSelectCard,
@@ -124,7 +170,11 @@ export function CommandHeader({
   onOpenVault,
   onRemoveVaultTag,
 }: Props) {
-  const { theme, toggleTheme, customCursor, toggleCustomCursor } = useThemeControl();
+  const { theme, toggleTheme, customCursor, toggleCustomCursor, sound, toggleSound, effects, toggleEffects } =
+    useThemeControl();
+
+  const { signature } = useSignature();
+  const favourite = signature?.favourite?.card ?? null;
 
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
@@ -134,19 +184,26 @@ export function CommandHeader({
   const [draftTag, setDraftTag] = useState("");
   const [readIds, setReadIds] = useState<Set<string>>(() => readDismissedNotificationIds(player?.tag));
 
+  const me = own === undefined || own?.tag === player?.tag ? player : own;
+  const visiting = !!player && !!me && player.tag !== me.tag;
+  const saved = vaultTags.filter((entry) => entry.tag !== me?.tag);
+  const recent = saved.slice(0, MENU_ACCOUNTS);
+  const savedFavourites = usePlayerFavourites([...(me && me !== player ? [me.tag] : []), ...(accountOpen ? recent.map((entry) => entry.tag) : [])]);
+  const myFavourite = me === player ? favourite : (me && savedFavourites.get(me.tag)) || null;
+
   const notifRef = useRef<HTMLDivElement | null>(null);
   const accountRef = useRef<HTMLDivElement | null>(null);
   const searchWrapRef = useRef<HTMLDivElement | null>(null);
   const paletteInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    setReadIds(readDismissedNotificationIds(player?.tag));
-    if (player?.tag) {
-      setDraftTag(player.tag.replace(/^#/, ""));
+    setReadIds(readDismissedNotificationIds(me?.tag));
+    if (me?.tag) {
+      setDraftTag(me.tag.replace(/^#/, ""));
     } else {
       setDraftTag(tagInput ? tagInput.replace(/^#/, "") : "");
     }
-  }, [player?.tag, tagInput]);
+  }, [player?.tag, me?.tag, tagInput]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -193,7 +250,7 @@ export function CommandHeader({
     };
   }, []);
 
-  const notifications = useMemo(
+  const latest = useMemo(
     () =>
       buildAppNotifications({
         player,
@@ -207,21 +264,29 @@ export function CommandHeader({
       }),
     [player, collection, savedBoosts, battles, apiReady, error, nowMs, readIds],
   );
+  // The bell is about the visitor's own account, so it keeps its last news while someone else is open.
+  const myNews = useRef<AppNotificationItem[]>([]);
+  if (!visiting) myNews.current = latest;
+  const notifications = visiting ? myNews.current.map((item) => ({ ...item, read: readIds.has(item.id) })) : latest;
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   function markAllRead() {
     const next = new Set(readIds);
     for (const n of notifications) next.add(n.id);
     setReadIds(next);
-    writeDismissedNotificationIds(player?.tag, next);
+    writeDismissedNotificationIds(me?.tag, next);
   }
 
   function handleNotificationClick(item: AppNotificationItem) {
     const next = new Set(readIds);
     next.add(item.id);
     setReadIds(next);
-    writeDismissedNotificationIds(player?.tag, next);
+    writeDismissedNotificationIds(me?.tag, next);
     setNotifOpen(false);
+    if (visiting) {
+      onReturn?.(item.targetTab as NavTab);
+      return;
+    }
     if (item.cardId) {
       const targetCard = collection.find((c) => c.id === item.cardId);
       if (targetCard) onSelectCard(targetCard);
@@ -238,9 +303,26 @@ export function CommandHeader({
   const paletteCards = useMemo(() => {
     const q = trimmedPalette.toLowerCase();
     const pool = collection.length ? collection : player?.catalog ?? [];
-    if (!q) return pool.filter((c) => !c.tower).slice(0, 6);
+    if (!q) {
+      // Before typing, offer the cards this player actually uses.
+      const regulars = signature?.mostUsed.slice(0, 6).map((entry) => entry.card) ?? [];
+      return regulars.length ? regulars : pool.filter((c) => !c.tower).slice(0, 6);
+    }
     return pool.filter((c) => !c.tower && c.name.toLowerCase().includes(q)).slice(0, 8);
-  }, [trimmedPalette, collection, player?.catalog]);
+  }, [trimmedPalette, collection, player?.catalog, signature]);
+
+  const palettePlayers = useMemo(() => {
+    const q = trimmedPalette.toLowerCase();
+    if (!q) return [];
+    return vaultTags.filter((entry) => entry.tag !== normalizedPaletteTag && [entry.name, entry.label, entry.tag].some((value) => value?.toLowerCase().includes(q))).slice(0, 4);
+  }, [trimmedPalette, vaultTags, normalizedPaletteTag]);
+
+  function visitFromPalette(tag: string) {
+    onTagInputChange(tag.replace(/^#/, ""));
+    onLoadTag(tag, true);
+    setPaletteOpen(false);
+    setPaletteQuery("");
+  }
 
   const paletteTools = useMemo(() => {
     const q = trimmedPalette.toLowerCase();
@@ -253,29 +335,108 @@ export function CommandHeader({
     );
   }, [trimmedPalette]);
 
+  const paletteFavourites = usePlayerFavourites(palettePlayers.map((entry) => entry.tag));
+
   function openFunctionTool(tool: AppFunctionItem) {
     if (tool.action === "vault" && onOpenVault) {
       onOpenVault();
     } else {
       onSelectTab(tool.tab, { cardsMode: tool.cardsMode, deckBuilder: tool.deckBuilder });
-      if (tool.deckBuilder && typeof window !== "undefined") {
-        window.setTimeout(() => {
-          window.dispatchEvent(new CustomEvent("royaleon:open-builder", { detail: tool.deckBuilder }));
-        }, 0);
-      }
+      if (tool.deckBuilder) openDeckBuilder(tool.deckBuilder);
     }
     setPaletteOpen(false);
     setPaletteQuery("");
   }
 
-  const initials = player?.name
-    ? player.name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((w) => w[0]?.toUpperCase() ?? "")
-        .join("") || "CR"
-    : "CR";
+  // A finished load answers like the game does: a crown fanfare, or the locked-chest thud.
+  const wasLoading = useRef(false);
+  useEffect(() => {
+    if (wasLoading.current && !loading) {
+      if (error) playArenaSound("denied");
+      else if (player) playArenaSound("crown", 0.8);
+    }
+    wasLoading.current = loading;
+  }, [loading, error, player]);
+
+  // Touch layouts change section with a sideways swipe, like the game's main menu.
+  const swipeState = useRef({ navItems, tab, onSelectTab });
+  swipeState.current = { navItems, tab, onSelectTab };
+  useEffect(() => {
+    let start: { x: number; y: number; at: number; on: Element } | null = null;
+    let settle = 0;
+    function onStart(event: TouchEvent) {
+      start = null;
+      const target = event.target;
+      if (event.touches.length !== 1 || window.innerWidth >= 1180 || !(target instanceof Element)) return;
+      // While the page turns, touches on it land on the shell behind.
+      const onPage = target.closest(".ri-main") || (document.documentElement.dataset.turn && target.matches("html, body, .ri-shell"));
+      if (!onPage || document.querySelector("dialog[open]") || ownsHorizontalGesture(target)) return;
+      start = { x: event.touches[0].clientX, y: event.touches[0].clientY, at: event.timeStamp, on: target };
+    }
+    function onEnd(event: TouchEvent) {
+      const from = start;
+      const touch = event.changedTouches[0];
+      start = null;
+      if (!from || !touch || event.touches.length) return;
+      const step = swipeStep({
+        startX: from.x,
+        startY: from.y,
+        endX: touch.clientX,
+        endY: touch.clientY,
+        elapsedMs: event.timeStamp - from.at,
+        viewportWidth: window.innerWidth,
+      });
+      // A section split into pages turns those first; its last page leads on to the next section.
+      if (step && turnPhonePage(from.on, step)) return;
+      const state = swipeState.current;
+      // While the page is turning, count from where it is heading, not from the tab still on screen.
+      const { shown, section } = readVeil();
+      const index = state.navItems.findIndex((name) => (shown ? name.toLowerCase() === section : name === state.tab));
+      const next = step && index >= 0 ? state.navItems[index + step] : undefined;
+      if (!next) return;
+      document.documentElement.dataset.swipe = step > 0 ? "next" : "previous";
+      window.clearTimeout(settle);
+      settle = window.setTimeout(() => delete document.documentElement.dataset.swipe, 340);
+      state.onSelectTab(next);
+    }
+    const cancel = () => { start = null; };
+    window.addEventListener("touchstart", onStart, { passive: true });
+    window.addEventListener("touchend", onEnd, { passive: true });
+    window.addEventListener("touchcancel", cancel, { passive: true });
+    return () => {
+      window.clearTimeout(settle);
+      delete document.documentElement.dataset.swipe;
+      window.removeEventListener("touchstart", onStart);
+      window.removeEventListener("touchend", onEnd);
+      window.removeEventListener("touchcancel", cancel);
+    };
+  }, []);
+
+  const switches = [
+    {
+      label: "Night arena",
+      hint: "Off switches to the Day arena",
+      on: theme === "dark",
+      toggle: toggleTheme,
+      icon: theme === "light" ? <Sun size={26} /> : <Moon size={26} />,
+    },
+    {
+      label: "Sound & haptics",
+      hint: "A cue for every tap",
+      on: sound,
+      toggle: toggleSound,
+      icon: sound ? <SoundOn size={28} /> : <SoundOff size={28} />,
+    },
+    { label: "Battle effects", hint: "Slashes, sparks and trails", on: effects, toggle: toggleEffects, icon: <Zap size={26} /> },
+    {
+      label: "Sword pointer",
+      hint: "For mouse and trackpad",
+      on: customCursor,
+      toggle: toggleCustomCursor,
+      icon: <img src="/brand/royaleon-cursor-2x.png" width={28} height={28} alt="" />,
+      pointerOnly: true,
+    },
+  ];
 
   return (
     <header className="ri-header ri-cmd-header">
@@ -283,7 +444,7 @@ export function CommandHeader({
         <button
           type="button"
           className="ri-brand ri-cmd-brand"
-          onClick={() => onSelectTab("Profile")}
+          onClick={() => onSelectTab("Home")}
           aria-label="Royaleon home"
         >
           <span className="ri-logo">
@@ -293,9 +454,10 @@ export function CommandHeader({
         </button>
 
         <nav className="ri-nav ri-cmd-nav" aria-label="Main navigation">
-          {navItems.map((name) => (
+          {navItems.map((name) => (<Fragment key={name}>
+            {name === GAME_TABS[0] && <p className="ri-nav-group">The game</p>}
+            {name === ARENA_TABS[0] && <p className="ri-nav-group">{player ? `${player.name}’s arena` : "My arena"}</p>}
             <button
-              key={name}
               type="button"
               onClick={() => onSelectTab(name)}
               className={tab === name ? "is-active" : ""}
@@ -303,8 +465,9 @@ export function CommandHeader({
             >
               <NavGameBadge tab={name} size={26} />
               <span>{name}</span>
+              <small aria-hidden="true">{NAV_HINT[name]}</small>
             </button>
-          ))}
+          </Fragment>))}
         </nav>
 
         <div className="ri-cmd-right">
@@ -315,11 +478,8 @@ export function CommandHeader({
               role="search"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (normalizedPaletteTag) {
-                  onTagInputChange(normalizedPaletteTag.replace(/^#/, ""));
-                  onLoadTag(normalizedPaletteTag, true);
-                  setPaletteOpen(false);
-                  setPaletteQuery("");
+                if (normalizedPaletteTag || palettePlayers[0]) {
+                  visitFromPalette(normalizedPaletteTag ?? palettePlayers[0].tag);
                 } else if (paletteTools[0]) {
                   openFunctionTool(paletteTools[0]);
                 } else if (paletteCards[0]) {
@@ -335,7 +495,7 @@ export function CommandHeader({
                 ref={paletteInputRef}
                 type="text"
                 aria-label="Search functions, cards, or #TAG"
-                placeholder="Search functions, cards, or #TAG…"
+                placeholder="Search or #TAG"
                 value={paletteQuery}
                 onFocus={() => {
                   setPaletteOpen(true);
@@ -375,19 +535,31 @@ export function CommandHeader({
                     <button
                       type="button"
                       className="ri-cmd-palette-hit is-primary"
-                      onClick={() => {
-                        onTagInputChange(normalizedPaletteTag.replace(/^#/, ""));
-                        onLoadTag(normalizedPaletteTag, true);
-                        setPaletteOpen(false);
-                        setPaletteQuery("");
-                      }}
+                      onClick={() => visitFromPalette(normalizedPaletteTag)}
                     >
-                      <Crown size={16} aria-hidden="true" />
+                      <Crown size={26} />
                       <div>
-                        <strong>Load Player {normalizedPaletteTag}</strong>
+                        <strong>{me && me.tag !== normalizedPaletteTag ? "Visit" : "Load Player"} {normalizedPaletteTag}</strong>
                         <small>Fetch live deck, trophies, battles &amp; upgrades</small>
                       </div>
                     </button>
+                  )}
+
+                  {palettePlayers.length > 0 && (
+                    <div className="ri-cmd-palette-group">
+                      <small>Players in your vault</small>
+                      <div className="ri-cmd-palette-tool-list">
+                        {palettePlayers.map((entry) => (
+                          <button key={entry.tag} type="button" className="ri-cmd-palette-hit" onClick={() => visitFromPalette(entry.tag)}>
+                            <FavouritePortrait favourite={paletteFavourites.get(entry.tag)} size={34} />
+                            <div>
+                              <strong>{entry.label || entry.name || entry.tag}</strong>
+                              <small>{entry.tag === me?.tag ? "My account" : entry.tag}{entry.trophies != null ? ` · ${entry.trophies.toLocaleString("en-US")} trophies` : ""}</small>
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   )}
 
                   {paletteTools.length > 0 && (
@@ -401,15 +573,7 @@ export function CommandHeader({
                             className="ri-cmd-palette-hit"
                             onClick={() => openFunctionTool(tool)}
                           >
-                            {tool.tab === "Decks" ? (
-                              <Swords size={15} aria-hidden="true" />
-                            ) : tool.tab === "Cards" ? (
-                              <Sparkles size={15} aria-hidden="true" />
-                            ) : tool.action === "vault" ? (
-                              <KeyRound size={15} aria-hidden="true" />
-                            ) : (
-                              <Layers3 size={15} aria-hidden="true" />
-                            )}
+                            <tool.Icon size={28} />
                             <div>
                               <strong>{tool.label}</strong>
                               <small>{tool.subtitle}</small>
@@ -422,7 +586,7 @@ export function CommandHeader({
 
                   {paletteCards.length > 0 && (
                     <div className="ri-cmd-palette-group">
-                      <small>Matching Cards</small>
+                      <small>{trimmedPalette ? "Matching Cards" : signature?.mostUsed.length ? "Your Most Used Cards" : "Cards"}</small>
                       <div className="ri-cmd-palette-card-row">
                         {paletteCards.map((card) => (
                           <button
@@ -436,7 +600,7 @@ export function CommandHeader({
                               setPaletteQuery("");
                             }}
                           >
-                            {card.image && <img src={card.image} alt="" />}
+                            {card.image && <CardImage src={card.image} alt="" />}
                             <span>{card.name}</span>
                             {card.level != null && <small>Lv {card.level}</small>}
                           </button>
@@ -445,7 +609,7 @@ export function CommandHeader({
                     </div>
                   )}
 
-                  {!normalizedPaletteTag && paletteTools.length === 0 && paletteCards.length === 0 && (
+                  {!normalizedPaletteTag && !palettePlayers.length && paletteTools.length === 0 && paletteCards.length === 0 && (
                     <p className="ri-muted ri-tiny">No matching functions, cards, or player tags found.</p>
                   )}
                 </div>
@@ -465,7 +629,7 @@ export function CommandHeader({
                 setAccountOpen(false);
               }}
             >
-              <Bell size={19} aria-hidden="true" />
+              <Bell size={27} />
               {unreadCount > 0 && (
                 <span className="ri-notif-dot-badge" aria-hidden="true" />
               )}
@@ -479,12 +643,13 @@ export function CommandHeader({
                     <small>{unreadCount} unread</small>
                   </div>
                   {unreadCount > 0 && (
-                    <button type="button" className="ri-text-button ri-tiny" onClick={markAllRead}>
+                    <Button variant="text" className="ri-tiny" onClick={markAllRead}>
                       <CheckCheck size={13} aria-hidden="true" /> Mark all read
-                    </button>
+                    </Button>
                   )}
                 </header>
                 <div className="ri-notif-list">
+                  {!notifications.length && <p className="ri-muted">Your own alerts show here once your account has loaded.</p>}
                   {notifications.map((item) => (
                     <button
                       key={item.id}
@@ -496,7 +661,9 @@ export function CommandHeader({
                       }
                       onClick={() => handleNotificationClick(item)}
                     >
-                      <span className="ri-notif-dot" aria-hidden="true" />
+                      {item.art
+                        ? <CharacterArt className="ri-alert-art" name={item.art.name} image={item.art.image} />
+                        : <span className="ri-notif-dot" aria-hidden="true" />}
                       <div className="ri-notif-body">
                         <strong>{item.title}</strong>
                         <p>{item.detail}</p>
@@ -519,17 +686,15 @@ export function CommandHeader({
               onClick={() => {
                 setAccountOpen((v) => !v);
                 setNotifOpen(false);
-                setEditingTag(!player);
+                setEditingTag(!me);
               }}
             >
-              <span className="ri-cmd-avatar" aria-hidden="true">
-                {initials}
-              </span>
+              <FavouritePortrait className="ri-cmd-avatar" favourite={myFavourite} size={36} />
               <span className="ri-cmd-account-text">
-                <strong>{player ? player.name : "Load Player"}</strong>
+                <strong>{me ? me.name ?? me.tag : "Load Player"}</strong>
                 <small>
-                  {player
-                    ? `${player.tag} · Lv ${player.kingLevel ?? "?"}`
+                  {me
+                    ? `${me.tag} · Lv ${me.kingLevel ?? "?"}`
                     : "Tap to enter #TAG"}
                 </small>
               </span>
@@ -539,28 +704,35 @@ export function CommandHeader({
             {accountOpen && (
               <div className="ri-cmd-popover ri-account-menu" role="dialog" aria-label="Account actions">
                 <div className="ri-account-menu-head">
-                  <span className="ri-cmd-avatar is-lg" aria-hidden="true">
-                    {initials}
-                  </span>
+                  <FavouritePortrait className="ri-cmd-avatar is-lg" favourite={myFavourite} size={72} />
                   <div>
-                    <strong>{player ? player.name : "Guest Session"}</strong>
-                    <small>
-                      {player
-                        ? `${player.tag} · ${player.trophies?.toLocaleString("en-US") ?? "—"} trophies`
-                        : "Save your Player Tag to unlock live data"}
-                    </small>
+                    <strong>{me ? me.name ?? me.tag : "Guest Session"}</strong>
+                    <small>{me ? me.tag : "Save your Player Tag to unlock live data"}</small>
+                    {me && (
+                      <span className="ri-account-chips">
+                        <span><GameTrophyIcon size={18} /> {me.trophies?.toLocaleString("en-US") ?? "—"}</span>
+                        <span><GameExpStarIcon size={18} /> Level {me.kingLevel ?? "?"}</span>
+                        {myFavourite && <span><Heart size={16} /> {myFavourite.name}</span>}
+                      </span>
+                    )}
                   </div>
                 </div>
 
+                {visiting && onReturn && (
+                  <Button className="ri-account-return" onClick={() => { onReturn(); setAccountOpen(false); }}>
+                    <GameTrophyIcon size={24} /> <span>Leave {player.name} and open my arena</span>
+                  </Button>
+                )}
+
                 {/* Inline Edit / Load Tag Form */}
-                {(editingTag || !player) && (
+                {(editingTag || !me) && (
                   <form
                     className="ri-account-tag-form"
                     onSubmit={(e) => {
                       e.preventDefault();
                       if (!draftTag.trim()) return;
                       onTagInputChange(draftTag);
-                      onLoadTag(draftTag, true);
+                      onOwnTag(draftTag);
                       setEditingTag(false);
                       setAccountOpen(false);
                     }}
@@ -575,29 +747,30 @@ export function CommandHeader({
                         onChange={(e) => setDraftTag(e.target.value)}
                       />
                     </label>
-                    <button type="submit" className="ri-button ri-account-load-btn" disabled={loading}>
-                      {loading ? "Syncing…" : "Load"}
-                    </button>
+                    <Button type="submit" className="ri-account-load-btn" disabled={loading}>
+                      {loading ? <><ElixirSpinner size={18} /> Syncing…</> : "Load"}
+                    </Button>
                   </form>
                 )}
 
-                <div className="ri-account-menu-actions">
-                  {player && !editingTag && (
+                <div className="ri-account-tiles">
+                  {me && !editingTag && (
                     <button type="button" onClick={() => setEditingTag(true)}>
-                      <Edit3 size={14} aria-hidden="true" /> Edit Player Tag
+                      <Edit3 size={34} /> <span>Change my tag</span>
                     </button>
                   )}
                   {player && (
                     <button
                       type="button"
                       disabled={loading}
+                      data-sfx="coins"
                       onClick={() => {
                         onRefresh();
                         setAccountOpen(false);
                       }}
                     >
-                      <RefreshCw size={14} className={loading ? "is-spinning" : ""} aria-hidden="true" />
-                      {loading ? "Syncing live data…" : "Sync / Refresh live data"}
+                      <BusyIcon busy={loading} size={34}><RefreshCw size={34} /></BusyIcon>
+                      <span>{loading ? "Syncing live data…" : "Sync live data"}</span>
                     </button>
                   )}
                   {onOpenVault && (
@@ -608,7 +781,7 @@ export function CommandHeader({
                         onOpenVault();
                       }}
                     >
-                      <KeyRound size={14} aria-hidden="true" /> Player Tag Vault ({vaultTags.length})
+                      <KeyRound size={34} /> <span>Player Tag Vault ({vaultTags.length})</span>
                     </button>
                   )}
                   <button
@@ -618,26 +791,48 @@ export function CommandHeader({
                       setAccountOpen(false);
                     }}
                   >
-                    <Bookmark size={14} aria-hidden="true" /> Global Deck Finder &amp; Saved
+                    <GameDeckIcon size={34} /> <span>Deck Finder &amp; Saved</span>
                   </button>
-                  <button type="button" onClick={toggleTheme}>
-                    {theme === "light" ? <Moon size={14} aria-hidden="true" /> : <Sun size={14} aria-hidden="true" />}
-                    Switch to {theme === "light" ? "Cosmic Dark" : "Clean White"} theme
-                  </button>
-                  <button type="button" onClick={toggleCustomCursor}>
-                    <GameGauntletIcon size={14} />
-                    Gauntlet Pointer: {customCursor ? "On" : "Off"}
-                  </button>
+                  {!player && (
+                    <>
+                      <button type="button" onClick={() => { onSelectTab("Cards"); setAccountOpen(false); }}>
+                        <GameCardsIcon size={34} /> <span>Card Collection</span>
+                      </button>
+                      <button type="button" onClick={() => { onSelectTab("Battles"); setAccountOpen(false); }}>
+                        <GameBattleIcon size={34} /> <span>Battle Log</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                <div className="ri-account-switches">
+                  {switches.map((item) => (
+                    <button
+                      key={item.hint}
+                      type="button"
+                      role="switch"
+                      aria-checked={item.on}
+                      className={"ri-account-switch" + (item.pointerOnly ? " is-pointer-only" : "")}
+                      onClick={item.toggle}
+                    >
+                      <span className="ri-account-switch-art" aria-hidden="true">{item.icon}</span>
+                      <span className="ri-account-switch-copy">
+                        <strong>{item.label}</strong>
+                        <small>{item.hint}</small>
+                      </span>
+                      <i className="ri-game-switch" aria-hidden="true" />
+                    </button>
+                  ))}
                 </div>
 
                 {/* Stored Player Tag Vault Switcher */}
-                {vaultTags.length > 0 && (
+                {saved.length > 0 && (
                   <div className="ri-account-recent">
                     <small className="ri-account-recent-title">
-                      <Tag size={12} aria-hidden="true" /> Switch stored account
+                      <Users size={18} /> Visit a saved player
                     </small>
                     <div className="ri-account-recent-list">
-                      {vaultTags.map((entry) => {
+                      {recent.map((entry) => {
                         const isActive =
                           player?.tag && normalizeTagValue(player.tag) === entry.tag;
                         return (
@@ -645,6 +840,7 @@ export function CommandHeader({
                             key={entry.tag}
                             className={"ri-account-recent-row" + (isActive ? " is-active" : "")}
                           >
+                            <FavouritePortrait className="ri-cmd-avatar is-sm" favourite={savedFavourites.get(entry.tag)} size={40} />
                             <button
                               type="button"
                               className="ri-account-switch-btn"
@@ -658,7 +854,12 @@ export function CommandHeader({
                               <small>
                                 {entry.tag}
                                 {entry.kingLevel ? ` · Lv ${entry.kingLevel}` : ""}
-                                {entry.trophies ? ` · ${entry.trophies.toLocaleString("en-US")}🏆` : ""}
+                                {entry.trophies ? (
+                                  <>
+                                    {" · "}
+                                    {entry.trophies.toLocaleString("en-US")} <GameTrophyIcon size={12} />
+                                  </>
+                                ) : null}
                               </small>
                             </button>
                             {onRemoveVaultTag && (
@@ -675,10 +876,15 @@ export function CommandHeader({
                         );
                       })}
                     </div>
+                    {saved.length > recent.length && onOpenVault && (
+                      <Button variant="text" onClick={() => { onOpenVault(); setAccountOpen(false); }}>
+                        See all {saved.length} saved players
+                      </Button>
+                    )}
                   </div>
                 )}
 
-                {player && (
+                {(me || player) && (
                   <button
                     type="button"
                     className="ri-account-logout-btn"
@@ -687,7 +893,7 @@ export function CommandHeader({
                       setAccountOpen(false);
                     }}
                   >
-                    <LogOut size={14} aria-hidden="true" /> Disconnect player session
+                    <LogOut size={22} /> Disconnect player session
                   </button>
                 )}
               </div>
@@ -695,6 +901,7 @@ export function CommandHeader({
           </div>
         </div>
       </div>
+      {loading && player && <span className="ri-sync-strip" role="status" aria-label="Syncing live data"><i /></span>}
     </header>
   );
 }

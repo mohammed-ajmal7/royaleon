@@ -46,6 +46,6 @@ test("Royaleon has a native app icon, a scalable logo, and a launcher entry",()=
 });
 
 test("Royaleon old device history keys survive the brand migration",()=>{
-  const oldKeys=content("src/app/page.tsx");
+  const oldKeys=content("src/lib/useArena.ts");
   assert.match(oldKeys,/ri-last-player-tag/);
 });

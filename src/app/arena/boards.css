@@ -1,0 +1,120 @@
+/* Rankings: the three boards on Home, a whole ranking, and the ranks of a clan. */
+
+/* --- One place in a ranking ---------------------------------------------------- */
+.ri-ranks { display:grid; gap:6px; margin:0; padding:0; list-style:none; }
+.ri-shell .ri-main .ri-rank-row { display:flex; align-items:center; gap:7px; min-width:0; }
+.ri-shell .ri-main .ri-rank-row > :is(button:first-child, div) { display:flex; flex:1; align-items:center; gap:10px; min-width:0; min-height:54px; padding:6px 12px 6px 8px; border:1px solid var(--ri-border); border-radius:var(--ri-r-md); background:var(--ri-surface-2); color:var(--ri-text); text-align:left; }
+.ri-shell .ri-main .ri-rank-row > button:first-child:hover { border-color:var(--ri-gold); }
+.ri-shell .ri-main .ri-rank-row.is-mine > :first-child { border-color:var(--ri-gold); background:color-mix(in srgb, var(--ri-gold) 16%, var(--ri-surface-2)); }
+.ri-rank-row > :first-child > b { display:grid; flex:0 0 30px; justify-items:center; gap:2px; font:700 18px/1 var(--ri-font-clash); font-variant-numeric:tabular-nums; }
+.ri-rank-row b.is-top-1 { color:var(--ri-gold); }
+html[data-theme="light"] .ri-rank-row b.is-top-1 { color:#a35c00; }
+.ri-rank-row > :first-child > span:not(.ri-clan-badge) { display:grid; flex:1; min-width:0; }
+.ri-rank-row strong { overflow:hidden; font-size:15px; text-overflow:ellipsis; white-space:nowrap; }
+.ri-rank-row small { overflow:hidden; color:var(--ri-sub); font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size:12px; font-weight:500; text-overflow:ellipsis; white-space:nowrap; }
+.ri-rank-row em { display:grid; flex:none; justify-items:end; font:700 16px/1.15 var(--ri-font-clash); font-variant-numeric:tabular-nums; }
+.ri-clan-badge { display:inline-grid; grid-template:minmax(0, 1fr) / minmax(0, 1fr); flex:none; place-items:center; }
+.ri-shell .ri-main .ri-clan-badge > img { width:100%; height:100%; min-height:0; object-fit:contain; }
+.ri-moved { display:inline-flex; align-items:center; gap:2px; font:700 12px/1 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-variant-numeric:tabular-nums; }
+.ri-moved.is-up { color:var(--ri-success); }
+.ri-moved.is-down { color:var(--ri-danger); }
+.ri-moved.is-down > :first-child { rotate:180deg; }
+
+/* --- Home ------------------------------------------------------------------------ */
+.ri-shell .ri-main .ri-home-board > .ri-section-title { flex-direction:row; flex-wrap:nowrap; align-items:center; justify-content:space-between; }
+.ri-shell .ri-main .ri-home-board > .ri-section-title h3 { display:flex; align-items:center; gap:8px; min-width:0; margin:0; }
+.ri-home-board > .ri-section-title h3 > :is(svg, img, .ri-nav-game-icon) { flex:none; margin:0; }
+.ri-home-board .ri-rank-row .ri-moved { display:none; }
+@media (min-width:1024px) and (max-width:1379px) {
+  .ri-shell .ri-main .ri-home-board { padding-inline:11px; }
+  .ri-shell .ri-main .ri-home-board .ri-rank-row > button:first-child { gap:7px; padding-inline:5px 9px; }
+  .ri-home-board .ri-rank-row > :first-child > b { flex-basis:22px; }
+  .ri-home-board .ri-rank-row em { font-size:14.5px; }
+  .ri-home-board .ri-rank-row small { white-space:normal; }
+}
+@media (min-width:761px) and (max-width:1023px) {
+  .ri-shell .ri-main .ri-home-board .ri-rank-row > button:first-child { gap:7px; padding-inline:6px 8px; }
+  .ri-home-board .ri-rank-row em { font-size:14px; }
+  .ri-home-board .ri-rank-row small { white-space:normal; }
+}
+
+/* --- A page on top of a section --------------------------------------------------- */
+.ri-shell .ri-main .ri-room-bar { display:flex; align-items:center; gap:12px; padding:12px 14px; }
+.ri-shell .ri-main .ri-room-bar > :is(svg, img, .ri-nav-game-icon) { flex:none; }
+.ri-room-bar > div:not([role]) { flex:1; min-width:0; }
+.ri-shell .ri-main .ri-room-bar h1 { overflow:hidden; margin:0; font:900 26px/1.15 var(--ri-font-clash); text-overflow:ellipsis; white-space:nowrap; }
+.ri-shell .ri-main .ri-room-bar p { margin:2px 0 0; color:var(--ri-sub); font-size:14px; }
+.ri-shell .ri-main .ri-room-back { flex:none; min-height:46px; max-width:180px; }
+.ri-room-back > span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ri-shell .ri-main .ri-room-switch { flex:none; }
+
+.ri-room .ri-eyebrow { display:none; }
+
+/* --- A whole ranking ----------------------------------------------------------------- */
+.ri-shell .ri-main .ri-ranking { position:relative; display:grid; gap:14px; }
+.ri-ranking-self { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 14px; min-height:52px; padding:8px 10px 8px 14px; border:1px solid var(--ri-border); border-radius:var(--ri-r-md); background:var(--ri-surface-2); }
+.ri-ranking-self.is-in { border-color:var(--ri-gold); background:color-mix(in srgb, var(--ri-gold) 16%, var(--ri-surface-2)); }
+.ri-shell .ri-main .ri-ranking-self p { margin:0; font-size:15px; line-height:1.45; }
+.ri-ranking-self b { font-family:var(--ri-font-clash); font-variant-numeric:tabular-nums; }
+.ri-ranking-tools { display:flex; flex-wrap:wrap; gap:10px; }
+.ri-ranking-tools > :first-child { flex:1 1 260px; }
+.ri-ranking-tools > :nth-child(2) { flex:0 1 260px; }
+.ri-shell .ri-main :is(.ri-ranking-count, .ri-ranking-note) { margin:0; color:var(--ri-sub); font-size:13.5px; }
+.ri-shell .ri-main .ri-ranking-note { text-align:center; }
+.ri-shell .ri-main .ri-ranking-count:empty { display:none; }
+.ri-ranking .ri-rank-row { content-visibility:auto; contain-intrinsic-size:auto 54px; }
+.ri-ranking .ri-rank-row > :first-child > b { flex-basis:52px; }
+.ri-shell .ri-main .ri-ranking-more { justify-self:center; min-height:48px; }
+.ri-ranking-more small { margin-left:6px; opacity:.8; font-size:13px; font-weight:600; }
+
+.ri-podium { display:grid; grid-template-columns:1fr 1.12fr 1fr; align-items:end; gap:10px; margin:0; padding:0; list-style:none; }
+.ri-podium > .is-place-1 { order:2; }
+.ri-podium > .is-place-2 { order:1; }
+.ri-podium > .is-place-3 { order:3; }
+.ri-shell .ri-main .ri-podium button { --medal:#c9d6ea; position:relative; display:grid; justify-items:center; align-content:end; gap:3px; width:100%; min-height:196px; padding:16px 10px 13px; border:1px solid color-mix(in srgb, var(--medal) 70%, var(--ri-border)); border-radius:var(--ri-r-lg); background:linear-gradient(180deg, color-mix(in srgb, var(--medal) 26%, var(--ri-surface-2)), var(--ri-surface-2) 75%); color:var(--ri-text); text-align:center; }
+.ri-shell .ri-main .ri-podium .is-place-1 button { --medal:var(--ri-gold); min-height:226px; }
+.ri-shell .ri-main .ri-podium .is-place-3 button { --medal:#d98a4e; }
+.ri-shell .ri-main .ri-podium button:hover { border-color:var(--ri-gold); }
+.ri-podium button > b { position:absolute; top:9px; left:9px; display:grid; place-items:center; width:32px; height:32px; border-radius:10px; background:var(--medal); color:#2b1700; font:700 18px/1 var(--ri-font-clash); }
+.ri-podium-art { width:100%; height:112px; object-fit:contain; object-position:50% 100%; }
+.ri-podium .is-place-1 .ri-podium-art { height:140px; }
+.ri-podium strong { overflow:hidden; max-width:100%; font:700 18px/1.2 var(--ri-font-clash); text-overflow:ellipsis; white-space:nowrap; }
+.ri-podium small { overflow:hidden; max-width:100%; color:var(--ri-sub); font-size:13px; text-overflow:ellipsis; white-space:nowrap; }
+.ri-podium em { font:700 18px/1.2 var(--ri-font-clash); font-variant-numeric:tabular-nums; }
+.ri-podium em small { font-family:ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-weight:500; }
+
+/* --- A clan's ranks -------------------------------------------------------------------- */
+.ri-shell .ri-main .ri-standing { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap:8px; width:100%; margin:12px 0 0; }
+.ri-standing > div { padding:10px 12px; border:1px solid var(--ri-border); border-radius:var(--ri-r-md); background:var(--ri-surface-2); }
+.ri-standing > .is-ranked { border-color:var(--ri-gold); background:color-mix(in srgb, var(--ri-gold) 14%, var(--ri-surface-2)); }
+.ri-standing dt { color:var(--ri-sub); font-size:13px; font-weight:600; }
+.ri-standing dd { margin:2px 0 0; }
+.ri-standing b { font:700 22px/1.2 var(--ri-font-clash); font-variant-numeric:tabular-nums; }
+.ri-standing small { display:block; color:var(--ri-sub); font-size:12.5px; line-height:1.35; }
+.ri-shell .ri-main .ri-race { margin-top:12px; }
+
+@media (max-width:1023px) {
+  .ri-shell .ri-main .ri-room-bar { flex-wrap:wrap; }
+  .ri-shell .ri-main .ri-room-switch { flex:1 1 100%; }
+}
+@media (max-width:760px) {
+  .ri-shell .ri-main .ri-room-bar { gap:10px; padding:10px 12px; }
+  .ri-shell .ri-main .ri-room-bar > .ri-room-back { width:46px; padding:0; justify-content:center; }
+  .ri-room-back > span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .ri-shell .ri-main .ri-room-bar h1 { font-size:21px; white-space:normal; }
+  .ri-shell .ri-main .ri-room-bar p { font-size:13px; }
+  .ri-ranking-tools > :nth-child(2) { flex:1 1 100%; }
+  .ri-podium { gap:6px; }
+  .ri-shell .ri-main .ri-podium button { min-height:168px; padding:14px 5px 11px; }
+  .ri-shell .ri-main .ri-podium .is-place-1 button { min-height:190px; }
+  .ri-podium-art { height:84px; }
+  .ri-podium .is-place-1 .ri-podium-art { height:104px; }
+  .ri-podium .ri-clan-badge { scale:.8; }
+  .ri-podium strong { font-size:15px; }
+  .ri-podium button > b { top:6px; left:6px; width:26px; height:26px; border-radius:8px; font-size:15px; }
+  .ri-podium em { font-size:16px; }
+  .ri-podium em small { display:block; font-size:12px; }
+  .ri-shell .ri-main .ri-rank-row > :is(button:first-child, div) { gap:8px; padding-inline:6px 10px; }
+  .ri-ranking .ri-rank-row > :first-child > b { flex-basis:42px; font-size:16px; }
+  .ri-shell .ri-main .ri-standing { grid-template-columns:1fr 1fr; }
+}

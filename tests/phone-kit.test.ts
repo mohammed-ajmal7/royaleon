@@ -43,3 +43,36 @@ test("long lists offer the rest only when there is more", () => {
 test("a fold tells screen readers whether it is open", () => {
   assert.match(renderToStaticMarkup(h(PhoneFold, { as: "nav", label: "Tools", icon: null }, "LINKS")), /<nav class="ri-pf" aria-label="Tools">.*aria-expanded="false"/);
 });
+
+test("every page a bar names has content, and nothing sits on a page no bar names", () => {
+  const groups: [typeof BATTLE_PAGES, string[]][] = [
+    [PROFILE_VIEWS, ["app/page.tsx"]],
+    [BATTLE_PAGES, ["app/page.tsx", "components/BattleIntelligencePanel.tsx"]],
+    [META_PAGES, ["app/page.tsx", "components/MetaPanel.tsx"]],
+    [CLAN_PAGES, ["components/ClanPanel.tsx"]],
+  ];
+  const known = new Set(groups.flatMap(([tabs]) => tabs.map((tab) => tab.id)));
+  for (const [tabs, files] of groups) {
+    const source = files.map(read).join("\n");
+    for (const tab of tabs) assert.match(source, new RegExp(`<PhonePage on=[^>]*"${tab.id}"`), tab.id + " has no content");
+    for (const [, on] of source.matchAll(/<PhonePage on=([^>]*)>/g)) for (const [, id] of on.matchAll(/"([^"]+)"/g)) assert.ok(known.has(id), id + " has no tab");
+  }
+});
+
+test("one swipe does one thing: pages turn before sections, and an open sheet keeps its touches", () => {
+  assert.match(read("components/CommandHeader.tsx"), /turnPhonePage\(from\.on, step\)\) return;/);
+  assert.match(read("lib/swipeTabs.ts"), /\[popover\]/);
+  assert.doesNotMatch(read("components/PhoneKit.tsx"), /onTouch/);
+});
+
+test("phone layouts stay on phones", () => {
+  const css = read("app/arena/phone.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const outside: string[] = [];
+  let depth = 0, head = "";
+  for (const char of css) {
+    if (char === "{") { if (!depth) outside.push(head.trim()); depth++; head = ""; }
+    else if (char === "}") { depth--; head = ""; }
+    else head += char;
+  }
+  for (const rule of outside) assert.match(rule, /^@keyframes|^@media \(max-width:\d+px\)$|^@media \(min-width:561px\) and \(max-width:760px\)( and \(min-height:501px\))?$|^@media \(min-width:761px\)$/);
+});

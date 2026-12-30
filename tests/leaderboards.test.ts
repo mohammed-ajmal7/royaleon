@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { clanRanks, leaderboard } from "../server/leaderboards";
 import { api, clearCache } from "../server/service";
+import { VisitBar } from "../src/components/ArenaNav";
+import { HomeBoards, LeaderboardPage } from "../src/components/Leaderboards";
 import { boardPlaces, boardRows, findRows, placeLabel, placesWon, playerStanding } from "../src/lib/leaderboards";
 import { readEntry, sameRoom } from "../src/lib/sections";
 
@@ -64,8 +69,38 @@ test("the ranking routes check what they are asked and never leak the token", as
   assert.notEqual((await get("/api/clan-rank?tag=%2Fcards")).status, 200);
 });
 
+test("every board on Home has Show all, and every row opens a profile", () => {
+  const game = { players: [{ tag: "#PPP", name: "Yannic", rank: 1, rating: 3453, clan: "Calalas" }], clans: [{ tag: "#AAA", name: "Calalas", rank: 1, was: 2, score: 140000, members: 50, place: "Spain", badge: 16000101 }], wars: [] };
+  const html = renderToStaticMarkup(createElement(HomeBoards, { game, onVisit: noop, onOpenClan: noop, onShowAll: noop }));
+  for (const title of ["Top players", "Top clans", "Top war clans"]) assert.ok(html.includes(`aria-label="Show all: ${title}"`), title);
+  assert.match(html, /aria-label="Visit Yannic, number 1, 3,453 rating"/);
+  assert.match(html, /aria-label="Open Calalas, number 1, 1,40,000 score"/);
+  assert.match(html, /The game isn’t publishing this list right now/);
+  const page = renderToStaticMarkup(createElement(LeaderboardPage, { board: "wars", back: "Home", own: null, ownClan: null, onBoard: noop, onBack: noop, onVisit: noop, onOpenClan: noop }));
+  assert.match(page, /aria-label="Back to Home"[\s\S]*<h1>Top war clans<\/h1>[\s\S]*aria-pressed="true"[^>]*>War clans/);
+  assert.match(page, /aria-busy="true"/);
+});
+
 test("a player's world rank comes from their official profile, or is left out", () => {
   const raw = { currentPathOfLegendSeasonResult: { leagueNumber: 7, trophies: 3453, rank: 1 }, bestPathOfLegendSeasonResult: { leagueNumber: 7, trophies: 1795, rank: null } };
   assert.deepEqual(playerStanding(raw), { rank: 1, rating: 3453, best: null });
   assert.deepEqual(playerStanding(null), { rank: null, rating: null, best: null });
+  const bar = (from: unknown) => renderToStaticMarkup(createElement(VisitBar, { player: { tag: "#2PP", name: "Yannic", kingLevel: 70, trophies: 12000, clan: "HOLZ", raw: from }, own: null, back: "Top players", busy: false, onBack: noop, onHome: noop, onClaim: noop }));
+  assert.match(bar(raw), /Back to Top players[\s\S]*World #1/);
+  assert.doesNotMatch(bar(null), /World #/);
+});
+
+test("rankings and clans ride in the history entry, and damaged entries are ignored", () => {
+  const board = { board: "clans" as const, up: { tab: "Home" as const, y: 900 }, behind: true };
+  assert.deepEqual(readEntry({ __NA: true, visit: "#2PP", room: board, y: 40 }), { visit: "#2PP", room: board, y: 40 });
+  assert.deepEqual(readEntry({ room: { board: "cards" }, visit: 5, y: "far" }), {});
+  assert.deepEqual(readEntry(null), {});
+  assert.ok(sameRoom(board, { board: "clans" }) && sameRoom(null, null));
+  assert.ok(!sameRoom(board, { clan: "#AAA", name: "Calalas" }) && !sameRoom({ clan: "#AAA", name: "A" }, { clan: "#CCC", name: "A" }) && !sameRoom(board, null));
+  assert.equal(placeLabel({ tab: "Home", y: 0, room: { clan: "#AAA", name: "Calalas" } }), "Calalas");
+  assert.equal(placeLabel({ tab: "Meta", y: 0 }), "Meta");
+  // Opening a list or a clan must never change whose app this is.
+  const hook = readFileSync(new URL("../src/lib/useArena.ts", import.meta.url), "utf8");
+  const rooms = hook.slice(hook.indexOf("function openRoom("), hook.indexOf("/** Turns to a page and to a player"));
+  assert.doesNotMatch(rooms, /setVault|activeTag|localStorage/);
 });

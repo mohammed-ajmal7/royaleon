@@ -76,7 +76,7 @@
   border-radius: 999px;
   background: #f8fafc;
   color: #65748a;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 700;
 }
 
@@ -133,7 +133,7 @@
 
 .ri-profile-meta-copy small {
   color: #8290a6;
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 760;
   line-height: 1.15;
   letter-spacing: .075em;
@@ -187,14 +187,14 @@
 
 .ri-profile-stat-label {
   color: #748198;
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 650;
   line-height: 1;
 }
 
 .ri-profile-stat strong {
   color: #18243a;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 780;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -253,11 +253,11 @@
   }
 
   .ri-profile-meta-copy small {
-    font-size: 8px;
+    font-size: 10.5px;
   }
 
   .ri-profile-meta-copy strong {
-    font-size: 11px;
+    font-size: 12px;
   }
 
 
@@ -323,12 +323,12 @@
   }
 
   .ri-profile-meta-copy small {
-    font-size: 7px;
+    font-size: 10.5px;
     letter-spacing: .04em;
   }
 
   .ri-profile-meta-copy strong {
-    font-size: 10px;
+    font-size: 11.5px;
   }
 
   .ri-profile-stats {

@@ -87,17 +87,18 @@ test("owned profiles inherit eligible form metadata from the global catalog",()=
   assert.deepEqual(filterCollection(result.catalog,{ownership:"All",type:"Heroes",query:""}).map(c=>c.name),["Knight"]);
 });
 test("Cards toolbar uses contextual ownership filters and Evolution/Hero empty states",()=>{
-  const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
+  const page=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8")+
+    readFileSync(new URL("../src/components/SpecialFormEmptyState.tsx",import.meta.url),"utf8");
   const css=readFileSync(new URL("../src/app/globals.css",import.meta.url),"utf8");
   const cardCss=readFileSync(new URL("../src/components/collection-card-details.css",import.meta.url),"utf8");
   const overviewCss=readFileSync(new URL("../src/app/overview-dashboard.css",import.meta.url),"utf8");
   assert.match(page,/useState<CardOwnership>\("Owned"\)/);
   assert.match(page,/useState<FormStatusFilter>\("All"\)/);
   assert.match(page,/useState<CardTypeFilter>\(""\)/);
-  assert.match(page,/role="group" aria-label="Collection filter"/);
-  assert.match(page,/aria-pressed=\{cardsOwnership===ownership\}/);
+  assert.match(page,/<Segmented label="Collection filter"/);
+  assert.match(page,/active=\{cardsOwnership===ownership\}/);
   assert.match(page,/\["All","Owned","Locked"\] as const/);
-  assert.match(page,/aria-label="Card type"/);
+  assert.match(page,/<Segmented label="Card type"/);
   assert.match(page,/label:"Evolution"/);
   assert.match(page,/label:"Hero"/);
   assert.match(page,/import \{ CardFormIcon \} from "\.\.\/components\/CardFormIcon"/);
