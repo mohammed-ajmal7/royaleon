@@ -212,30 +212,47 @@ export function hasEnteredResources(resource: SavedResources): boolean {
   return CR_RESOURCES.some((item) => resource[item.key] > 0);
 }
 
-const GOLD_BY_CURRENT_LEVEL: Record<number, number> = {
-  1: 5,
-  2: 20,
-  3: 50,
-  4: 150,
-  5: 400,
-  6: 1_000,
-  7: 2_000,
-  8: 4_000,
-  9: 8_000,
-  10: 15_000,
-  11: 25_000,
-  12: 40_000,
-  13: 60_000,
-  14: 90_000,
-  15: 120_000,
+/*
+ * What a level costs, from Supercell's tables of 10 November 2025, unchanged since then:
+ * https://supercell.com/en/games/clashroyale/blog/news/coming-in-the-next-update
+ * Tower Troops cost the same as cards of their rarity.
+ */
+const RARITIES = ["common", "rare", "epic", "legendary", "champion"] as const;
+type RarityKey = (typeof RARITIES)[number];
+const rarityOf = (rarity?: string): RarityKey => {
+  const name = (rarity ?? "").trim().toLowerCase();
+  return RARITIES.find((entry) => entry === name) ?? "common";
+};
+/** The level a card is unlocked at. */
+const START_LEVEL: Record<RarityKey, number> = { common: 1, rare: 3, epic: 6, legendary: 9, champion: 11 };
+/** Gold from level 1 to 2, 2 to 3 and so on. */
+const GOLD = [5, 20, 50, 150, 400, 1_000, 2_000, 4_000, 8_000, 15_000, 25_000, 40_000, 60_000, 90_000, 120_000];
+/** The first upgrade of two rarities is cheaper than for other cards at that level. */
+const FIRST_GOLD: Partial<Record<RarityKey, number>> = { epic: 400, legendary: 5_000 };
+/** Cards for each upgrade, starting at the level the rarity is unlocked at. */
+const COPIES: Record<RarityKey, number[]> = {
+  common: [2, 4, 10, 20, 50, 100, 200, 400, 800, 1_000, 1_500, 2_500, 3_500, 5_500, 7_500],
+  rare: [2, 4, 10, 20, 50, 100, 200, 300, 400, 550, 750, 1_000, 1_400],
+  epic: [2, 4, 10, 20, 30, 50, 70, 100, 130, 180],
+  legendary: [2, 4, 6, 9, 12, 14, 20],
+  champion: [2, 5, 8, 11, 15],
 };
 
-const RARITY_START_LEVEL: Record<string, number> = {
-  common: 1,
-  rare: 3,
-  epic: 6,
-  legendary: 9,
-  champion: 11,
+/** Cards needed for the next level, or null when there is none. */
+export function requiredCardsForNextLevel(rarity: string | undefined, level: number | null | undefined, cap: number): number | null {
+  if (level == null || !Number.isFinite(level) || level < 1 || level >= cap) return null;
+  const kind = rarityOf(rarity);
+  return COPIES[kind][Math.trunc(level) - START_LEVEL[kind]] ?? null;
+}
+
+/**
+ * King Tower levels come from the collection: `cards` cards at `level` or higher, by King Tower level.
+ * https://supercell.com/en/games/clashroyale/blog/news/new-collection-levels-and-mastery-changes/ (13 May 2026)
+ */
+export const KING_TOWER_NEEDS: Record<number, { cards: number; level: number }> = {
+  2: { cards: 9, level: 1 }, 3: { cards: 9, level: 2 }, 4: { cards: 10, level: 3 }, 5: { cards: 10, level: 4 }, 6: { cards: 10, level: 5 },
+  7: { cards: 10, level: 6 }, 8: { cards: 10, level: 7 }, 9: { cards: 10, level: 8 }, 10: { cards: 10, level: 9 }, 11: { cards: 10, level: 10 },
+  12: { cards: 11, level: 11 }, 13: { cards: 11, level: 12 }, 14: { cards: 12, level: 13 }, 15: { cards: 13, level: 14 }, 16: { cards: 14, level: 15 },
 };
 
 export function rarityWildCardKey(rarity?: string): WildCardResourceKey {
@@ -257,17 +274,11 @@ export function rarityWildCardLabel(rarity?: string): string {
 }
 
 /** Exact Gold needed to upgrade one card from `level` to `level + 1`. */
-export function goldForNextLevel(
-  rarity: string | undefined,
-  level: number | null | undefined,
-  cap: number,
-): number | null {
+export function goldForNextLevel(rarity: string | undefined, level: number | null | undefined, cap: number): number | null {
   if (level == null || !Number.isFinite(level) || level < 1 || level >= cap) return null;
-  const intLevel = Math.trunc(level);
-  const norm = (rarity ?? "").trim().toLowerCase();
-  const minLevel = RARITY_START_LEVEL[norm] ?? 1;
-  if (intLevel < minLevel) return null;
-  return GOLD_BY_CURRENT_LEVEL[intLevel] ?? null;
+  const from = Math.trunc(level), kind = rarityOf(rarity);
+  if (from < START_LEVEL[kind]) return null;
+  return (from === START_LEVEL[kind] ? FIRST_GOLD[kind] : undefined) ?? GOLD[from - 1] ?? null;
 }
 
 export type CardResourceReadiness = {

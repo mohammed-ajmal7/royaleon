@@ -1,7 +1,7 @@
 import type { Battle, Card, Snapshot } from "./model";
 import { formatBoostRemaining, resolveActiveBoost, type SavedCardBoostMap } from "./cardBoost";
 import { deckFace } from "./playerSignature";
-import { rankUpgradePriorities } from "../components/UpgradePriorityPanel";
+import { nextUpgrades } from "./upgrade/next";
 
 export type AppNotificationCategory = "boost" | "upgrade" | "battle" | "system";
 export type AppNotificationTone = "purple" | "emerald" | "amber" | "crimson" | "indigo";
@@ -155,21 +155,19 @@ export function buildAppNotifications(params: {
   }
 
   // 2. Top upgrade priority suggestion
-  const topUpgrade = rankUpgradePriorities(collection, player.deck, player.cap, {
-    battles,
-    playerTag: player.tag,
-    scope: "all",
-  })[0];
+  const topUpgrade = nextUpgrades({ ...player, cards: collection }, player.deck, battles)[0];
   if (topUpgrade) {
+    const { card, from, to, gain, gold, missing, inDeck } = topUpgrade;
     items.push({
-      id: `upgrade:top:${topUpgrade.card.id}:${topUpgrade.card.level ?? 0}`,
+      id: `upgrade:top:${card.id}:${card.level ?? 0}:${missing ? "collect" : "ready"}`,
       category: "upgrade",
       tone: "emerald",
-      title: `Top upgrade target: ${topUpgrade.card.name}`,
-      detail: `Lv ${topUpgrade.card.level ?? "?"} -> ${player.cap} · ${topUpgrade.reason || "Strongest meta & deck upgrade value"}.`,
+      title: missing ? `Collect ${card.name} next` : `Upgrade ${card.name} next`,
+      detail: `Level ${from} → ${to}${inDeck ? ", in your deck" : ""}. About ${Math.max(0, gain).toFixed(1)} more wins of 100 for ${gold.toLocaleString("en-US")} gold${missing ? `; ${missing.toLocaleString("en-US")} cards to go` : ""}.`,
       actionLabel: "Open Upgrades",
       targetTab: "Cards",
       cardsMode: "upgrades",
+      art: card,
       priority: 78,
     });
   }

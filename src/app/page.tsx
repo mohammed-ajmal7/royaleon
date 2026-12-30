@@ -301,6 +301,7 @@ export default function Home() {
             <ProfileQuickActions
               player={player}
               deck={player.deck}
+              battles={localBattles}
               battleCounters={battleCounters}
               battleSummary={battleSummary}
               totalBattles={localBattles.length}
@@ -340,7 +341,7 @@ export default function Home() {
                 run: ()=>{replaceDeckCard(activeCard);setSelectedCard(null);chooseTab("Decks");},
               } : undefined}/>}
             {cardsMode==="upgrades" ? (
-              <UpgradePriorityPanel playerTag={player.tag} cards={player.cards} catalog={player.catalog} deck={deck} cap={player.cap} battles={localBattles} rawProfile={player.raw}
+              <UpgradePriorityPanel playerTag={player.tag} cards={player.cards} catalog={player.catalog} deck={deck} cap={player.cap} battles={localBattles} towers={player.towers} rawProfile={player.raw}
                 onSelectCard={c=>pickCard(c)}/>
             ) : <>
             <div className="ri-cards-toolbar">

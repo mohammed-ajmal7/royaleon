@@ -22,6 +22,7 @@ import "./arena/squad.css";
 import "./arena/loader.css";
 import "./arena/finder.css";
 import "./arena/forge.css";
+import "./arena/upgrade.css";
 import "./arena/home.css";
 import "./arena/boards.css";
 import "./arena/kit.css";

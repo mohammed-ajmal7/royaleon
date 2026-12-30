@@ -15,6 +15,17 @@ const screens = [
   "app/page.tsx",
 ].map((path) => [path, readFileSync(new URL(path, root), "utf8")] as const);
 
+test("screens use the shared building blocks instead of their own copies", () => {
+  for (const [path, source] of screens) {
+    assert.doesNotMatch(source, /<(button|a)\b[^>]*className="(ri-button|ri-button-secondary|ri-text-button)[ "]/, path + ": use Button or ButtonLink");
+    assert.doesNotMatch(source, /<button[^>]*className="btn[ "]/, path + ": use Button");
+    assert.doesNotMatch(source, /className=\{"ri-chip/, path + ": use Pill");
+    assert.doesNotMatch(source, /className="[^"]*ri-ownership-toggle/, path + ": use Segmented");
+    assert.doesNotMatch(source, /<(div|p)[^>]*className="ri-(alert|empty)"/, path + ": use Notice or EmptyState");
+    assert.doesNotMatch(source, /aria-modal=/, path + ": use Modal");
+  }
+});
+
 test("a busy button cannot be pressed twice and says it is working", () => {
   const html = renderToStaticMarkup(createElement(Button, { busy: true, variant: "secondary" }, "Sync"));
   assert.match(html, /aria-busy="true"/);
