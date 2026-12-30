@@ -9,6 +9,7 @@
     "build:vercel": "node scripts/prepare.mjs && next build",
     "start": "next start",
     "test": "node --import tsx --test tests/*.test.ts",
+    "card-facts": "node --env-file=.env.local --import tsx scripts/card-facts.mts",
     "typecheck": "node scripts/prepare.mjs && tsc --noEmit"
   },
   "dependencies": {
