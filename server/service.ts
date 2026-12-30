@@ -2,9 +2,12 @@ import { z } from "zod";
 import { tag, normalize, Snapshot, Battle } from "../src/lib/model";
 import { legal, defaults, evaluate, modes } from "../src/lib/engine";
 import { liveDeckLab } from "./liveDeckLab";
+import { clanRanks, isBoard, leaderboard } from "./leaderboards";
+import { publicGame } from "./publicGame";
 import { API_RESOURCES, resourcePath } from "../src/lib/apiResources";
 import {
-  createSignedVaultSetCookie,
+  createSignedVaultSetCookies,
+  MAX_VAULT_TAGS,
   readSignedVaultCookie,
   removeVaultTag,
   sanitizeVaultState,
@@ -40,6 +43,11 @@ export class APIError extends Error {
 }
 const cache = new Map<string, { at: number; value: unknown }>(),
   limits = new Map<string, { at: number; count: number }>();
+/** Favourite cards change rarely, so one lookup per player serves everyone for half an hour. */
+const FAVOURITE_TTL = 30 * 60 * 1000;
+const FAVOURITE_LIMIT = 25;
+const favouriteCache = new Map<string, { at: number; value: PublicFavourite | null }>();
+export type PublicFavourite = { id: number; name: string; image?: string };
 let formUsageCache: {
   at: number;
   value: {
@@ -62,6 +70,7 @@ let formUsageCache: {
 export function clearCache() {
   cache.clear();
   limits.clear();
+  favouriteCache.clear();
   formUsageCache = null;
 }
 export async function upstream(
@@ -85,7 +94,7 @@ export async function upstream(
     throw new APIError(500, "Unsupported API base URL.");
   const url = base + path,
     c = bypassCache ? undefined : cache.get(url);
-  if (c && Date.now() - c.at < (path === "/cards" ? 21600000 : 8000)) return c;
+  if (c && Date.now() - c.at < freshFor(path)) return c;
   for (let i = 0; i < 3; i++) {
     let r: Response;
     try {
@@ -209,6 +218,61 @@ export async function scout(
   };
 }
 
+function readFavourite(profile: unknown): PublicFavourite | null {
+  const parsed = z
+    .object({
+      currentFavouriteCard: z.object({
+        id: z.number().int(),
+        name: z.string(),
+        iconUrls: z.object({ medium: z.string().optional() }).passthrough().optional(),
+      }).passthrough(),
+    })
+    .passthrough()
+    .safeParse(profile);
+  if (!parsed.success) return null;
+  const { id, name, iconUrls } = parsed.data.currentFavouriteCard;
+  const image = iconUrls?.medium;
+  return { id, name, ...(image?.startsWith("https://api-assets.clashroyale.com/") ? { image } : {}) };
+}
+
+/**
+ * Official favourite card for a small batch of public players. A player the game API
+ * cannot answer is left out of the reply, so "unknown" is never reported as "none".
+ */
+export async function publicFavourites(
+  tagInputs: string[],
+  env: Env,
+  fetcher: typeof fetch = fetch,
+) {
+  const tags = [...new Set(tagInputs.map((value) => tag(value)))].slice(0, FAVOURITE_LIMIT);
+  const favourites: Record<string, PublicFavourite | null> = {};
+  let failure: unknown = null;
+  for (let index = 0; index < tags.length; index += 8) {
+    await Promise.all(
+      tags.slice(index, index + 8).map(async (playerTag) => {
+        const known = favouriteCache.get(playerTag);
+        if (known && Date.now() - known.at < FAVOURITE_TTL) {
+          favourites[playerTag] = known.value;
+          return;
+        }
+        try {
+          const profile = await upstream("/players/" + encodeURIComponent(playerTag), env, fetcher);
+          const value = readFavourite(profile.value);
+          if (favouriteCache.size >= 2000) favouriteCache.delete(favouriteCache.keys().next().value!);
+          favouriteCache.set(playerTag, { at: Date.now(), value });
+          favourites[playerTag] = value;
+        } catch (error) {
+          failure = error;
+        }
+      }),
+    );
+    // A rate limit or missing token will fail the rest of the batch too.
+    if (failure instanceof APIError && [429, 403, 503].includes(failure.status)) break;
+  }
+  if (failure && !Object.keys(favourites).length) throw failure;
+  return { favourites };
+}
+
 /** Public clan and roster information. A roster failure must not hide clan facts. */
 export async function clanInfo(
   tagInput: string,
@@ -251,6 +315,14 @@ export async function clanInfo(
 
 
 /** Official rankings and public in-game events. Empty/error sources remain honest. */
+/** The card list changes with game updates, and clan boards move slowly. Everything else is close to live. */
+function freshFor(path: string): number {
+  if (path === "/cards") return 21_600_000;
+  if (/^\/locations\/(global|\d+)\/rankings\/clan/.test(path)) return 300_000;
+  if (path.endsWith("/pathoflegend/players?limit=1000")) return 60_000;
+  return 8_000;
+}
+
 export async function publicRankings(
   env: Env,
   fetcher: typeof fetch = fetch,
@@ -400,7 +472,7 @@ export async function publicFormUsage(
       const seenEvo = new Set<number>();
       const seenHero = new Set<number>();
       const seenCards = new Set<number>();
-      for (const raw of prof.currentDeck) {
+      for (const [place, raw] of prof.currentDeck.entries()) {
         if (!raw || typeof raw !== "object") continue;
         const c = raw as { id?: unknown; evolutionLevel?: unknown };
         if (typeof c.id !== "number" || !Number.isInteger(c.id)) continue;
@@ -408,8 +480,10 @@ export async function publicFormUsage(
           seenCards.add(c.id);
           cards[c.id] = (cards[c.id] ?? 0) + 1;
         }
+        // Only the first three places are special slots. Further back the profile marks forms that
+        // are unlocked but not equipped.
         const evoLevel =
-          typeof c.evolutionLevel === "number" && Number.isInteger(c.evolutionLevel)
+          place < 3 && typeof c.evolutionLevel === "number" && Number.isInteger(c.evolutionLevel)
             ? c.evolutionLevel
             : 0;
         if ((evoLevel & 1) !== 0 && !seenEvo.has(c.id)) {
@@ -657,7 +731,7 @@ async function readOwnerSavedTags(db: DB | undefined, owner: string | null): Pro
   try {
     await ensureSavedTagsTable(db);
     const rows = await db
-      .prepare("SELECT tag, active, payload FROM ri_saved_tags WHERE owner=? ORDER BY updated_at DESC LIMIT 12")
+      .prepare("SELECT tag, active, payload FROM ri_saved_tags WHERE owner=? ORDER BY active DESC, updated_at DESC LIMIT " + MAX_VAULT_TAGS)
       .bind(owner)
       .all<{ tag: string; active: number; payload: string }>();
     let activeTag: string | null = null;
@@ -674,6 +748,17 @@ async function readOwnerSavedTags(db: DB | undefined, owner: string | null): Pro
   } catch {
     return null;
   }
+}
+
+/** A full vault says so; it never drops a saved player to make room. */
+function assertVaultRoom(vault: VaultState, playerTag: string) {
+  if (vault.tags.length >= MAX_VAULT_TAGS && !vault.tags.some((entry) => entry.tag === playerTag))
+    throw new APIError(409, `Your vault is full (${MAX_VAULT_TAGS} players). Remove one to save another.`);
+}
+
+function withCookies(response: Response, cookies: string[]): Response {
+  for (const cookie of cookies) response.headers.append("Set-Cookie", cookie);
+  return response;
 }
 
 async function writeOwnerSavedTags(db: DB | undefined, owner: string | null, state: VaultState) {
@@ -763,6 +848,8 @@ export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch)
       "shared";
     const publicBucket =
       owner ?? "public:" + forwarded.split(",")[0].trim().slice(0, 80);
+    /** Portraits, rankings and the public game page have a limit of their own, so they never block a player from loading. */
+    const extrasBucket = "extras:" + publicBucket;
     if (
       req.method !== "GET" &&
       req.headers.get("origin") &&
@@ -792,12 +879,16 @@ export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch)
             kingLevel: z.number().int().min(1).max(99).nullable().optional(),
             trophies: z.number().int().min(0).max(100000).nullable().optional(),
             pinned: z.boolean().optional(),
+            activate: z.boolean().optional(),
           })
           .parse(await parseJsonObject(req));
 
         let nextVault = currentVault;
-        if (body.action === "save" || body.action === "activate" || body.action === "update") {
+        if (body.action === "update" && !currentVault.tags.some((entry) => entry.tag === tag(body.tag ?? ""))) {
+          // Removed a moment ago: news about a player must not bring them back.
+        } else if (body.action === "save" || body.action === "activate" || body.action === "update") {
           if (!body.tag) throw new APIError(400, "Enter a valid player tag.");
+          assertVaultRoom(currentVault, tag(body.tag));
           nextVault = upsertVaultTag(
             currentVault,
             {
@@ -808,7 +899,8 @@ export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch)
               trophies: body.trophies,
               pinned: body.pinned,
             },
-            { activate: body.action !== "update" },
+            // Saving a player keeps the visitor's own account; only the very first tag becomes it.
+            { activate: body.action === "activate" || (body.action === "save" && (body.activate ?? !currentVault.activeTag)) },
           );
         } else if (body.action === "remove") {
           if (!body.tag) throw new APIError(400, "Provide a player tag to remove.");
@@ -820,8 +912,7 @@ export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch)
         }
 
         await writeOwnerSavedTags(env.DB, owner, nextVault);
-        const setCookie = await createSignedVaultSetCookie(nextVault, req, env);
-        return json(nextVault, 200, { "Set-Cookie": setCookie });
+        return withCookies(json(nextVault), await createSignedVaultSetCookies(nextVault, req, env));
       }
     }
 
@@ -835,6 +926,8 @@ export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch)
           .object({
             tag: z.string().optional(),
             refresh: z.boolean().optional(),
+            // Looking at someone else: nothing about them is saved as this visitor's account.
+            visit: z.boolean().optional(),
           })
           .parse(await parseJsonObject(req));
         const rawTag = body.tag?.trim() || currentVault.activeTag || "";
@@ -843,8 +936,10 @@ export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch)
         }
         const t = tag(rawTag);
         const fresh = body.refresh === true;
+        if (body.visit !== true) assertVaultRoom(currentVault, t);
         try {
           const s = await load(t, env, fetcher, fresh);
+          if (body.visit === true) return json(s);
           if (owner && env.DB) {
             s.stored = true;
             try {
@@ -867,8 +962,7 @@ export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch)
             { activate: true },
           );
           await writeOwnerSavedTags(env.DB, owner, updatedVault);
-          const setCookie = await createSignedVaultSetCookie(updatedVault, req, env);
-          return json(s, 200, { "Set-Cookie": setCookie });
+          return withCookies(json(s), await createSignedVaultSetCookies(updatedVault, req, env));
         } catch (e) {
           if (owner && e instanceof APIError && [429, 502, 503].includes(e.status)) {
             const h = await history(env.DB, owner, t);
@@ -899,13 +993,35 @@ export async function api(req: Request, env: Env, fetcher: typeof fetch = fetch)
       }
     }
 
+    if (u.pathname === "/api/favourites" && req.method === "POST") {
+      await throttle(extrasBucket, env);
+      const body = z
+        .object({ tags: z.array(z.string().max(20)).min(1).max(FAVOURITE_LIMIT) })
+        .parse(await parseJsonObject(req));
+      return json(await publicFavourites(body.tags, env, fetcher));
+    }
+
     if (u.pathname === "/api/clan" && req.method === "GET") {
       await throttle(publicBucket, env);
       return json(await clanInfo(u.searchParams.get("tag") ?? "", env, fetcher));
     }
+    if (u.pathname === "/api/clan-rank" && req.method === "GET") {
+      await throttle(extrasBucket, env);
+      return json(await clanRanks(tag(u.searchParams.get("tag") ?? ""), (path) => upstream(path, env, fetcher)));
+    }
+    if (u.pathname === "/api/leaderboard" && req.method === "GET") {
+      await throttle(extrasBucket, env);
+      const board = u.searchParams.get("board");
+      if (!isBoard(board)) throw new APIError(400, "Choose players, clans or wars.");
+      return json(await leaderboard(board, (path) => upstream(path, env, fetcher)));
+    }
     if (u.pathname === "/api/rankings" && req.method === "GET") {
       await throttle(publicBucket, env);
       return json(await publicRankings(env, fetcher));
+    }
+    if (u.pathname === "/api/game" && req.method === "GET") {
+      await throttle(extrasBucket, env);
+      return json(await publicGame((path) => upstream(path, env, fetcher)));
     }
     if (u.pathname === "/api/form-usage" && req.method === "GET") {
       await throttle(publicBucket, env);
