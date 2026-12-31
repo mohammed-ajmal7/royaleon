@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { Battle, Card } from "../src/lib/model";
-import { rankUpgradePriorities, UpgradePriorityPanel } from "../src/components/UpgradePriorityPanel";
+import { UpgradePriorityPanel } from "../src/components/UpgradePriorityPanel";
 import { summarizeEncounteredCards, buildGlobalCardLeaderboard, MetaPanel } from "../src/components/MetaPanel";
 import { ClanPanel } from "../src/components/ClanPanel";
 import { buildMatchupAlerts, MatchupPanel } from "../src/components/MatchupPanel";
@@ -52,20 +52,6 @@ test("main workspace removes top-right Advanced button and moves API Explorer to
   assert.match(analysis, /Strategy/);
   assert.match(analysis, /Playbook/);
   assert.match(analysis, /Matchup Lab/);
-});
-
-test("rankUpgradePriorities prioritizes active deck, win conditions, spells, and level gaps", () => {
-  const hog = makeCard({ id: 1, name: "Hog Rider", level: 12, roles: ["Win condition"] });
-  const fireball = makeCard({ id: 2, name: "Fireball", level: 13, roles: ["Spell"] });
-  const bench = makeCard({ id: 3, name: "Goblins", level: 11, roles: ["Swarm"] });
-  const capped = makeCard({ id: 4, name: "Zap", level: 16, roles: ["Spell"] });
-
-  const ranked = rankUpgradePriorities([bench, fireball, hog, capped], [hog, fireball], 16);
-  assert.deepEqual(
-    ranked.map((r) => r.card.name),
-    ["Hog Rider", "Fireball", "Goblins"],
-  );
-  assert.equal(ranked[0].inSelectedDeck, true);
 });
 
 test("summarizeEncounteredCards counts each opponent card once per battle", () => {

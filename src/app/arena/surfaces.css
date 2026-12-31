@@ -1,0 +1,265 @@
+/* ==========================================================================
+   Arena surfaces — panels, wells, buttons, tabs, inputs, badges, states.
+   Panel = raised steel plate. Well = recessed area inside a panel.
+   Gold  = the one primary action or a high-value state. Blue = interactive.
+   ========================================================================== */
+
+.ri-shell .ri-main :is(.ri-panel, .ri-profile, .ri-overview-deck, .ri-cards-toolbar, .ri-hub-season-pill, .ri-hub-countdown-card) {
+  border:1px solid color-mix(in srgb, var(--ri-accent) 34%, transparent);
+  border-radius:var(--ri-r-lg);
+  background:linear-gradient(180deg, var(--ri-panel-top) 0, var(--ri-paper) 90px, var(--ri-panel-low) 100%);
+  color:var(--ri-text);
+  box-shadow:inset 0 1px 0 var(--ri-gloss), inset 0 -3px 0 var(--ri-ledge), 0 0 0 2px var(--ri-ink-line), var(--ri-shadow-soft);
+}
+.ri-shell .ri-main .ri-panel .ri-panel { box-shadow:inset 0 1px 0 var(--ri-gloss); }
+
+/* Titles */
+.ri-shell .ri-main :is(h1, h2, h3) { text-shadow:var(--ri-title-shadow); letter-spacing:.005em; text-wrap:balance; }
+.ri-shell .ri-main .ri-section-title h2, .ri-shell .ri-main .ri-panel h2 { font-size:21px; line-height:1.2; }
+.ri-shell .ri-main .ri-section-title h3 { font-size:17px; }
+.ri-shell .ri-main .ri-section-title p { max-width:68ch; font-size:13.5px; line-height:1.5; }
+
+/* --- Section banner ------------------------------------------------------- */
+.ri-banner {
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:16px;
+  margin:0 0 18px;
+  padding:14px 20px 17px;
+  overflow:hidden;
+  border:1px solid color-mix(in srgb, var(--sec) 76%, #fff 8%);
+  border-radius:var(--ri-r-xl);
+  background:
+    linear-gradient(100deg, rgba(4, 12, 40, .5) 0%, rgba(4, 12, 40, .16) 46%, transparent 72%),
+    var(--arena-tiles),
+    linear-gradient(180deg, color-mix(in srgb, var(--sec) 78%, #14307c), var(--sec-deep));
+  box-shadow:inset 0 1px 0 rgba(255, 255, 255, .42), inset 0 -4px 0 rgba(3, 9, 30, .32), 0 0 0 2px var(--ri-ink-line), var(--ri-shadow-soft);
+}
+.ri-banner-art { display:grid; place-items:center; flex:none; width:72px; height:72px; filter:drop-shadow(0 5px 4px rgba(3, 9, 30, .5)); }
+.ri-banner-art .ri-cr-icon { width:72px; height:72px; filter:none; }
+.ri-banner-copy { min-width:0; flex:1 1 auto; }
+.ri-shell .ri-main .ri-banner h1 { margin:0; color:#fff; font-size:clamp(28px, 3.1vw, 38px); font-weight:900; line-height:1.08; text-shadow:0 3px 0 rgba(3, 9, 30, .55); }
+.ri-shell .ri-main .ri-banner p { margin:5px 0 0; color:rgba(255, 255, 255, .94); font-size:14px; line-height:1.4; }
+.ri-banner-facts { display:flex; gap:8px; margin:0; flex:none; }
+.ri-banner-facts > div {
+  min-width:92px;
+  padding:8px 14px 9px;
+  border-radius:var(--ri-r-md);
+  background:rgba(3, 10, 36, .56);
+  box-shadow:inset 0 2px 5px rgba(2, 7, 26, .45), inset 0 0 0 1px rgba(255, 255, 255, .14);
+  text-align:center;
+}
+.ri-banner-facts dt { color:rgba(255, 255, 255, .84); font-size:11.5px; font-weight:600; }
+.ri-banner-facts dd { margin:2px 0 0; color:#fff; font:700 19px/1.15 var(--ri-font-clash); white-space:nowrap; }
+@media (max-width:760px) {
+  .ri-banner { flex-wrap:wrap; gap:10px 12px; margin-bottom:12px; padding:11px 13px 14px; border-radius:18px; }
+  .ri-banner-art, .ri-banner-art .ri-cr-icon { width:52px; height:52px; }
+  .ri-banner-copy { flex:1 1 0; }
+  .ri-shell .ri-main .ri-banner p { margin-top:3px; font-size:13px; }
+  .ri-banner-facts { flex:1 1 100%; gap:6px; }
+  .ri-banner-facts > div { flex:1 1 0; min-width:0; padding:6px 6px 7px; }
+  .ri-banner-facts dd { font-size:16px; }
+}
+
+/* --- Buttons: thick bottom lip that sinks on press ------------------------ */
+html[data-theme] .ri-shell :is(.ri-button, .ri-search button, .ri-team-select:not(.is-selected)) {
+  min-height:44px;
+  padding:9px 18px 11px;
+  border:1px solid #fff0b0;
+  border-radius:var(--ri-r-md);
+  background:linear-gradient(180deg, var(--ri-gold-bright), #ffc02b 52%, #f5a10f);
+  color:var(--ri-gold-ink);
+  font-size:14px;
+  font-weight:800;
+  box-shadow:inset 0 -3px 0 rgba(150, 82, 0, .5), 0 0 0 2px var(--ri-ink-line), 0 5px 12px rgba(2, 7, 26, .34);
+  transition:filter var(--ri-fast), transform var(--ri-fast), box-shadow var(--ri-fast);
+}
+html[data-theme] .ri-shell :is(.ri-button, .ri-search button, .ri-team-select:not(.is-selected)):hover:not(:disabled) { border-color:#fff; background:linear-gradient(180deg, #ffeb9c, #ffcb48 52%, #fbae22); }
+html[data-theme] .ri-shell .ri-button:active:not(:disabled) { transform:translateY(2px); box-shadow:inset 0 2px 3px rgba(120, 62, 0, .4), 0 0 0 2px var(--ri-ink-line); }
+
+html[data-theme] .ri-shell :is(.ri-button-secondary, .ri-overview-action, .ri-overview-edit, .ri-battle-copy-opp) {
+  min-height:44px;
+  padding:9px 15px 11px;
+  border:1px solid color-mix(in srgb, #9cc4ff 62%, var(--ri-btn-bg));
+  border-radius:var(--ri-r-md);
+  background:linear-gradient(180deg, #4b93ff, #2468e2);
+  color:#fff;
+  font-size:13.5px;
+  font-weight:750;
+  box-shadow:inset 0 -3px 0 rgba(5, 28, 92, .42), 0 0 0 2px var(--ri-ink-line);
+  transition:background-color var(--ri-fast), transform var(--ri-fast), box-shadow var(--ri-fast);
+}
+html[data-theme] .ri-shell :is(.ri-button-secondary, .ri-overview-action, .ri-overview-edit, .ri-battle-copy-opp):hover:not(:disabled) { border-color:#fff; background:linear-gradient(180deg, #64a5ff, #2f77f5); color:#fff; }
+html[data-theme] .ri-shell :is(.ri-button-secondary, .ri-overview-action, .ri-overview-edit, .ri-battle-copy-opp):active:not(:disabled) { transform:translateY(2px); box-shadow:inset 0 2px 4px rgba(5, 28, 92, .5), 0 0 0 2px var(--ri-ink-line); }
+html[data-theme] .ri-shell .ri-overview-action.is-copied { background:linear-gradient(180deg, #45d58d, #149c58); color:#fff; }
+
+.ri-shell .ri-main .ri-text-button { min-height:40px; padding:6px 9px; border-radius:9px; color:var(--ri-accent); font-size:13px; font-weight:750; }
+.ri-shell .ri-main .ri-panel .ri-text-button:hover { background:var(--ri-accent-soft); }
+
+/* --- Segmented controls and tab rails ------------------------------------- */
+.ri-shell .ri-main :is(.ri-ownership-toggle, .ri-card-sort-toggle, .ri-lab-tabs, .ri-rt-tabs, .ri-ana-tabs, .ri-meta-tabs) {
+  padding:4px;
+  border:1px solid var(--ri-border);
+  border-radius:var(--ri-r-md);
+  background:var(--ri-surface-2);
+  box-shadow:inset 0 2px 5px var(--ri-ledge);
+}
+.ri-shell .ri-main :is(.ri-ownership-toggle, .ri-card-sort-toggle) button {
+  min-height:40px;
+  padding:6px 14px;
+  border:0;
+  border-radius:9px;
+  background:transparent;
+  color:var(--ri-sub);
+  font-size:13px;
+  font-weight:750;
+  transition:background-color var(--ri-fast), color var(--ri-fast);
+}
+.ri-shell .ri-main :is(.ri-ownership-toggle, .ri-card-sort-toggle) button:hover { color:var(--ri-text); }
+.ri-shell .ri-main :is(.ri-ownership-toggle, .ri-card-sort-toggle) button.is-active {
+  background:linear-gradient(180deg, #4b93ff, #2264dc);
+  color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 -2px 0 rgba(5, 28, 92, .42);
+}
+.ri-shell .ri-main .ri-revamp-subnav { display:flex; }
+.ri-shell .ri-main .ri-revamp-subnav > .ri-ownership-toggle { border-color:color-mix(in srgb, var(--ri-accent) 34%, transparent); background:var(--ri-panel-low); box-shadow:0 0 0 2px var(--ri-ink-line), inset 0 2px 5px var(--ri-ledge); }
+.ri-shell .ri-main .ri-revamp-subnav > .ri-ownership-toggle button { min-height:44px; padding:8px 20px; font:700 15px/1.2 var(--ri-font-clash); }
+.ri-shell .ri-main .ri-revamp-subnav > .ri-ownership-toggle button.is-active { background:linear-gradient(180deg, var(--ri-gold-bright), #f8ab1a); color:var(--ri-gold-ink); }
+@media (max-width:760px) {
+  .ri-shell .ri-main .ri-revamp-subnav > .ri-ownership-toggle { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); width:100%; }
+  .ri-shell .ri-main .ri-revamp-subnav > .ri-ownership-toggle button { padding:8px 6px; font-size:14px; }
+}
+@media (max-width:760px) {
+  /* Segmented controls share the row evenly and wrap; they never push the page. */
+  .ri-shell .ri-main .ri-cards-toolbar :is(.ri-ownership-toggle, .ri-card-sort-toggle) { width:100%; min-width:0; }
+  .ri-shell .ri-main .ri-cards-toolbar .ri-ownership-toggle button { min-width:0; padding-inline:6px; }
+  /* 16px stops iOS zooming the page when a field takes focus. */
+  html[data-theme] .ri-shell :is(input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea) { font-size:16px; }
+}
+
+/* --- Inputs --------------------------------------------------------------- */
+.ri-shell .ri-main :is(.ri-field input, .ri-field select, .ri-filterbar input, .ri-filterbar select, .ri-panel > select, input[type="text"], input[type="search"], input[type="number"], textarea) { border-radius:10px; }
+.ri-shell .ri-main :is(.ri-field input, .ri-field select, .ri-card-search, .ri-panel > select) {
+  min-height:44px;
+  border:1px solid var(--ri-border);
+  background-color:var(--ri-surface-2);
+  color:var(--ri-text);
+  box-shadow:inset 0 2px 5px var(--ri-ledge);
+}
+.ri-shell .ri-main .ri-card-search { border-radius:var(--ri-r-md); }
+.ri-shell .ri-main .ri-card-search:focus-within { border-color:var(--ri-gold); box-shadow:inset 0 2px 5px var(--ri-ledge), 0 0 0 3px rgba(255, 201, 51, .22); }
+.ri-shell .ri-main .ri-card-search input { min-height:42px; box-shadow:none; }
+.ri-shell .ri-main .ri-field > span { font-size:12.5px; }
+:where(button, input, select, textarea, summary, a, [tabindex]):focus-visible { outline:3px solid var(--ri-gold); outline-offset:2px; }
+
+/* --- Counters, chips ------------------------------------------------------ */
+.ri-shell .ri-main .ri-count-pill { border-radius:7px; font-family:var(--ri-font-clash); font-weight:700; }
+.ri-shell .ri-main .ri-filter-count { border-radius:10px; }
+.ri-shell .ri-main .ri-filter-count strong { font-family:var(--ri-font-clash); font-size:17px; }
+.ri-shell .ri-main .ri-chip { border-radius:10px; }
+
+/* --- KPI tile: label, big number, one line of context --------------------- */
+html[data-theme] .ri-shell :is(.ri-bi-kpi, .ri-meta-kpi, .ri-up-kpi, .ri-res-kpi, .ri-pt-card) {
+  border:1px solid color-mix(in srgb, var(--kpi, var(--ri-accent)) 48%, transparent);
+  border-radius:var(--ri-r-md);
+  background:linear-gradient(180deg, color-mix(in srgb, var(--kpi, var(--ri-accent)) 20%, var(--ri-surface-2)), var(--ri-surface-2) 74%);
+  box-shadow:inset 0 1px 0 color-mix(in srgb, var(--kpi, var(--ri-accent)) 36%, transparent);
+}
+html[data-theme] .ri-shell :is(.ri-bi-kpi, .ri-meta-kpi, .ri-up-kpi, .ri-res-kpi) strong { font-family:var(--ri-font-clash); font-weight:700; }
+.ri-meta-kpi.is-gold { --kpi:#ffc233; }
+.ri-meta-kpi.is-violet { --kpi:#b469ff; }
+.ri-meta-kpi.is-emerald { --kpi:#35d28b; }
+.ri-meta-kpi.is-blue { --kpi:#4d9bff; }
+
+/* --- Compact actions inside rows, tiles and drawers ----------------------- */
+html[data-theme] .ri-shell :is(.ri-bi-use-btn, .ri-meta-use-deck-btn, .ri-meta-refresh-btn, .ri-rt-compact-btn, .ri-rt-icon-action, .ri-live-meta-cancel, .ri-rt-undo-btn, .ri-rt-clear-btn, .ri-tile-replace-btn, .ri-boost-bar-toggle, .ri-boost-clear-btn, .ri-col-reset-btn) {
+  min-height:36px;
+  border:1px solid color-mix(in srgb, var(--ri-accent) 52%, transparent);
+  border-radius:9px;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--ri-btn-bg) 46%, var(--ri-surface-2)), color-mix(in srgb, var(--ri-btn-bg) 26%, var(--ri-surface-2)));
+  color:var(--ri-text);
+  font-size:12.5px;
+  font-weight:750;
+  box-shadow:inset 0 1px 0 rgba(200, 222, 255, .24), inset 0 -2px 0 var(--ri-ledge);
+}
+html[data-theme] .ri-shell :is(.ri-bi-use-btn, .ri-meta-use-deck-btn, .ri-meta-refresh-btn, .ri-rt-compact-btn, .ri-rt-icon-action, .ri-live-meta-cancel, .ri-rt-undo-btn, .ri-rt-clear-btn, .ri-tile-replace-btn, .ri-boost-bar-toggle, .ri-boost-clear-btn, .ri-col-reset-btn):hover:not(:disabled) { border-color:var(--ri-gold); background:linear-gradient(180deg, #4b93ff, #2468e2); color:#fff; }
+@media (pointer:coarse) {
+  html[data-theme] .ri-shell :is(.ri-bi-use-btn, .ri-meta-use-deck-btn, .ri-meta-refresh-btn, .ri-rt-compact-btn, .ri-rt-icon-action, .ri-live-meta-cancel, .ri-rt-undo-btn, .ri-rt-clear-btn, .ri-boost-bar-toggle, .ri-boost-clear-btn, .ri-col-reset-btn) { min-height:44px; }
+}
+
+/* --- States --------------------------------------------------------------- */
+.ri-shell .ri-main .ri-alert {
+  padding:13px 16px;
+  border:1px solid #ff9c8f;
+  border-radius:var(--ri-r-md);
+  background:linear-gradient(180deg, #c9332f, #8f1a20);
+  color:#fff;
+  font-size:14px;
+  font-weight:600;
+  box-shadow:inset 0 1px 0 rgba(255, 255, 255, .28), 0 0 0 2px var(--ri-ink-line);
+}
+.ri-shell .ri-main :is(.ri-empty, .ri-empty-state, .ri-welcome) {
+  border:1px dashed color-mix(in srgb, var(--ri-accent) 50%, transparent);
+  border-radius:var(--ri-r-lg);
+  background:linear-gradient(180deg, var(--ri-paper), var(--ri-panel-low));
+  color:var(--ri-sub);
+  font-size:14px;
+}
+.ri-shell .ri-main .ri-welcome { min-height:340px; padding:32px 20px; gap:12px; box-shadow:0 0 0 2px var(--ri-ink-line), var(--ri-shadow-soft); }
+.ri-welcome > img { filter:drop-shadow(0 8px 6px rgba(3, 9, 30, .4)); }
+.ri-shell .ri-main .ri-welcome h2 { color:var(--ri-text); font-size:24px; font-weight:700; }
+.ri-shell .ri-main .ri-welcome p { max-width:44ch; margin:0 0 6px; font-size:14.5px; line-height:1.5; }
+
+/* --- Motion: one short entrance per section, no loops --------------------- */
+@media (prefers-reduced-motion:no-preference) {
+  .ri-banner, .ri-stack > *, .ri-hub-hero-clean > * { animation:arena-rise .26s cubic-bezier(.2, .8, .2, 1) backwards; }
+  .ri-stack > :nth-child(2) { animation-delay:.04s; }
+  .ri-stack > :nth-child(3) { animation-delay:.07s; }
+  .ri-stack > :nth-child(n+4) { animation-delay:.1s; }
+}
+@keyframes arena-rise { from { opacity:0; transform:translateY(10px); } }
+
+/* --- Dialogs --------------------------------------------------------------- */
+html[data-theme] .ri-shell :is(.ri-card-dialog, .ri-modal, .ri-rt-modal-card) {
+  border:1px solid color-mix(in srgb, var(--ri-accent) 52%, transparent);
+  border-radius:var(--ri-r-xl);
+  background:linear-gradient(180deg, var(--ri-panel-top), var(--ri-paper) 160px, var(--ri-panel-low));
+  color:var(--ri-text);
+  box-shadow:inset 0 1px 0 var(--ri-gloss), 0 0 0 3px var(--ri-ink-line), 0 30px 70px rgba(1, 5, 20, .7);
+}
+html[data-theme] .ri-shell .ri-card-dialog::backdrop { background:rgba(2, 8, 30, .76); }
+.ri-shell .ri-rt-modal-backdrop { background:rgba(2, 8, 30, .76); }
+@media (prefers-reduced-motion:no-preference) {
+  .ri-shell :is(.ri-card-dialog[open], .ri-vault-dialog, .ri-rt-modal-card) { animation:arena-pop .2s cubic-bezier(.2, .9, .3, 1.1); }
+}
+@keyframes arena-pop { from { opacity:0; transform:scale(.95) translateY(12px); } }
+.ri-shell .ri-close { border:1px solid #ffb0a8; border-radius:11px; background:linear-gradient(180deg, #f0605a, #b52a2d); color:#fff; box-shadow:inset 0 -3px 0 rgba(80, 6, 10, .45), 0 0 0 2px var(--ri-ink-line); }
+.ri-shell .ri-close:hover { background:linear-gradient(180deg, #ff7a73, #cb3639); }
+
+.ri-shell .ri-card-dialog.ri-inspector { width:min(680px, calc(100% - 24px)); max-height:min((88dvh / var(--z, 1)), 820px); }
+html[data-theme] .ri-shell .ri-inspector-header { min-height:132px; padding:16px 20px; background:var(--arena-tiles), linear-gradient(180deg, color-mix(in srgb, var(--ri-btn-bg) 72%, #0d2a6b), #113583); border-bottom:2px solid var(--ri-ink-line); }
+.ri-shell .ri-inspector .ri-inspector-portrait { width:96px; height:116px; flex:none; border:0; background:none; box-shadow:none; }
+.ri-shell .ri-inspector .ri-inspector-portrait { overflow:visible; }
+.ri-shell .ri-inspector .ri-inspector-portrait img:not([class]) { width:100%; height:100%; object-fit:contain; transform:scale(1.12); filter:drop-shadow(0 6px 5px rgba(3, 9, 30, .5)); }
+html[data-theme] .ri-shell .ri-inspector-identity h2 { color:#fff; font-size:28px; text-shadow:0 2px 0 rgba(3, 9, 30, .6); }
+html[data-theme] .ri-shell .ri-inspector-identity :is(p, small, .ri-inspector-meta, .ri-inspector-ownership, .ri-inspector-level) { color:#dbe8ff !important; font-size:13.5px; }
+.ri-shell .ri-inspector :is(.ri-inspector-fact, .ri-inspector-facts > div) strong { font-size:16px; }
+.ri-shell .ri-inspector .ri-inspector-unified-facts > :last-child:nth-child(odd) { grid-column:1 / -1; }
+.ri-shell .ri-inspector .ri-inspector-section h3 { font-size:18px; }
+@media (max-width:760px) {
+  /* Dialogs become bottom sheets: reachable with a thumb, full width. */
+  .ri-shell .ri-card-dialog.ri-inspector { width:100%; max-width:100%; max-height:calc(90dvh / var(--z, 1)); margin:auto 0 0; border-radius:22px 22px 0 0; }
+  html[data-theme] .ri-shell .ri-inspector-header { min-height:108px; padding:12px 14px; }
+  .ri-shell .ri-inspector .ri-inspector-portrait { width:76px; height:92px; }
+  html[data-theme] .ri-shell .ri-inspector-identity h2 { font-size:23px; }
+}
+
+.ri-shell .ri-main .ri-boost-bar-head { flex-wrap:wrap; }
+html[data-theme] .ri-shell .ri-main .ri-generator-hint { border:0; background:none; box-shadow:none; padding-inline:0; }
+@media (max-width:760px) { .ri-shell .ri-inspector .ri-inspector-portrait img:not([class]) { transform:none; } }
+html[data-theme] .ri-shell .ri-main :is(.ri-field, .ri-pc-panel, .ri-explorer-form) input:not([type="checkbox"], [type="radio"], [type="range"]) { font-size:14px; }
+@media (max-width:760px) { html[data-theme] .ri-shell .ri-main :is(.ri-field, .ri-pc-panel, .ri-explorer-form) input:not([type="checkbox"], [type="radio"], [type="range"]) { font-size:16px; } }
+@media (max-width:760px) {
+  .ri-shell .ri-main :is(.ri-ownership-toggle, .ri-card-sort-toggle) button { min-width:0; padding-inline:5px; }
+}

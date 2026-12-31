@@ -13,6 +13,23 @@ import "../components/elixir-icon.css";
 import "./revamp.css";
 import "./profile-quick-actions.css";
 import "./theme.css";
+import "./arena/shell.css";
+import "./arena/surfaces.css";
+import "./arena/cards.css";
+import "./arena/sections.css";
+import "./arena/battle.css";
+import "./arena/squad.css";
+import "./arena/loader.css";
+import "./arena/finder.css";
+import "./arena/forge.css";
+import "./arena/upgrade.css";
+import "./arena/home.css";
+import "./arena/boards.css";
+import "./arena/kit.css";
+import "./arena/fit.css";
+import "./arena/adapt.css";
+import "./arena/phone.css";
+import "./arena/motion.css";
 import { ThemeProvider } from "../components/ThemeProvider";
 import type { Metadata, Viewport } from "next";
 
@@ -37,7 +54,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Royaleon",
-    statusBarStyle: "default",
+    statusBarStyle: "black-translucent",
   },
   openGraph: {
     type: "website",
@@ -58,14 +75,14 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#17459f",
+  themeColor: "#050f2e",
 };
-const themeBootstrap = `(function(){try{var saved=localStorage.getItem("royaleon-theme");var theme=saved==="dark"?"dark":"light";document.documentElement.dataset.theme=theme;document.documentElement.style.colorScheme=theme;document.documentElement.dataset.royaleonCursor=localStorage.getItem("royaleon-custom-cursor")==="off"?"off":"on";}catch(_){document.documentElement.dataset.theme="light";document.documentElement.dataset.royaleonCursor="on";}})();`;
+const themeBootstrap = `(function(){try{var saved=localStorage.getItem("royaleon-theme");var theme=saved==="light"?"light":"dark";document.documentElement.dataset.theme=theme;document.documentElement.style.colorScheme=theme;document.documentElement.dataset.royaleonCursor=localStorage.getItem("royaleon-custom-cursor")==="off"?"off":"on";}catch(_){document.documentElement.dataset.theme="dark";document.documentElement.dataset.royaleonCursor="on";}})();`;
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{__html:themeBootstrap}}/></head>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{__html:themeBootstrap}}/><noscript><style>{".ri-gates{display:none!important}"}</style></noscript></head>
       <body><ThemeProvider>{children}</ThemeProvider></body>
     </html>
   );

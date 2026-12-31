@@ -1,0 +1,287 @@
+/* ==========================================================================
+   Arena battle layer — game sprites, sword pointer, effects canvas, troops,
+   account menu, and touch motion. Loads last.
+   ========================================================================== */
+
+/* --- Game sprites --------------------------------------------------------- */
+.ri-glyph { flex:none; overflow:visible; vertical-align:-.28em; }
+.ri-shell :is(button, summary, a, label, h2, h3, h4, span, small, div, p) > .ri-glyph { flex:none; }
+.ri-shell .ri-main :is(h2, h3) > :is(.ri-glyph, .ri-cr-icon) { width:28px; height:28px; }
+.ri-shell .ri-main :is(h2, h3) { align-items:center; }
+.ri-shell .ri-main .ri-overview-elixir-icon { width:18px; height:18px; }
+.ri-shell .ri-main .ri-deck-summary-elixir { width:26px; height:26px; }
+.ri-shell .ri-main .ri-deck-summary-item > .ri-glyph { width:28px; height:28px; }
+.ri-inline-form { width:14px; height:14px; margin-left:5px; vertical-align:-2px; }
+.ri-ability-icon-fallback img { width:100%; height:100%; object-fit:contain; }
+.ri-shell .ri-level-metric-icon { background:none !important; }
+.ri-level-metric-icon img { width:18px; height:18px; object-fit:contain; }
+.ri-shell .ri-inspector .ri-inspector-stat-icon { object-fit:contain; }
+/* Sprite tiles carry their own colour, so their old tinted plates go. */
+.ri-shell .ri-main :is(.ri-bi-kpi-icon, .ri-bi-title-icon) { width:30px; height:30px; border:0; background:none; box-shadow:none; }
+.ri-shell .ri-main .ri-bi-kpi-icon > :is(.ri-glyph, .ri-cr-icon) { width:26px; height:26px; }
+
+/* Fields that share a row with an icon sit on its centre line. */
+.ri-shell :is(.ri-card-search, .ri-col-search, .ri-clan-search, .ri-meta-search, .ri-rt-search, label:has(> .ri-glyph)) > input { margin-top:0; margin-bottom:0; }
+
+/* --- Sword pointer -------------------------------------------------------- */
+@media (pointer:fine) {
+  :root {
+    --royaleon-cursor-default:image-set(url(/brand/royaleon-cursor.png) 1x, url(/brand/royaleon-cursor-2x.png) 2x) 4 4, auto;
+    --royaleon-cursor-hover:image-set(url(/brand/royaleon-cursor-hover.png) 1x, url(/brand/royaleon-cursor-hover-2x.png) 2x) 4 4, pointer;
+    --royaleon-cursor-press:image-set(url(/brand/royaleon-cursor-press.png) 1x, url(/brand/royaleon-cursor-press-2x.png) 2x) 4 4, pointer;
+  }
+  html:not([data-royaleon-cursor="off"]) body :is([role="switch"], [role="option"], label:has(input), select) { cursor:var(--royaleon-cursor-hover); }
+  html:not([data-royaleon-cursor="off"]):active,
+  html:not([data-royaleon-cursor="off"]) body:active,
+  html:not([data-royaleon-cursor="off"]) body :is(a[href], button:not(:disabled), summary, [role="button"]:not([aria-disabled="true"]), .ri-card, .ri-deck-tile, .ri-rt-catalog-card, .ri-hub-door, .ri-fan-arc-card):active { cursor:var(--royaleon-cursor-press) !important; }
+  html:not([data-royaleon-cursor="off"]) body :is(input:not([type="checkbox"], [type="radio"], [type="range"]), textarea) { cursor:text; }
+}
+
+/* --- Effects canvas ------------------------------------------------------- */
+canvas.ri-battle-fx {
+  position:fixed;
+  inset:0;
+  z-index:2147483000;
+  display:block;
+  width:100vw;
+  height:100dvh;
+  max-width:none;
+  max-height:none;
+  margin:0;
+  padding:0;
+  border:0;
+  background:none;
+  pointer-events:none;
+}
+
+/* --- Game lettering: outlined display type on dark plates ----------------- */
+.ri-shell :is(.ri-banner h1, .ri-hub-display-title, .ri-hub-door-copy strong, .ri-profile-title-row h2),
+html[data-theme="dark"] .ri-shell .ri-main :is(.ri-panel, .ri-overview-deck) > :is(h2, header h2),
+html[data-theme="dark"] .ri-shell .ri-main :is(.ri-section-title, .ri-hq-head, .ri-overview-deck-title-line) h2 {
+  text-shadow:
+    -1.5px -1.5px 0 #071130, 1.5px -1.5px 0 #071130, -1.5px 1.5px 0 #071130, 1.5px 1.5px 0 #071130,
+    0 -2px 0 #071130, 2px 0 0 #071130, -2px 0 0 #071130, 0 4px 0 #071130, 0 6px 8px rgba(1, 5, 20, .5) !important;
+}
+
+/* --- Troops --------------------------------------------------------------- */
+.ri-shell .ri-main .ri-banner { overflow:visible; min-height:112px; margin-top:26px; isolation:isolate; }
+.ri-banner-troop {
+  flex:none;
+  align-self:flex-end;
+  height:146px;
+  width:auto;
+  max-width:none;
+  margin:-60px 6px -14px 0;
+  filter:drop-shadow(0 6px 8px rgba(1, 5, 20, .5));
+  pointer-events:none;
+  -webkit-mask-image:linear-gradient(#000 82%, transparent);
+  mask-image:linear-gradient(#000 82%, transparent);
+}
+.ri-banner::after {
+  content:"";
+  position:absolute;
+  right:120px;
+  bottom:0;
+  z-index:-1;
+  width:460px;
+  height:100%;
+  background:radial-gradient(closest-side, color-mix(in srgb, var(--sec) 72%, #fff), transparent);
+  opacity:.5;
+  pointer-events:none;
+}
+.ri-hub-hero-clean { position:relative; }
+@media (min-width:1180px) { .ri-shell .ri-main .ri-hub-display-title { font-size:clamp(52px, 4.6vw, 68px); } }
+.ri-hub-troop { position:absolute; z-index:0; top:clamp(20px, (7vh / var(--z, 1)), 72px); height:clamp(170px, (15.4vw / var(--z, 1)), 222px); width:auto; pointer-events:none; filter:drop-shadow(0 18px 18px rgba(1, 5, 20, .55)); -webkit-mask-image:linear-gradient(#000 80%, transparent); mask-image:linear-gradient(#000 80%, transparent); }
+.ri-hub-troop.is-left { left:-28px; }
+.ri-hub-troop.is-right { right:-28px; }
+.ri-hub-hero-clean > :not(.ri-hub-troop) { position:relative; z-index:1; }
+
+/* --- Doors: the emblem breaks out of the plate and swings on hover -------- */
+.ri-shell .ri-main .ri-hub-door-art { transition:transform .22s cubic-bezier(.2, 1.4, .4, 1); }
+html[data-theme] .ri-shell .ri-button::after {
+  content:"";
+  position:absolute;
+  inset:0 auto 0 -60%;
+  width:42%;
+  background:linear-gradient(105deg, transparent, rgba(255, 255, 255, .5), transparent);
+  transform:skewX(-18deg);
+  opacity:0;
+  pointer-events:none;
+}
+html[data-theme] .ri-shell .ri-button { position:relative; overflow:hidden; }
+/* Doors do not clip, so their characters can lean out. Their shine is a light moving inside a layer the size of the plate. */
+.ri-shell .ri-main .ri-hub-door::after {
+  content:""; position:absolute; inset:0; border-radius:inherit; opacity:0; pointer-events:none;
+  background:linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, .5) 50%, transparent 80%) -90% 0 / 45% 100% no-repeat;
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .ri-shell .ri-main .ri-hub-door:hover { transform:translateY(-3px); }
+  .ri-shell .ri-main .ri-hub-door:hover .ri-hub-door-art { transform:scale(1.16) rotate(-7deg); }
+  html[data-theme] .ri-shell .ri-button:not(:disabled):hover::after { animation:battle-shine .55s ease-out; }
+  .ri-shell .ri-main .ri-hub-door:hover::after { animation:battle-door-shine .55s ease-out; }
+  .ri-shell .ri-cmd-nav button:hover .ri-nav-game-icon { transform:scale(1.14) rotate(-6deg); }
+  .ri-shell .ri-cmd-nav .ri-nav-game-icon { transition:transform .2s cubic-bezier(.2, 1.4, .4, 1); }
+}
+/* Touch screens have no hover: the door under the finger shines instead. */
+@media (hover:none) and (prefers-reduced-motion:no-preference) {
+  .ri-shell .ri-main .ri-hub-door:active::after { animation:battle-door-shine .4s ease-out; }
+}
+@keyframes battle-door-shine { 0% { background-position:-90% 0; opacity:1; } 100% { background-position:190% 0; opacity:1; } }
+@keyframes battle-shine { 0% { left:-60%; opacity:1; } 100% { left:120%; opacity:1; } }
+
+/* Every control squashes under the hit. */
+@media (prefers-reduced-motion:no-preference) {
+  .ri-shell :is(.ri-hub-door, .ri-card, .ri-deck-tile, .ri-hq-battle, .ri-hq-alert, .ri-cmd-palette-hit, .ri-account-tiles button):active { transform:scale(.965); transition-duration:.05s; }
+  .ri-shell :is(.ri-cmd-nav, .ri-mobile-nav) button.is-active .ri-nav-game-icon { animation:battle-slam .34s cubic-bezier(.2, 1.5, .4, 1); }
+}
+@keyframes battle-slam { 0% { transform:scale(.55) rotate(-16deg); } 60% { transform:scale(1.34) rotate(5deg); } }
+
+/* --- Section swipe -------------------------------------------------------- */
+html, body, .ri-shell .ri-main { overscroll-behavior-x:none; }
+@media (prefers-reduced-motion:no-preference) {
+  html[data-swipe] .ri-shell .ri-main > * { animation:battle-swipe .28s cubic-bezier(.16, .9, .3, 1) backwards; }
+  html[data-swipe] .ri-shell .ri-main { overflow-x:hidden; }
+  html[data-swipe="next"] { --swipe-from:42vw; }
+  html[data-swipe="previous"] { --swipe-from:-42vw; }
+}
+@keyframes battle-swipe { from { opacity:.2; transform:translateX(var(--swipe-from)) skewX(-3deg); } }
+
+/* --- Top bar -------------------------------------------------------------- */
+.ri-shell .ri-cmd-avatar { display:grid; place-items:center; overflow:hidden; padding:0; border:1px solid #fff0b0; background:linear-gradient(180deg, #ffe27a, #f09a14); }
+.ri-cmd-avatar img { width:88%; height:88%; object-fit:contain; }
+.ri-cmd-avatar.is-sm { flex:none; width:34px; height:34px; }
+.ri-shell .ri-cmd-bell-btn .ri-glyph { width:28px; height:28px; }
+
+/* --- Account menu --------------------------------------------------------- */
+html[data-theme] .ri-shell .ri-account-menu { width:min(392px, calc((100vw / var(--z, 1)) - 20px)); max-height:min((84dvh / var(--z, 1)), 780px); gap:12px; padding:0 14px 14px; scrollbar-width:thin; }
+.ri-shell .ri-account-menu-head {
+  gap:14px;
+  margin:0 -14px;
+  padding:16px 16px 18px;
+  border-bottom:2px solid var(--ri-ink-line);
+  background:
+    radial-gradient(190px 110px at 12% 0, rgba(255, 201, 51, .42), transparent 72%),
+    var(--arena-tiles),
+    linear-gradient(180deg, #2f78ec, #133b97);
+  box-shadow:inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 -4px 0 rgba(3, 9, 30, .3);
+}
+.ri-shell .ri-account-menu-head .ri-cmd-avatar.is-lg { flex:none; width:64px; height:64px; border-radius:16px; box-shadow:0 0 0 2px var(--ri-ink-line), inset 0 -4px 0 rgba(120, 62, 0, .4), 0 6px 12px rgba(2, 7, 26, .4); }
+.ri-shell .ri-account-menu-head strong { color:#fff; font:700 21px/1.15 var(--ri-font-clash); text-shadow:0 2px 0 #071130, 1px 1px 0 #071130, -1px 1px 0 #071130, 0 -1px 0 #071130; }
+.ri-shell .ri-account-menu-head small { color:#dce9ff; font-size:13px; }
+.ri-account-chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:5px; }
+.ri-account-chips > span { display:inline-flex; align-items:center; gap:5px; padding:3px 9px 3px 5px; border-radius:8px; background:rgba(3, 12, 44, .55); color:#fff; font-size:12.5px; font-weight:750; box-shadow:inset 0 0 0 1px rgba(255, 255, 255, .14); }
+
+.ri-shell .ri-account-tag-form { gap:9px; align-items:stretch; }
+.ri-shell .ri-account-tag-field { min-height:50px; margin:0; padding:0 12px; gap:7px; border:1px solid var(--ri-border); border-radius:var(--ri-r-md); box-shadow:inset 0 2px 6px var(--ri-ledge); }
+.ri-shell .ri-account-tag-field:focus-within { border-color:var(--ri-gold); box-shadow:inset 0 2px 6px var(--ri-ledge), 0 0 0 3px rgba(255, 201, 51, .22); }
+.ri-shell .ri-account-tag-field > span { margin:0; color:var(--ri-gold); font:700 20px/1 var(--ri-font-clash); }
+html[data-theme="light"] .ri-shell .ri-account-tag-field > span { color:#a86200; }
+html[data-theme] .ri-shell .ri-account-tag-field input { flex:1; min-width:0; min-height:46px; height:46px; margin:0; padding:0; font-size:15px; font-weight:650; }
+html[data-theme] .ri-shell .ri-account-load-btn { min-height:50px; padding-inline:20px; font:700 17px/1 var(--ri-font-clash); }
+@media (max-width:760px) { html[data-theme] .ri-shell .ri-account-tag-field input { font-size:16px; } }
+
+.ri-account-tiles { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:9px; }
+.ri-account-tiles button {
+  --tile:#2c84f2;
+  --tile-deep:#113f9c;
+  display:grid;
+  grid-template-columns:36px minmax(0, 1fr);
+  align-items:center;
+  gap:9px;
+  min-height:62px;
+  padding:9px 10px 12px;
+  border:1px solid rgba(255, 255, 255, .4);
+  border-radius:var(--ri-r-md);
+  background:var(--arena-tiles), linear-gradient(180deg, var(--tile), var(--tile-deep));
+  color:#fff;
+  font-size:13px;
+  font-weight:800;
+  line-height:1.22;
+  text-align:left;
+  text-shadow:0 1px 0 rgba(3, 9, 30, .6);
+  box-shadow:inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 -4px 0 rgba(3, 9, 30, .3), 0 0 0 2px var(--ri-ink-line);
+  transition:transform var(--ri-fast), filter var(--ri-fast);
+}
+.ri-account-tiles button:nth-child(2) { --tile:#25b375; --tile-deep:#0a6040; }
+.ri-account-tiles button:nth-child(3) { --tile:#9a5af6; --tile-deep:#4a1d9e; }
+.ri-account-tiles button:nth-child(4) { --tile:#f56a3a; --tile-deep:#97260f; }
+.ri-account-tiles button:hover:not(:disabled) { filter:brightness(1.12); }
+.ri-account-tiles button:disabled { opacity:.7; }
+.ri-account-tiles :is(.ri-glyph, .ri-cr-icon) { width:36px; height:36px; filter:drop-shadow(0 3px 2px rgba(3, 9, 30, .45)); }
+
+.ri-account-switches { display:grid; overflow:hidden; border:1px solid var(--ri-border); border-radius:var(--ri-r-md); background:var(--ri-surface-2); box-shadow:inset 0 2px 6px var(--ri-ledge); }
+.ri-account-switch { display:grid; grid-template-columns:32px minmax(0, 1fr) auto; align-items:center; gap:11px; min-height:54px; padding:7px 12px; border:0; background:none; color:var(--ri-text); text-align:left; }
+.ri-account-switch + .ri-account-switch { border-top:1px solid var(--ri-border); }
+.ri-account-switch:hover { background:var(--ri-accent-soft); }
+.ri-account-switch:focus-visible { outline-offset:-3px; }
+.ri-account-switch-art { display:grid; place-items:center; }
+.ri-account-switch[aria-checked="false"] .ri-account-switch-art { filter:grayscale(.85) opacity(.75); }
+.ri-account-switch-copy { display:grid; gap:1px; }
+.ri-account-switch-copy strong { font-size:14px; }
+.ri-account-switch-copy small { color:var(--ri-sub); font-size:12px; }
+.ri-game-switch { position:relative; width:54px; height:28px; border-radius:9px; background:linear-gradient(180deg, #59698d, #3b4869); box-shadow:inset 0 2px 4px rgba(2, 7, 26, .5), 0 0 0 2px var(--ri-ink-line); transition:background-color .15s; }
+.ri-game-switch::after { content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:7px; background:linear-gradient(180deg, #fff, #c3d2ee); box-shadow:inset 0 -3px 0 rgba(20, 40, 90, .25), 0 2px 3px rgba(2, 7, 26, .4); transition:transform .2s cubic-bezier(.2, 1.4, .4, 1); }
+.ri-account-switch[aria-checked="true"] .ri-game-switch { background:linear-gradient(180deg, #5ddc50, #259a2c); }
+.ri-account-switch[aria-checked="true"] .ri-game-switch::after { transform:translateX(26px); }
+@media (pointer:coarse) and (hover:none) { .ri-account-switch.is-pointer-only { display:none; } }
+
+.ri-shell .ri-account-recent { gap:8px; padding-top:0; border:0; }
+.ri-shell .ri-account-recent-title { gap:7px; color:var(--ri-text); font:700 15px/1.2 var(--ri-font-clash); letter-spacing:0; text-transform:none; }
+.ri-shell .ri-account-recent-list { gap:7px; }
+.ri-shell .ri-account-recent-row { gap:10px; min-height:54px; padding:6px 6px 6px 9px; border-radius:var(--ri-r-md); }
+.ri-shell .ri-account-recent-row.is-active { border-color:var(--ri-gold); background:color-mix(in srgb, var(--ri-gold) 15%, var(--ri-surface-2)); }
+.ri-shell .ri-account-switch-btn { min-height:42px; align-content:center; gap:2px; }
+.ri-shell .ri-account-switch-btn strong { font-size:15px; }
+.ri-shell .ri-account-switch-btn small { display:flex; align-items:center; gap:4px; font-size:12.5px; white-space:nowrap; }
+.ri-shell .ri-account-remove-btn { display:grid; place-items:center; flex:none; width:40px; height:40px; border-radius:10px; }
+.ri-shell .ri-account-remove-btn .ri-glyph { width:17px; height:17px; }
+.ri-shell .ri-account-remove-btn:hover { background:var(--ri-danger-soft); }
+.ri-shell .ri-account-logout-btn { justify-content:center; gap:9px; min-height:46px; padding:8px 12px 11px; border:1px solid #ffa59b; border-radius:var(--ri-r-md); background:linear-gradient(180deg, #e2514c, #a02326); color:#fff; font-size:14px; font-weight:800; box-shadow:inset 0 -3px 0 rgba(80, 6, 10, .45), 0 0 0 2px var(--ri-ink-line); }
+.ri-shell .ri-account-logout-btn:hover { background:linear-gradient(180deg, #f2655f, #b82c2f); }
+
+/* --- Side rail switches: arena and sound share the foot ------------------- */
+.ri-sound-toggle { display:none; }
+@media (min-width:1180px) {
+  .ri-theme-toggle:not(.ri-sound-toggle) { width:160px; }
+  .ri-sound-toggle { display:inline-grid; place-items:center; left:182px; width:48px; padding:0; }
+  .ri-sound-toggle[aria-pressed="false"] .ri-glyph { filter:grayscale(.6); }
+}
+
+/* --- Phone and tablet ----------------------------------------------------- */
+@media (max-width:1179px) {
+  .ri-shell .ri-main .ri-hub-hero-clean { padding-top:150px; }
+  .ri-hub-troop { top:0; height:172px; }
+  .ri-hub-troop.is-left { left:6%; }
+  .ri-hub-troop.is-right { right:6%; }
+}
+@media (max-width:760px) {
+  .ri-shell .ri-main .ri-banner { min-height:0; margin-top:18px; padding-right:112px; }
+  .ri-shell .ri-main .ri-banner:has(.ri-banner-facts) { padding-right:13px; }
+  .ri-shell .ri-main .ri-banner:has(.ri-banner-facts) .ri-banner-copy { padding-right:96px; }
+  .ri-banner-troop { position:absolute; z-index:-1; top:-20px; right:4px; height:104px; margin:0; }
+  .ri-banner::after { right:0; width:140px; height:88px; bottom:auto; top:0; }
+  .ri-shell > .ri-mobile-nav button.is-active > span { color:#fff; }
+  .ri-shell .ri-main .ri-hub-hero-clean { padding-top:118px; }
+  .ri-shell .ri-main .ri-hub-hero-clean { grid-template-columns:minmax(0, 1fr); }
+  .ri-hub-hero-clean > :not(.ri-hub-troop) { min-width:0; max-width:100%; }
+  .ri-shell .ri-main .ri-hub-kicker { max-width:100%; font-size:12px; }
+  .ri-hub-troop { top:-6px; height:132px; }
+  .ri-hub-troop.is-left { left:-6px; }
+  .ri-hub-troop.is-right { right:-6px; }
+  .ri-shell .ri-account-menu { border-radius:20px; }
+}
+@media (max-width:359px) { .ri-shell .ri-main .ri-hub-display-title { font-size:34px; } .ri-hub-troop { height:112px; } }
+
+/* Elixir and cycle tiles stack before their labels run out of room. */
+.ri-shell .ri-main .ri-active-deck .ri-deck-summary { grid-template-columns:repeat(auto-fit, minmax(min(190px, 100%), 1fr)); }
+.ri-shell .ri-main .ri-active-deck .ri-deck-summary-item > :is(span, strong) { overflow-wrap:normal; word-break:normal; }
+@media (min-width:1180px) and (max-width:1339px) {
+  /* The stats column is narrow here: one row per tile, value on the right. */
+  .ri-shell .ri-main .ri-active-deck .ri-deck-summary { grid-template-columns:minmax(0, 1fr); }
+  .ri-shell .ri-main .ri-active-deck > .ri-deck-stats-row { grid-template-rows:auto auto; align-content:space-between; }
+  .ri-shell .ri-main .ri-active-deck .ri-mini-metrics { grid-auto-rows:auto; }
+  .ri-shell .ri-main .ri-active-deck .ri-mini-metrics > span { align-content:center; min-height:92px; }
+  .ri-shell .ri-main .ri-active-deck .ri-deck-summary-item { grid-template-columns:26px minmax(0, 1fr) auto; padding:8px 12px; }
+  .ri-shell .ri-main .ri-active-deck .ri-deck-summary-item strong { grid-column:3; grid-row:1; font-size:20px; }
+  .ri-shell .ri-main .ri-active-deck .ri-deck-summary-item small { grid-column:2; grid-row:2; justify-self:start; }
+}

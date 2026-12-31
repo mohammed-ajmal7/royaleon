@@ -1,0 +1,140 @@
+/* ==========================================================================
+   Arena cards — artwork first. The rarity colour frames the card, the level
+   sits on a plate under it, and nothing else competes with the art.
+   ========================================================================== */
+
+.is-frame-common { --rar:var(--ri-rar-common); }
+.is-frame-rare { --rar:var(--ri-rar-rare); }
+.is-frame-epic { --rar:var(--ri-rar-epic); }
+.is-frame-legendary { --rar:var(--ri-rar-legendary); }
+.is-frame-champion { --rar:var(--ri-rar-champion); }
+.is-frame-evo, .is-slot-evolution { --rar:var(--ri-evo); }
+.is-frame-hero, .is-slot-hero { --rar:var(--ri-hero); }
+.is-slot-wild { --rar:#36d3f0; }
+.is-slot-evolved-champion { --rar:#e08bff; }
+
+/* --- Collection grid ------------------------------------------------------ */
+.ri-shell .ri-main .ri-cards { grid-template-columns:repeat(auto-fill, minmax(132px, 1fr)); gap:12px; }
+.ri-shell .ri-main .ri-cards > .ri-card {
+  position:relative;
+  gap:4px;
+  padding:9px 9px 10px;
+  border:1px solid color-mix(in srgb, var(--rar, var(--ri-accent)) 58%, var(--ri-ink-line)) !important;
+  border-radius:14px;
+  background:
+    radial-gradient(120% 62% at 50% 24%, color-mix(in srgb, var(--rar, #6aa0ff) 34%, transparent), transparent 74%),
+    linear-gradient(180deg, var(--ri-panel-top), var(--ri-panel-low));
+  box-shadow:inset 0 1px 0 var(--ri-gloss), inset 0 -3px 0 var(--ri-ledge), 0 0 0 2px var(--ri-ink-line);
+  contain-intrinsic-size:auto 236px;
+  transition:transform var(--ri-smooth), box-shadow var(--ri-smooth);
+}
+.ri-shell .ri-main .ri-cards > .ri-card .ri-art { max-width:none; height:auto; aspect-ratio:5 / 6; overflow:visible; border:0; background:none; }
+.ri-shell .ri-main .ri-cards > .ri-card .ri-art > img { padding:0; transform:scale(1.13); filter:drop-shadow(0 4px 4px rgba(3, 9, 30, .42)); transition:transform var(--ri-smooth); }
+.ri-shell .ri-main .ri-cards > .ri-card .ri-cost,
+.ri-shell .ri-main .ri-cards > .ri-card .ri-cost img { width:32px; height:32px; }
+.ri-shell .ri-main .ri-cards > .ri-card .ri-cost { top:-4px; left:-4px; }
+.ri-shell .ri-main .ri-cards > .ri-card > strong {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:34px;
+  color:var(--ri-text);
+  font-size:13.5px;
+  font-weight:750;
+  line-height:1.22;
+}
+.ri-shell .ri-main .ri-cards > .ri-card > small {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:center;
+  gap:2px 6px;
+  width:100%;
+  min-height:26px;
+  padding:4px 6px;
+  border-radius:8px;
+  background:color-mix(in srgb, var(--rar, #6aa0ff) 24%, var(--ri-surface-2));
+  color:var(--ri-text);
+  font-size:12.5px;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+@media (hover:hover) {
+  .ri-shell .ri-main .ri-cards > .ri-card:hover { transform:translateY(-4px); box-shadow:inset 0 1px 0 var(--ri-gloss), 0 0 0 2px var(--rar, var(--ri-accent)), var(--ri-shadow-hover); }
+  .ri-shell .ri-main .ri-cards > .ri-card:hover .ri-art > img { transform:scale(1.19); }
+}
+.ri-shell .ri-main .ri-cards > .ri-card:active { transform:translateY(0) scale(.98); }
+.ri-shell .ri-main .ri-cards > .ri-card.is-selected { box-shadow:inset 0 1px 0 var(--ri-gloss), 0 0 0 3px var(--ri-gold), var(--ri-shadow-hover); }
+
+/* --- Decks: 4 × 2, sized so the art reads --------------------------------- */
+.ri-shell .ri-main .ri-deck-grid:not(.ri-battle-player .ri-deck-grid),
+.ri-shell .ri-main .ri-overview-deck .ri-overview-deck-grid { max-width:580px; gap:9px; }
+.ri-shell .ri-main .ri-deck-grid > .ri-deck-tile,
+.ri-shell .ri-main .ri-overview-deck .ri-overview-deck-card {
+  position:relative;
+  border:1px solid color-mix(in srgb, var(--rar, var(--ri-accent)) 52%, var(--ri-ink-line));
+  background:
+    radial-gradient(120% 58% at 50% 34%, color-mix(in srgb, var(--rar, #6aa0ff) 30%, transparent), transparent 76%),
+    linear-gradient(180deg, var(--ri-panel-top), var(--ri-panel-low));
+  box-shadow:inset 0 1px 0 var(--ri-gloss), inset 0 -3px 0 var(--ri-ledge), 0 0 0 2px var(--ri-ink-line);
+  color:var(--ri-text);
+  text-align:center;
+  transition:transform var(--ri-smooth), box-shadow var(--ri-smooth);
+}
+.ri-shell .ri-main .ri-deck-grid:not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile,
+.ri-shell .ri-main .ri-overview-deck .ri-overview-deck-card { padding:8px 7px 9px; gap:5px; border-radius:13px; }
+.ri-shell .ri-main .ri-deck-grid > .ri-deck-tile::before { display:none; }
+.ri-shell .ri-main .ri-deck-grid > .ri-deck-tile .ri-art,
+.ri-shell .ri-main .ri-overview-deck .ri-overview-deck-card .ri-art { border:0; background:none; box-shadow:none; overflow:visible; }
+.ri-shell .ri-main .ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile .ri-art,
+.ri-shell .ri-main .ri-overview-deck .ri-overview-deck-card .ri-art { height:auto; max-height:none; aspect-ratio:5 / 5.7; }
+.ri-shell .ri-main .ri-deck-grid > .ri-deck-tile .ri-art > img,
+.ri-shell .ri-main .ri-overview-deck .ri-overview-deck-card .ri-art > img { inset:0; width:100%; height:100%; padding:0; transform:scale(1.1); filter:drop-shadow(0 4px 4px rgba(3, 9, 30, .42)); }
+.ri-shell .ri-main .ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile :is(.ri-cost, .ri-cost img),
+.ri-shell .ri-main .ri-overview-deck .ri-overview-deck-card :is(.ri-cost, .ri-cost img) { width:28px; height:28px; }
+.ri-shell .ri-main .ri-deck-grid > .ri-deck-tile .ri-cost { top:-3px; left:-3px; }
+.ri-shell .ri-main .ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile strong,
+.ri-shell .ri-main .ri-overview-deck .ri-overview-deck-card strong { text-align:center; font-size:13px; font-weight:750; line-height:1.2; }
+.ri-shell .ri-main .ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile small,
+.ri-shell .ri-main .ri-overview-deck .ri-overview-deck-card-sub { text-align:center; font-size:11.5px; }
+.ri-shell .ri-main .ri-overview-level-pill { border:0; border-radius:7px; background:rgba(4, 12, 40, .72); color:#fff; font-size:11.5px; font-weight:800; }
+.ri-shell .ri-main .ri-overview-level-pill.is-capped { background:linear-gradient(180deg, var(--ri-gold-bright), #f8ab1a); color:var(--ri-gold-ink); }
+.ri-shell .ri-main .ri-overview-slot-pill { border-radius:7px; }
+@media (hover:hover) {
+  .ri-shell .ri-main .ri-deck-grid > .ri-deck-tile:not(:disabled):hover { transform:translateY(-4px); box-shadow:inset 0 1px 0 var(--ri-gloss), 0 0 0 2px var(--rar, var(--ri-accent)), var(--ri-shadow-hover); }
+}
+.ri-shell .ri-main .ri-deck-grid > .ri-deck-tile.is-selected { box-shadow:inset 0 1px 0 var(--ri-gloss), 0 0 0 3px var(--ri-gold); }
+
+/* Evolution and Hero markers: coloured gem on dark steel, never a white box. */
+.ri-shell .ri-main .ri-card-form-badge { border:1px solid rgba(160, 196, 255, .36); border-radius:8px; background:rgba(4, 12, 40, .82); }
+.ri-shell .ri-main .ri-card-form-badge.is-unlocked { border-color:#fff; background:linear-gradient(180deg, #7a35d6, #3d1291); }
+.ri-shell .ri-main .ri-card-form-badge.is-hero.is-unlocked { background:linear-gradient(180deg, #d28a12, #7a4300); }
+
+@media (max-width:760px) {
+  .ri-shell .ri-main .ri-cards { grid-template-columns:repeat(3, minmax(0, 1fr)); gap:9px; }
+  .ri-shell .ri-main .ri-cards > .ri-card { padding:7px 6px 8px; border-radius:12px; contain-intrinsic-size:auto 190px; }
+  .ri-shell .ri-main .ri-cards > .ri-card > strong { min-height:32px; font-size:12.5px; }
+  .ri-shell .ri-main .ri-cards > .ri-card > small { padding:3px 4px; font-size:11.5px; }
+  .ri-shell .ri-main .ri-deck-grid:not(.ri-battle-player .ri-deck-grid),
+  .ri-shell .ri-main .ri-overview-deck .ri-overview-deck-grid { max-width:none; gap:7px; }
+  .ri-shell .ri-main .ri-deck-grid:not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile,
+  .ri-shell .ri-main .ri-overview-deck .ri-overview-deck-card { padding:6px 4px 7px; gap:4px; border-radius:11px; }
+  .ri-shell .ri-main .ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile strong,
+  .ri-shell .ri-main .ri-overview-deck .ri-overview-deck-card strong { font-size:11.5px; }
+  .ri-shell .ri-main .ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile :is(.ri-cost, .ri-cost img),
+  .ri-shell .ri-main .ri-overview-deck .ri-overview-deck-card :is(.ri-cost, .ri-cost img) { width:24px; height:24px; }
+}
+@media (max-width:760px) {
+  /* Four tiles across leave no room for slot words; the gem carries it. */
+  .ri-shell .ri-main .ri-deck-tile .ri-overview-slot-pill > span { display:none; }
+  .ri-shell .ri-main .ri-deck-tile .ri-overview-slot-pill { padding:2px 4px; }
+}
+@media (max-width:359px) { .ri-shell .ri-main .ri-cards { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@media (min-width:1180px) { .ri-shell .ri-main .ri-cards { grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:14px; } }
+@media (min-width:761px) and (max-width:1379px) {
+  .ri-shell .ri-main .ri-overview-deck .ri-deck-tile .ri-overview-slot-pill > span { display:none; }
+}
+@media (max-width:760px) {
+  /* Long names such as "Firecracker" stay on one line in a four-up row. */
+  .ri-shell .ri-main .ri-deck-tile strong { margin-inline:-5px; font-size:11.5px; letter-spacing:-.02em; overflow-wrap:normal; word-break:normal; }
+}

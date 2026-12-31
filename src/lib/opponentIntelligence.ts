@@ -3,6 +3,8 @@ import { defaults, evaluate } from "./engine";
 import type { MechanicsCatalog } from "./mechanics";
 import type { Battle, Card } from "./model";
 
+const lossCount = (count: number) => `${count} ${count === 1 ? "loss" : "losses"}`;
+
 export type ArchetypeMatchupRow = {
   archetype: string;
   battles: number;
@@ -220,7 +222,7 @@ export function analyzeOpponentMatchups(
           evalResult.air < 2
             ? `Your current deck carries ${evalResult.air} reliable air counter(s). Pair at least two dedicated ranged/building air defenders so Balloon/Lava Hound can't overwhelm a single spell.`
             : "Your deck has multiple air counters; stagger them apart from tower-spell radius so Lightning or Fireball cannot clip both.",
-        evidence: `${Math.max(airLosses, airArchetype?.losses ?? 0)} loss(es) vs air threats`,
+        evidence: `${lossCount(Math.max(airLosses, airArchetype?.losses ?? 0))} vs air threats`,
       });
     }
 
@@ -239,7 +241,7 @@ export function analyzeOpponentMatchups(
         detail: hasTankKiller
           ? "Heavy tanks punish over-commitment. Kite support troops into the center before dropping your primary tank killer."
           : "No dedicated Tank killer was detected in your selected 8 cards; beatdown tanks can walk through single-target light damage.",
-        evidence: tankLosses > 0 ? `${tankLosses} loss(es) against heavy tanks` : "Static deck coverage check",
+        evidence: tankLosses > 0 ? `${lossCount(tankLosses)} against heavy tanks` : "Static deck coverage check",
       });
     }
 
@@ -270,7 +272,7 @@ export function analyzeOpponentMatchups(
         title: "Consider a defensive building or heavy tank pull",
         detail:
           "Without a Building card, Hog Rider and Siege win conditions force negative-elixir troop responses across long matches.",
-        evidence: `${hogOrSiege.reduce((s, a) => s + a.losses, 0)} loss(es) vs Hog/Siege archetypes`,
+        evidence: `${lossCount(hogOrSiege.reduce((s, a) => s + a.losses, 0))} vs Hog/Siege archetypes`,
       });
     }
 

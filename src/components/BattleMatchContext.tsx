@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowUpRight, Droplet, Layers } from "lucide-react";
+import { ArrowUpRight, Droplet, Layers } from "./GameGlyphs";
 import type { Battle, Card } from "../lib/model";
 import { formatBattleDate, formatBattleMode } from "../lib/battlePresentation";
 

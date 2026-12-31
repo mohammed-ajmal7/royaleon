@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, Calendar, KeyRound, Search, Sparkles } from "lucide-react";
+import { Swords, Calendar, KeyRound, Search, Sparkles } from "./GameGlyphs";
 import type { Card, Snapshot } from "../lib/model";
 import { CardBoostIconOverlay } from "./CardBoostBadge";
+import { BusyIcon } from "./ArenaLoader";
+import { CharacterArt, useSignature } from "./CharacterArt";
 import { CardFormIcon } from "./CardFormIcon";
 import { GameBattleIcon, GameCardsIcon, GameClanShieldIcon, GameDeckIcon, cardFrameClass } from "./GameIcons";
 import type { NavTab } from "./CommandHeader";
+import { CardImage } from "./ui";
 
 type Props = {
   player: Snapshot | null;
@@ -26,6 +29,8 @@ type CountdownParts = {
   secs: string;
   nextLabel: string;
 };
+
+const EMPTY_COUNTDOWN: CountdownParts = { days: "--", hours: "--", mins: "--", secs: "--", nextLabel: "" };
 
 function computeNextSeasonCountdown(nowMs: number): CountdownParts {
   const now = new Date(nowMs);
@@ -78,10 +83,13 @@ export function HubShowcase({
   vaultCount = 0,
   onOpenVault,
 }: Props) {
+  const { stars } = useSignature();
   const [heroInput, setHeroInput] = useState("");
-  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  // The clock starts after mount: a live countdown rendered on the server can never match the client.
+  const [nowMs, setNowMs] = useState<number | null>(null);
 
   useEffect(() => {
+    setNowMs(Date.now());
     const id = window.setInterval(() => setNowMs(Date.now()), 1000);
     return () => window.clearInterval(id);
   }, []);
@@ -96,7 +104,7 @@ export function HubShowcase({
     return [...new Map([...evos.slice(0, 3), ...heroes.slice(0, 2), ...rest].map((c) => [c.id, c])).values()].slice(0, 7);
   }, [collection, player?.catalog]);
 
-  const countdown = useMemo(() => computeNextSeasonCountdown(nowMs), [nowMs]);
+  const countdown = useMemo(() => (nowMs === null ? EMPTY_COUNTDOWN : computeNextSeasonCountdown(nowMs)), [nowMs]);
 
   function handleHeroSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -121,6 +129,11 @@ export function HubShowcase({
     else onOpenTab("Decks");
   }
 
+  /** Each door is guarded by a card this player really uses; guests meet the default cast. */
+  const guard = (section: "Decks" | "Cards" | "Battles" | "Clan", fallback: string) => (
+    <CharacterArt className="ri-hub-door-guard" name={stars[section]?.card.name ?? fallback} image={stars[section]?.card.image} />
+  );
+
   const doorsStrip = (
     <div className="ri-hub-doors" role="navigation" aria-label="Workspace categories">
       <button type="button" className="ri-hub-door is-decks" onClick={() => onOpenTab("Decks")}>
@@ -131,6 +144,7 @@ export function HubShowcase({
           <strong>Decks</strong>
           <small>Finder · Most Syncing · Cycle</small>
         </div>
+        {guard("Decks", "Musketeer")}
       </button>
 
       <button type="button" className="ri-hub-door is-cards" onClick={() => onOpenTab("Cards", { cardsMode: "catalog" })}>
@@ -141,6 +155,7 @@ export function HubShowcase({
           <strong>Cards</strong>
           <small>Catalog · Upgrades · Resources</small>
         </div>
+        {guard("Cards", "Wizard")}
       </button>
 
       <button type="button" className="ri-hub-door is-battles" onClick={() => onOpenTab("Battles")}>
@@ -151,6 +166,7 @@ export function HubShowcase({
           <strong>Battles</strong>
           <small>Lineups · Threats · Log</small>
         </div>
+        {guard("Battles", "Valkyrie")}
       </button>
 
       <button type="button" className="ri-hub-door is-clan" onClick={() => onOpenTab("Meta")}>
@@ -161,6 +177,7 @@ export function HubShowcase({
           <strong>Clan &amp; Meta</strong>
           <small>Rankings · Matchups · Roster</small>
         </div>
+        {guard("Clan", "Barbarian King")}
       </button>
     </div>
   );
@@ -172,7 +189,7 @@ export function HubShowcase({
         {doorsStrip}
         <div className="ri-hub-season-pill" aria-label="Next Clash Royale season countdown">
           <div className="ri-hub-season-meta">
-            <Calendar size={14} aria-hidden="true" />
+            <Calendar size={24} />
             <span>Next season begins in</span>
             <small>{countdown.nextLabel}</small>
           </div>
@@ -193,13 +210,15 @@ export function HubShowcase({
   // Guest / Empty State: Clean borderless cosmic landing hero
   return (
     <section className="ri-hub-hero-clean" aria-label="Royaleon Clash Royale Command Hub">
+      <CharacterArt className="ri-hub-troop is-left" name="Mega Knight" eager />
+      <CharacterArt className="ri-hub-troop is-right" name="P.E.K.K.A" eager />
       <div className="ri-hub-hero-head">
         <span className="ri-hub-kicker">
-          <Sparkles size={13} aria-hidden="true" /> Live Official Supercell API Suite
+          <Sparkles size={13} aria-hidden="true" /> Powered by the official Clash Royale API
         </span>
-        <h2 className="ri-hub-display-title">
-          Clash Royale tools, <span>all in one place.</span>
-        </h2>
+        <h1 className="ri-hub-display-title">
+          Everything Clash Royale, <span>in one arena.</span>
+        </h1>
       </div>
 
       {showcaseCards.length > 0 && (
@@ -236,8 +255,8 @@ export function HubShowcase({
                     <CardFormIcon form={showEvo ? "evolution" : "hero"} className="ri-fan-crest-icon" decorative />
                   </span>
                 )}
-                {img && <img src={img} alt={card.name} loading="lazy" />}
-                <CardBoostIconOverlay card={card} nowMs={nowMs} />
+                {img && <CardImage src={img} alt={card.name} />}
+                <CardBoostIconOverlay card={card} nowMs={nowMs ?? undefined} />
               </button>
             );
           })}
@@ -245,7 +264,7 @@ export function HubShowcase({
       )}
 
       <form className="ri-hub-search-bar" onSubmit={handleHeroSubmit}>
-        <Search size={17} aria-hidden="true" className="ri-hub-search-icon" />
+        <Search size={28} className="ri-hub-search-icon" />
         <input
           type="text"
           aria-label="Enter Player Tag, card name, or tool"
@@ -255,13 +274,13 @@ export function HubShowcase({
         />
         <kbd className="ri-hub-slash-kbd" aria-hidden="true">/</kbd>
         <button type="submit" className="ri-hub-search-submit" disabled={loading} aria-label="Search or load">
-          <ArrowRight size={17} aria-hidden="true" />
+          <BusyIcon busy={loading} size={32}><Swords size={32} /></BusyIcon>
         </button>
       </form>
       {onOpenVault && (
         <button type="button" className="ri-hub-vault-pill" onClick={onOpenVault}>
-          <KeyRound size={14} aria-hidden="true" />
-          <span>Open Player Tag Vault ({vaultCount} stored · zero URL params)</span>
+          <KeyRound size={26} />
+          <span>Player Tag Vault · {vaultCount} saved</span>
         </button>
       )}
 
@@ -269,7 +288,7 @@ export function HubShowcase({
 
       <div className="ri-hub-countdown-card" aria-label="Next Clash Royale season countdown">
         <div className="ri-hub-countdown-head">
-          <Calendar size={14} aria-hidden="true" />
+          <Calendar size={24} />
           <span>Next season begins in</span>
           <small>{countdown.nextLabel}</small>
         </div>

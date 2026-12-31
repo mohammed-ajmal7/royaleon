@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useMemo } from "react";
-import { BarChart3, Gauge, History, TrendingUp } from "lucide-react";
+import { BarChart3, Gauge, History, TrendingUp } from "./GameGlyphs";
 import type { PlayerHistory } from "../lib/localHistory";
 import type { Battle, Snapshot } from "../lib/model";
 import { analyzePlayerProgress } from "../lib/progressTracker";
@@ -13,6 +13,7 @@ import {
   GameRankedIcon,
   GameTrophyIcon,
 } from "./GameIcons";
+import { Fill, PanelHead } from "./ui";
 
 function Sparkline({
   values,
@@ -108,17 +109,15 @@ export function PlayerProgressPanel({
 
   return (
     <section className="ri-panel ri-pt-panel" aria-label="Player Progress Tracker">
-      <div className="ri-section-title ri-pt-header">
-        <div>
-          <h2><TrendingUp size={18} aria-hidden="true" /> Player Progress Tracker</h2>
-          <p>
-            {report.snapshotCount < 2
+      <PanelHead
+        className="ri-pt-header"
+        title={<><TrendingUp size={18} aria-hidden="true" /> Player Progress Tracker</>}
+        sub={<>{report.snapshotCount < 2
               ? "Load this player again later to track trophy and collection changes over time."
-              : "Latest profile sync compared against your earliest saved snapshot."}
-          </p>
-        </div>
+              : "Latest profile sync compared against your earliest saved snapshot."}</>}
+      >
         <span className="ri-pt-sync-pill">{report.snapshotCount} {report.snapshotCount === 1 ? "sync" : "syncs"}</span>
-      </div>
+      </PanelHead>
 
       <div className="ri-pt-grid">
         <div className="ri-pt-card">
@@ -182,7 +181,7 @@ export function PlayerProgressPanel({
             </strong>
           </div>
           <div className="ri-pt-collection-track" aria-hidden="true">
-            <span style={{ width: `${Math.max(4, Math.min(100, report.collection.collectionPct))}%` }} />
+            <Fill pct={Math.max(4, report.collection.collectionPct)} />
           </div>
           <div className="ri-pt-pills">
             <span><Gauge size={12} aria-hidden="true" /> Avg Lv {report.collection.avgLevel?.toFixed(2) ?? "—"}</span>

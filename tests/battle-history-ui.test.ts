@@ -28,7 +28,9 @@ test("dashboard Battles summaries use concise team names and compact SVG result 
   const dashboard=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
   const css=readFileSync(new URL("../src/app/battles.css",import.meta.url),"utf8");
 
-  assert.match(dashboard,/"You"\s*:\s*person\.name/);
+  assert.match(dashboard,/\?you\s*:\s*person\.name/);
+  // On a visit the log names the player instead of calling them "You".
+  assert.match(dashboard,/you=visiting&&player\?player\.name:"You",yours=visiting&&player\?player\.name\+"’s":"Your"/);
   assert.doesNotMatch(dashboard,/"You \(" \+ person\.name/);
   assert.match(dashboard,/<Smile size=\{14\}/);
   assert.match(dashboard,/<Frown size=\{14\}/);
@@ -56,7 +58,7 @@ test("dashboard Battles tab shows four distinct 2v2 player decks with readable m
   assert.match(dashboard,/formatBattleMode\(b\.mode,isTwoVTwo\)/);
   assert.doesNotMatch(dashboard,/aria-label="2v2 match details"/);
   assert.match(dashboard,/ri-battle-2v2-teams/);
-  assert.match(dashboard,/Your Deck/);
+  assert.match(dashboard,/\{yours\} Deck/);
   assert.match(dashboard,/singleOpponentName\+"’s Deck"/);
   assert.match(dashboard,/<MiniDeck cards=\{person\.cards\}\/?>/);
   assert.doesNotMatch(dashboard,/32 cards returned/);

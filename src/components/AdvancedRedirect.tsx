@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
+import { ArenaLoader } from "./ArenaLoader";
+import { ButtonLink } from "./ui";
 
 /** Redirects legacy /advanced links directly into the unified main app. */
 export function AdvancedRedirect() {
@@ -12,8 +14,8 @@ export function AdvancedRedirect() {
   return (
     <main className="ri-main">
       <div className="ri-welcome">
-        <p>Redirecting to Royaleon…</p>
-        <a className="ri-button" href="/">Open Royaleon</a>
+        <ArenaLoader label="Opening Royaleon" />
+        <ButtonLink variant="primary" href="/">Open Royaleon</ButtonLink>
       </div>
     </main>
   );

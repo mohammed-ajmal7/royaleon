@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, BookOpen, Crosshair, Shield, Swords, Timer, Zap } from "lucide-react";
+import { AlertTriangle, BookOpen, Crosshair, Shield, Swords, Timer, Zap } from "./GameGlyphs";
 import type { DeckPlaybook, PlaybookSection } from "../lib/deckPlaybook";
 import { ElixirIcon } from "./ElixirIcon";
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Crown, History, Trophy, X } from "lucide-react";
+import { Crown, History, Trophy, X } from "./GameGlyphs";
 
 export const MAX_RECENT_PLAYER_TAGS = 7;
 const STORAGE_KEY = "ri-recent-player-tags-v1";

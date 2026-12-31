@@ -2,142 +2,74 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { EXCELLENT, ExcellentDeckBuilderPanel } from "../src/components/ExcellentDeckBuilderPanel";
+import { CARD_FACTS } from "../src/lib/battle/cardFacts";
+import { towerFor } from "../src/lib/battle/cards";
+import { JOBS, coverOf } from "../src/lib/battle/cover";
+import { PRINCESS_TOWER, playJob, readDeck, rivalsFrom, type ForgeCard, type ForgeRequest } from "../src/lib/battle/forge";
+import { TYPICAL_DECKS } from "../src/lib/battle/learned";
+import type { FighterCard } from "../src/lib/battle/match";
+import { forge, forgeSwaps } from "../src/lib/battle/search";
 import { rolesFor, type Card } from "../src/lib/model";
-import {
-  EXCELLENT_MAX_AVG_ELIXIR,
-  EXCELLENT_MAX_CYCLE,
-  EXCELLENT_MIN_AVG_ELIXIR,
-  EXCELLENT_MIN_CYCLE,
-  generateExcellentDecks,
-} from "../src/lib/excellentDeckBuilder";
-import { ExcellentDeckBuilderPanel } from "../src/components/ExcellentDeckBuilderPanel";
 
-function ownCard(
-  id: number,
-  name: string,
-  elixir: number,
-  level = 15,
-  rarity = "Common",
-  extras: Partial<Card> = {},
-): Card {
-  return {
-    id,
-    name,
-    rarity,
-    level,
-    elixir,
-    owned: true,
-    evo: null,
-    hero: null,
-    active: "base",
-    tower: false,
-    roles: rolesFor(name),
-    ...extras,
-  };
-}
+const idOf = (name: string) => Number(Object.keys(CARD_FACTS).find((id) => CARD_FACTS[Number(id)].name === name));
+const owned = (names: string, level = 11): ForgeCard[] => names.split(", ").map((name) => ({ id: idOf(name), level, champion: ["Mighty Miner", "Archer Queen"].includes(name), evo: ["Knight", "Skeletons", "Firecracker"].includes(name), hero: false }));
+const COLLECTION = "Hog Rider, Miner, Wall Breakers, Firecracker, Musketeer, Archers, Valkyrie, Knight, Ice Golem, Mighty Miner, Cannon, Bomb Tower, Tesla, Skeletons, Ice Spirit, Electro Spirit, The Log, Earthquake, Poison, Fireball, Arrows, Zap, Golem, P.E.K.K.A, Baby Dragon, Mega Minion";
+const rivals = rivalsFrom([], 6000, 11).rivals.slice(0, 6), tower = towerFor(PRINCESS_TOWER, 11);
+const request = (over: Partial<ForgeRequest> = {}): ForgeRequest => ({
+  cards: owned(COLLECTION), towers: [{ id: PRINCESS_TOWER, level: 11 }], rivals, include: [], exclude: [], maxElixir: 9, minLevel: 1, style: "any",
+  current: null, start: [], seed: 1, effort: 0.15, rules: EXCELLENT, ...over,
+});
+const real = TYPICAL_DECKS[2].decks.map((text) => readDeck(text, 1)), play = async (job: Parameters<typeof playJob>[0]) => playJob(job, rivals);
+const keepsTheRules = (cards: FighterCard[]) => {
+  const costs = cards.map((card) => CARD_FACTS[card.id].cost).sort((a, b) => a - b), average = costs.reduce((sum, cost) => sum + cost, 0) / 8, cycle = costs.slice(0, 4).reduce((sum, cost) => sum + cost, 0);
+  return average >= EXCELLENT.cost[0] && average <= EXCELLENT.cost[1] && cycle >= EXCELLENT.cycle[0] && cycle <= EXCELLENT.cycle[1];
+};
 
-const fullCycleCollection: Card[] = [
-  ownCard(26000021, "Hog Rider", 4, 15, "Rare"),
-  ownCard(26000032, "Miner", 3, 15, "Legendary"),
-  ownCard(26000058, "Wall Breakers", 2, 15, "Epic"),
-  ownCard(26000064, "Firecracker", 3, 15, "Common", { evo: true }),
-  ownCard(26000014, "Musketeer", 4, 14, "Rare"),
-  ownCard(26000001, "Archers", 3, 14, "Common"),
-  ownCard(26000011, "Valkyrie", 4, 15, "Rare"),
-  ownCard(26000000, "Knight", 3, 15, "Common", { evo: true }),
-  ownCard(26000038, "Ice Golem", 2, 14, "Rare"),
-  ownCard(26000065, "Mighty Miner", 4, 15, "Champion"),
-  ownCard(27000000, "Cannon", 3, 15, "Common"),
-  ownCard(27000004, "Bomb Tower", 4, 14, "Rare"),
-  ownCard(27000006, "Tesla", 4, 14, "Common"),
-  ownCard(26000010, "Skeletons", 1, 15, "Common"),
-  ownCard(26000030, "Ice Spirit", 1, 15, "Common"),
-  ownCard(26000084, "Electro Spirit", 1, 14, "Common"),
-  ownCard(28000011, "The Log", 2, 15, "Legendary"),
-  ownCard(28000014, "Earthquake", 3, 15, "Rare"),
-  ownCard(28000009, "Poison", 4, 14, "Epic"),
-  ownCard(28000000, "Fireball", 4, 14, "Rare"),
-  ownCard(26000009, "Golem", 8, 15, "Epic"),
-];
-
-test("generateExcellentDecks targets 3.00-3.40 avg elixir, 10-11 cycle, abilities/HP/hit speed/levels & win likelihood", () => {
-  const result = generateExcellentDecks(fullCycleCollection, { cap: 15 });
-
-  assert.equal(result.strictElixirMet, true);
-  assert.equal(result.strictCycleMet, true);
-  assert.ok(result.candidates.length >= 2);
-  assert.ok(result.evaluatedDeckCount >= 10);
-
-  const best = result.candidates[0];
-  assert.ok(
-    best.avgElixir >= EXCELLENT_MIN_AVG_ELIXIR - 1e-6 &&
-      best.avgElixir <= EXCELLENT_MAX_AVG_ELIXIR + 1e-6,
-    `expected 3.00-3.40 avg elixir, got ${best.avgElixir}`,
-  );
-  assert.ok(
-    best.fourCardCycle >= EXCELLENT_MIN_CYCLE &&
-      best.fourCardCycle <= EXCELLENT_MAX_CYCLE,
-    `expected 10-11 4-card cycle, got ${best.fourCardCycle}`,
-  );
-  assert.ok(best.winProbability >= 60 && best.winProbability <= 94);
-  assert.ok(best.combatSummary.avgLevel >= 13);
-  assert.ok(best.combatSummary.abilityCount >= 1);
-  assert.ok(best.combos.comboScore >= 60, `expected strong combos, got ${best.combos.comboScore}`);
-  assert.equal(best.cards.some((c) => c.name === "Golem"), false);
-
-  for (const requiredKey of [
-    "elixir",
-    "cycle",
-    "win",
-    "miniTank",
-    "airNormal",
-    "airSplash",
-    "groundNormal",
-    "groundSplash",
-    "spells",
-  ] as const) {
-    const pillar = best.pillars.find((p) => p.key === requiredKey);
-    assert.ok(pillar, `Missing pillar ${requiredKey}`);
-    assert.equal(pillar.met, true, `Expected pillar ${requiredKey} to be met: ${pillar.detail}`);
+test("excellent decks cost 3.0 to 3.4, cycle in 10 or 11, and have a card for every job", async () => {
+  const result = await forge(request(), real, play);
+  assert.ok(result.decks.length >= 2);
+  assert.deepEqual(result.issues, []);
+  for (const { fighter, chance } of result.decks) {
+    assert.ok(keepsTheRules(fighter.cards));
+    assert.deepEqual(coverOf(fighter.cards, 11, tower).filter((job) => !job.met).map((job) => job.label), []);
+    assert.ok(chance > 0 && chance < 1);
+  }
+  // A swap may not break what makes the deck excellent.
+  const [best] = result.decks, out = best.fighter.cards[3].id, swaps = await forgeSwaps(request(), best.fighter, out, result.skill, play);
+  for (const swap of swaps) {
+    const cards = best.fighter.cards.map((card) => (card.id === out ? { id: swap.id, level: swap.level, form: swap.form } : card));
+    assert.ok(keepsTheRules(cards) && coverOf(cards, 11, tower).every((job) => job.met), CARD_FACTS[swap.id].name);
   }
 });
 
-test("generateExcellentDecks applies active card boosts while never altering original owned card levels", () => {
-  const boostedCollection = fullCycleCollection.map((card) =>
-    card.name === "Earthquake"
-      ? {
-          ...card,
-          level: 9,
-          boost: {
-            level: 15,
-            expiresAt: "2099-01-01T00:00:00.000Z",
-            source: "manual",
-          },
-        }
-      : card,
-  );
-  const result = generateExcellentDecks(boostedCollection, { cap: 15, minLevel: 11 });
-  assert.ok(result.candidates.length >= 1);
-  // Earthquake Lv 9 with active boost Lv 15 survives minLevel 11 filter and can participate cleanly
-  assert.ok(result.candidates.some((cand) => cand.cards.some((c) => c.name === "Earthquake")));
+test("a job is done in a test fight, not by being on a list", () => {
+  const cover = (names: string, level = 11) => new Map(coverOf(owned(names, level).map(({ id }) => ({ id, level, form: "base" as const })), 11, tower).map((job) => [job.id, job]));
+  const deck = cover("Hog Rider, Musketeer, Ice Golem, Cannon, Fireball, The Log, Skeletons, Ice Spirit");
+  assert.equal(deck.size, JOBS.length);
+  for (const [job, name] of [["win", "Hog Rider"], ["front", "Ice Golem"], ["air", "Musketeer"], ["flock", "Fireball"], ["light", "The Log"], ["heavy", "Fireball"], ["rush", "Cannon"]] as const) {
+    assert.ok(deck.get(job)!.cards.some((card) => card.name === name), `${name}: ${job}`);
+  }
+  assert.ok(!cover("Knight, Valkyrie, Goblins, Cannon, Hog Rider, The Log, Barbarians, Prince").get("air")!.met, "nothing here reaches a Balloon");
+  assert.ok(cover("Musketeer", 7).get("air")!.score < cover("Musketeer", 13).get("air")!.score, "levels decide too");
 });
 
-test("ExcellentDeckBuilderPanel renders single locked playstyle without native select elements", () => {
-  const html = renderToStaticMarkup(
-    React.createElement(ExcellentDeckBuilderPanel, {
-      cards: fullCycleCollection,
-      currentDeck: fullCycleCollection.slice(0, 8),
-      cap: 15,
-      playerTag: "#TEST",
-      mechanics: null,
-      battles: [],
-      onChooseDeck: () => {},
-    }),
-  );
+test("a job nobody in the collection can do is named, and the decks do without it", async () => {
+  const ground = owned("Hog Rider, Wall Breakers, Valkyrie, Knight, Ice Golem, Cannon, Bomb Tower, Skeletons, Goblins, The Log, Zap, Barbarian Barrel, Guards, Mini P.E.K.K.A, Dart Goblin, Bats, Spear Goblins");
+  const result = await forge(request({ cards: ground }), real, play);
+  assert.match(result.issues.join(" "), /None of your cards is a heavy spell/);
+  assert.ok(result.decks.length > 0 && result.decks.every((deck) => keepsTheRules(deck.fighter.cards)));
+});
 
+test("ExcellentDeckBuilderPanel shows its fixed rules and one button", () => {
+  const cards = owned(COLLECTION).map(({ id, level }): Card => ({ id, name: CARD_FACTS[id].name, rarity: "Common", level, elixir: CARD_FACTS[id].cost, owned: true, evo: null, hero: null, active: "base", tower: false, roles: rolesFor(CARD_FACTS[id].name) }));
+  const html = renderToStaticMarkup(React.createElement(ExcellentDeckBuilderPanel, {
+    cards, catalog: cards, towers: [], currentDeck: cards.slice(0, 8), inGameDeck: cards.slice(0, 8), cap: 15, trophies: 6000, playerTag: "#TEST", battles: [], onChooseDeck: () => {},
+  }));
   assert.match(html, /Excellent Deck Builder/);
   assert.match(html, /Fixed Playstyle: Excellent All-Range Cycle/);
+  assert.match(html, /3\.0–3\.4 elixir/);
+  assert.match(html, /10–11 cycle/);
   assert.match(html, /Build Excellent Decks/);
   assert.doesNotMatch(html, /<select/);
-  assert.doesNotMatch(html, /playstyle/i.test(html) ? /Choose playstyle/ : /$^/);
 });

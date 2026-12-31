@@ -1,6 +1,6 @@
 "use client";
 import { useMemo, useState } from "react";
-import { ArrowLeftRight, Crown, Shield, Swords, X } from "lucide-react";
+import { ArrowLeftRight, Crown, Shield, Swords, X } from "./GameGlyphs";
 import type { Card } from "../lib/model";
 import { ElixirIcon } from "./ElixirIcon";
 import {
@@ -221,7 +221,7 @@ export function CardDetails({
                   value: c.id,
                   label: c.name,
                   subtitle: c.owned ? `Owned · Lv ${c.level ?? "?"}` : "Not owned",
-                  badge: c.elixir != null ? `${c.elixir}⚡` : undefined,
+                  badge: c.elixir != null ? `${c.elixir} elixir` : undefined,
                   icon: c.image ? <img src={c.image} alt="" width={24} height={28} /> : undefined,
                 })),
               ]}

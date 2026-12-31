@@ -425,18 +425,20 @@ test("CollectionDeckBuilderPanel renders controls cleanly with no native select 
   const html = renderToStaticMarkup(
     React.createElement(CollectionDeckBuilderPanel, {
       cards: collection,
+      catalog: collection,
+      towers: [],
       currentDeck: collection.slice(0, 8),
+      inGameDeck: [],
       cap: 16,
+      trophies: 6000,
       playerTag: "#TEST",
-      mechanics: null,
-      mechanicsStatus: "ready",
       battles: [],
       onChooseDeck: () => {},
     }),
   );
 
   assert.match(html, /Collection deck builder/);
-  assert.match(html, /Generate best deck/);
+  assert.match(html, /Find my winning deck/);
   assert.doesNotMatch(html, /<select[\s>]/);
-  assert.doesNotMatch(html, /Exact replacements for/);
+  assert.doesNotMatch(html, /class="ri-swap"/);
 });

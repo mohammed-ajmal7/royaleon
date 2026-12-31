@@ -27,7 +27,7 @@ test("each numbered elixir asset 1–10 exists as valid scalable SVG",()=>{
   }
   for(const value of [null,undefined,0,-1,2.5,11])assert.equal(elixirAsset(value),null);
 });
-test("all stat pictograms are vector assets in public, including advanced mechanics",()=>{
+test("all stat icons are game sprites in public, including advanced mechanics",()=>{
   for(const label of [
     "Hitpoints","Shield hitpoints","Damage","Ranged Damage","Power Shot Damage",
     "Damage/sec","Hit Speed","First hit","Targets","Speed","Range",
@@ -37,14 +37,13 @@ test("all stat pictograms are vector assets in public, including advanced mechan
     const asset=statIconPath(label);
     assert.ok(asset,label+" icon missing");
     assert.ok(existsSync(fromPublic(asset!)),label+" asset not found");
-    const svg=readFileSync(fromPublic(asset!),"utf8");
-    assert.match(svg,/<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-    assert.ok(svg.includes("</svg>"));
+    const sprite=readFileSync(fromPublic(asset!));
+    assert.equal(sprite.toString("latin1",0,4)+sprite.toString("latin1",8,12),"RIFFWEBP",label+" is not a WebP sprite");
   }
-  // Form icons are rendered through the shared official badge component, not placeholder stat SVGs.
+  // Form icons are rendered through the shared official badge component, not stat sprites.
   assert.equal(statIconPath("Evolution"),null);
   assert.equal(statIconPath("Hero"),null);
-  assert.equal(statIconPath("Evolution cycles"),"/game-icons/stats/cycles.svg");
+  assert.equal(statIconPath("Evolution cycles"),"/game-icons/stats/cycles.webp");
   assert.match(ui,/key === "evolution" \? "evolution" : key === "hero" \? "hero" : null/);
   assert.match(ui,/<CardFormIcon form=\{form\} className="ri-inspector-stat-icon ri-inspector-form-info-icon" decorative\/>/);
 });
@@ -92,18 +91,14 @@ test("the inspector is denser with labeled stats, compact form controls and opti
 });
 
 
-test("all Damage labels use the shared blast SVG everywhere",()=>{
+test("all Damage labels use the shared game sword sprite",()=>{
   const asset=statIconPath("Damage");
-  assert.equal(asset,"/game-icons/stats/damage.svg");
+  assert.equal(asset,"/game-icons/stats/damage.webp");
   assert.equal(statIconPath("Ranged Damage"),asset);
   assert.equal(statIconPath("Power Shot Damage"),asset);
-  assert.equal(statIconPath("Damage/sec"),"/game-icons/stats/damage-per-second.svg");
-  const svg=readFileSync(fromPublic(asset!),"utf8");
-  assert.match(svg,/<title>Damage blast<\/title>/);
-  assert.match(svg,/fill="#ffb33b"/);
-  assert.match(svg,/fill="#f36c35"/);
-  assert.match(svg,/stroke-linejoin="round"/);
-  assert.match(ui,/10 1\.2 12\.1 5\.3 16\.5 3\.8/);
+  assert.equal(statIconPath("Damage/sec"),"/game-icons/stats/damage-per-second.webp");
+  assert.ok(existsSync(fromPublic(asset!)));
+  assert.match(ui,/damage: "\/game-icons\/stats\/damage\.webp"/);
   assert.match(css,/\.ri-level-metric-icon\.is-damage\{\s*background:#fff0e5;\s*color:#e46e2f/);
 });
 

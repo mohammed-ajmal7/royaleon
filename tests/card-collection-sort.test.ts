@@ -100,7 +100,7 @@ test("Default order preserves the input order and Cards UI exposes all three sor
   assert.match(controls,/Highest Hitpoints/);
   assert.match(controls,/Highest Damage/);
   assert.match(controls,/Highest Damage\/Sec/);
-  assert.match(controls,/aria-label="Card stat level"/);
+  assert.match(controls,/<Segmented label="Card stat level"/);
   assert.match(controls,/value === "current" \? "Current" : "Max"/);
   assert.match(page,/sortCardsByStat\(visible,cardsSort,cardsSortMode,mechanics\)/);
   assert.match(page,/<CardSortControls sort=\{cardsSort\} mode=\{cardsSortMode\} status=\{mechanicsStatus\}/);

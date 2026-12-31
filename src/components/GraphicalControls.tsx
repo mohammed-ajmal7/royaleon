@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef, type PointerEvent, type ReactNode } from "react";
-import { Check, Minus, Plus, X } from "lucide-react";
+import { Check, Minus, Plus, X } from "./GameGlyphs";
 import type { Card } from "../lib/model";
 import { GraphicalCardSelect } from "./GraphicalSelect";
 import { activeCardArt } from "./DeckSlotUI";
+import { CardImage } from "./ui";
 
 /**
  * Custom accessible checkbox button replacing native OS `<input type="checkbox">`.
@@ -168,6 +169,7 @@ export function GraphicalRange({
   max,
   step = 1,
   ariaLabel,
+  valueText,
   onChange,
   disabled = false,
   className = "",
@@ -177,6 +179,8 @@ export function GraphicalRange({
   max: number;
   step?: number;
   ariaLabel: string;
+  /** Spoken instead of the raw number, for sliders over named steps. */
+  valueText?: string;
   onChange: (next: number) => void;
   disabled?: boolean;
   className?: string;
@@ -227,6 +231,7 @@ export function GraphicalRange({
         aria-valuemin={min}
         aria-valuemax={max}
         aria-valuenow={clamped}
+        aria-valuetext={valueText}
         className="ri-grange-track"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -337,7 +342,7 @@ export function GraphicalCardMultiPicker({
                 key={card.id}
                 className={"ri-pref-chip " + (tone === "exclude" ? "is-avoid" : "is-include")}
               >
-                {art && <img src={art} alt="" width={18} height={22} />}
+                {art && <CardImage src={art} alt="" width={18} height={22} />}
                 <span>{card.name}</span>
                 <button
                   type="button"

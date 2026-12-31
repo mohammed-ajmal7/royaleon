@@ -157,6 +157,7 @@ test("FavouriteCardBuilderPanel renders unified search combobox, character previ
       playerName: sample.name,
       mechanics: null,
       onUseDeck: () => {},
+      initialResult: buildAroundFavouriteCard(sample.cards, sample.deck[0].id, { cap: sample.cap }),
     }),
   );
   assert.match(html, /Build Around Your Favourite Card/);

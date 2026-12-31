@@ -32,7 +32,7 @@ import { OverviewCurrentDeck } from "../src/components/OverviewCurrentDeck";
 import { DeckSlotGrid } from "../src/components/DeckSlotUI";
 import { filterCollection } from "../src/lib/collectionFilter";
 import { sortCardsByStat } from "../src/lib/cardCollectionSort";
-import { rankUpgradePriorities } from "../src/components/UpgradePriorityPanel";
+import { rankLevels } from "../src/lib/upgrade/levels";
 
 const NOW = Date.parse("2026-12-20T10:00:00.000Z");
 const FUTURE = "2026-12-20T13:00:00.000Z";
@@ -321,16 +321,9 @@ test("boost status does not alter evolution, hero, ownership, sorting, or upgrad
     sortCardsByStat([unboostedKnight, rival], "hitpoints", "current", mechanicsCatalog).map((c) => c.name),
   );
 
-  const priorityWithBoost = rankUpgradePriorities([boostedKnight, rival], [boostedKnight], 16, {
-    scope: "collection",
-  });
-  const priorityWithoutBoost = rankUpgradePriorities([unboostedKnight, rival], [unboostedKnight], 16, {
-    scope: "collection",
-  });
-  assert.deepEqual(
-    priorityWithBoost.map((x) => ({ id: x.card.id, score: x.score, status: x.status })),
-    priorityWithoutBoost.map((x) => ({ id: x.card.id, score: x.score, status: x.status })),
-  );
+  // A boost ends again, so the upgrade ranking goes by the level the card really has.
+  const order = (mine: Card) => rankLevels({ cards: [mine, rival], deck: [mine], cap: 16 }).picks.map(({ card, from, gain, when }) => ({ id: card.id, from, gain, when }));
+  assert.deepEqual(order(boostedKnight), order(unboostedKnight));
 });
 
 test("saved local card boosts preserve actual levels, expire automatically, and render CardBoostManager", () => {

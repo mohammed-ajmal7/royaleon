@@ -1,0 +1,7 @@
+packages:
+  - .
+# The only packages that may run an install script.
+allowBuilds:
+  esbuild: true
+# Without this, pnpm 11+ adds a second section to pnpm-lock.yaml that pnpm 9 cannot read, and Vercel may use pnpm 9.
+pmOnFail: ignore

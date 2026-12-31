@@ -9,12 +9,12 @@ import {
   Coins,
   Crown,
   Flame,
+  KeyRound,
   Layers,
   RotateCcw,
-  Sparkles,
   Swords,
   Trophy,
-} from "lucide-react";
+} from "./GameGlyphs";
 import type { Card } from "../lib/model";
 import {
   CURRENCY_RESOURCES,
@@ -29,6 +29,7 @@ import { CardFormIcon } from "./CardFormIcon";
 import { ElixirIcon } from "./ElixirIcon";
 import { GraphicalNumberInput } from "./GraphicalControls";
 import { ResourceIcon } from "./ResourceIcon";
+import { Button, CardImage, Fill, Segment, Segmented } from "./ui";
 
 export type ResourcePlanScope = "deck" | "collection" | "all";
 
@@ -141,7 +142,7 @@ export function ResourcesVaultView({
 
         {item.cap != null && (
           <div className="ri-res-fill-track" aria-hidden="true">
-            <span style={{ width: `${ratio}%` }} />
+            <Fill pct={ratio} />
           </div>
         )}
         <small className="ri-res-hint">{item.effectHint}</small>
@@ -155,24 +156,19 @@ export function ResourcesVaultView({
         <div className="ri-res-vault-head">
           <div>
             <h3>
-              <Sparkles size={15} aria-hidden="true" /> Resources &amp; Magic Items
+              <KeyRound size={15} aria-hidden="true" /> Resources &amp; Magic Items
             </h3>
             <p>
               Enter your in-game Gold, Gems, Star Points, Crystals, and Magic Items to calculate your strongest immediate upgrades.
             </p>
           </div>
           <div className="ri-res-actions">
-            <button type="button" className="ri-button" onClick={onSaveResources}>
+            <Button onClick={onSaveResources}>
               <BookmarkCheck size={14} aria-hidden="true" /> Save resources
-            </button>
-            <button
-              type="button"
-              className="ri-button-secondary"
-              onClick={onResetResources}
-              disabled={!hasAny}
-            >
+            </Button>
+            <Button variant="secondary" onClick={onResetResources} disabled={!hasAny}>
               <RotateCcw size={13} aria-hidden="true" /> Reset
-            </button>
+            </Button>
             {savedNotice && <span className="ri-res-saved">{savedNotice}</span>}
           </div>
         </div>
@@ -194,7 +190,7 @@ export function ResourcesVaultView({
         <div className="ri-up-api-stats" aria-label="Fetched Clash Royale user details">
           {inventory.totalCardCopies > 0 && (
             <span className="ri-up-api-pill">
-              <img src="/game-icons/stats/count.svg" alt="" className="ri-up-inline-icon" aria-hidden="true" />
+              <img src="/game-icons/ui/cards.webp" alt="" className="ri-up-inline-icon" aria-hidden="true" />
               <span>Card Copies: <strong>{fmtNum(inventory.totalCardCopies)}</strong></span>
             </span>
           )}
@@ -236,7 +232,7 @@ export function ResourcesVaultView({
               Simulates spending your Gold, Wild Cards, Evo Shards, and Hero Coins down the #1 priority order.
             </p>
           </div>
-          <div className="ri-ownership-toggle ri-up-scope-tabs" role="group" aria-label="Resource planner scope">
+          <Segmented label="Resource planner scope" className="ri-up-scope-tabs">
             {(
               [
                 ["deck", "Deck", Swords],
@@ -244,17 +240,11 @@ export function ResourcesVaultView({
                 ["all", "All", Crown],
               ] as const
             ).map(([val, label, Icon]) => (
-              <button
-                key={val}
-                type="button"
-                className={planScope === val ? "is-active" : ""}
-                aria-pressed={planScope === val}
-                onClick={() => onChangePlanScope(val)}
-              >
+              <Segment active={planScope === val} key={val} onClick={() => onChangePlanScope(val)}>
                 <Icon size={13} aria-hidden="true" /> {label}
-              </button>
+              </Segment>
             ))}
-          </div>
+          </Segmented>
         </div>
 
         <div className="ri-res-plan-kpis">
@@ -287,7 +277,7 @@ export function ResourcesVaultView({
                 <span className="ri-res-step-num">#{i + 1}</span>
                 <div className="ri-up-thumb is-sm">
                   {step.card.image ? (
-                    <img src={step.card.image} alt={step.card.name} className="ri-up-card-img" loading="lazy" />
+                    <CardImage src={step.card.image} alt={step.card.name} className="ri-up-card-img" />
                   ) : (
                     <span>{step.card.name.slice(0, 2)}</span>
                   )}
@@ -316,13 +306,9 @@ export function ResourcesVaultView({
                       : ` + ${fmtNum(step.copiesUsed)} owned copies`}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="ri-text-button"
-                  onClick={() => onSelectCard(step.card)}
-                >
+                <Button variant="text" onClick={() => onSelectCard(step.card)}>
                   Inspect <ArrowUpRight size={13} aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             ))}
 
@@ -331,11 +317,10 @@ export function ResourcesVaultView({
                 <span className="ri-res-step-num">Evo</span>
                 <div className="ri-up-thumb is-sm">
                   {(step.card.evolutionImage ?? step.card.image) ? (
-                    <img
-                      src={step.card.evolutionImage ?? step.card.image}
+                    <CardImage
+                      src={(step.card.evolutionImage ?? step.card.image)!}
                       alt={step.card.name}
                       className="ri-up-card-img"
-                      loading="lazy"
                     />
                   ) : (
                     <span>{step.card.name.slice(0, 2)}</span>
@@ -352,13 +337,9 @@ export function ResourcesVaultView({
                     Top priority Evo #{step.rank} · {step.shardsLeftAfter} shards remaining after unlock
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="ri-text-button"
-                  onClick={() => onSelectCard(step.card)}
-                >
+                <Button variant="text" onClick={() => onSelectCard(step.card)}>
                   Inspect <ArrowUpRight size={13} aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             ))}
 
@@ -367,11 +348,10 @@ export function ResourcesVaultView({
                 <span className="ri-res-step-num">Hero</span>
                 <div className="ri-up-thumb is-sm">
                   {(step.card.heroImage ?? step.card.image) ? (
-                    <img
-                      src={step.card.heroImage ?? step.card.image}
+                    <CardImage
+                      src={(step.card.heroImage ?? step.card.image)!}
                       alt={step.card.name}
                       className="ri-up-card-img"
-                      loading="lazy"
                     />
                   ) : (
                     <span>{step.card.name.slice(0, 2)}</span>
@@ -388,13 +368,9 @@ export function ResourcesVaultView({
                     Top priority Hero #{step.rank} · {step.coinsLeftAfter} hero coins left after unlock
                   </p>
                 </div>
-                <button
-                  type="button"
-                  className="ri-text-button"
-                  onClick={() => onSelectCard(step.card)}
-                >
+                <Button variant="text" onClick={() => onSelectCard(step.card)}>
                   Inspect <ArrowUpRight size={13} aria-hidden="true" />
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -418,13 +394,9 @@ export function ResourcesVaultView({
                 Test <strong>{plan.potionCandidate.name}</strong> (Lv {plan.potionCandidate.level ?? "?"} → Lv {cap} King cap for 3h) before committing permanent Gold or Wild Cards.
               </p>
             </div>
-            <button
-              type="button"
-              className="ri-text-button"
-              onClick={() => onSelectCard(plan.potionCandidate!)}
-            >
+            <Button variant="text" onClick={() => onSelectCard(plan.potionCandidate!)}>
               Inspect <ArrowUpRight size={13} aria-hidden="true" />
-            </button>
+            </Button>
           </div>
         )}
 
@@ -440,7 +412,7 @@ export function ResourcesVaultView({
                   onClick={() => onSelectCard(target.card)}
                 >
                   {target.card.image && (
-                    <img src={target.card.image} alt="" className="ri-up-kpi-mini-img" loading="lazy" />
+                    <CardImage src={target.card.image} alt="" className="ri-up-kpi-mini-img" />
                   )}
                   <div>
                     <strong>#{target.priorityRank} {target.card.name}</strong>

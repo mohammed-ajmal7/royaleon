@@ -10,7 +10,7 @@ import {
   SlidersHorizontal,
   Sparkles,
   Zap,
-} from "lucide-react";
+} from "./GameGlyphs";
 import type { Battle, Card } from "../lib/model";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import { key } from "../lib/engine";

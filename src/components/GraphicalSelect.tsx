@@ -17,12 +17,13 @@ import {
   Trophy,
   X,
   Zap,
-} from "lucide-react";
+} from "./GameGlyphs";
 import type { Card } from "../lib/model";
 import { focusChoices, type StrategyFocus } from "../lib/deckStrategy";
 import type { GlobalRankedLimit } from "../lib/liveMeta";
 import { ElixirIcon } from "./ElixirIcon";
 import { activeCardArt } from "./DeckSlotUI";
+import { CardImage } from "./ui";
 
 export type GraphicalSelectOption<T extends string | number> = {
   value: T;
@@ -394,7 +395,7 @@ export function GraphicalCardSelect({
                     }}
                   >
                     {art ? (
-                      <img className="ri-gs-card-thumb" src={art} alt="" loading="lazy" />
+                      <CardImage className="ri-gs-card-thumb" src={art} alt="" />
                     ) : (
                       <span className="ri-gs-icon" aria-hidden="true">
                         {card.name.slice(0, 2)}
@@ -451,7 +452,7 @@ export function CardPreferenceChips({
         onClick={() => (kind === "include" ? onRemoveInclude(id) : onRemoveExclude(id))}
         title={`Remove ${card.name}`}
       >
-        {art && <img src={art} alt="" />}
+        {art && <CardImage src={art} alt="" />}
         <span className="ri-pref-chip-prefix">{kind === "include" ? "+" : "−"}</span>
         <strong>{card.name}</strong>
         <small>Lv {card.level ?? "?"}</small>
@@ -502,9 +503,9 @@ export function playstyleSelectOptions(): GraphicalSelectOption<StrategyFocus>[]
 /** Builds graphical options for Global Leaderboard sample size selectors. */
 export function topSampleSelectOptions(): GraphicalSelectOption<GlobalRankedLimit>[] {
   return [
-    { value: 100, label: "Top 100", subtitle: "Fastest Ranked scan", badge: "Fast", icon: <Trophy size={14} /> },
-    { value: 200, label: "Top 200", subtitle: "Balanced ladder pool", badge: "Wide", icon: <Trophy size={14} /> },
-    { value: 300, label: "Top 300", subtitle: "Deepest Ranked pool", badge: "Deep", icon: <Trophy size={14} /> },
+    { value: 100, label: "Top 100", subtitle: "Fastest, least evidence", badge: "Fast", icon: <Trophy size={14} /> },
+    { value: 200, label: "Top 200", subtitle: "Enough games to learn from", badge: "Wide", icon: <Trophy size={14} /> },
+    { value: 300, label: "Top 300", subtitle: "Most evidence", badge: "Deep", icon: <Trophy size={14} /> },
   ];
 }
 

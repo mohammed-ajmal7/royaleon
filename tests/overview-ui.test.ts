@@ -9,17 +9,15 @@ test("Profile uses compact top-right stat pills with clear visual hierarchy",()=
   const css=readFileSync(new URL("../src/app/player-profile.css",import.meta.url),"utf8");
 
   assert.ok(layout.includes('import "./overview-dashboard.css"'));
-  assert.match(page,/type Tab = "Profile" \| "Cards" \| "Decks" \| "Battles" \| "Clan" \| "Meta" \| "Explore"/);
-  assert.match(page,/\{name:"Profile",Icon:Trophy\}/);
+  assert.match(readFileSync(new URL("../src/lib/sections.ts",import.meta.url),"utf8"),/ARENA_TABS = \["Profile"/);
   assert.match(page,/<h1>\{tab\}<\/h1>/);
-  assert.doesNotMatch(page,/\{name:"Overview",Icon:Trophy\}/);
   assert.match(page,/import \{ PlayerProfileHeader \} from "\.\.\/components\/PlayerProfileHeader"/);
   assert.match(page,/<PlayerProfileHeader player=\{player\} metrics=\{\{/);
   assert.match(page,/trophies:fmt\(player\.trophies\)/);
   assert.match(page,/personalBest:fmt\(player\.bestTrophies\)/);
   assert.match(page,/cardsOwned:player\.cards\.filter\(c=>!c\.tower\)\.length/);
   assert.match(page,/cardsTotal:player\.catalog\.filter\(c=>!c\.tower\)\.length/);
-  assert.match(page,/winRate:battleSummary[\s\S]*Math\.round\(100\*battleSummary\.wins/);
+  assert.match(page,/Math\.round\(100\*x\.wins\/\(x\.wins\+x\.losses\)\)[\s\S]*winRate:winRateOf\(localBattles\)/);
   assert.doesNotMatch(page,/ri-stat-grid ri-overview-stats/);
 
   assert.match(header,/label="Trophies"/);

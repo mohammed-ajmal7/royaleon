@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, Copy, ExternalLink } from "lucide-react";
+import { Check, Copy, ExternalLink } from "./GameGlyphs";
 import { deckLink } from "../lib/engine";
 import { resolveActiveBoost } from "../lib/cardBoost";
 import type { Card } from "../lib/model";

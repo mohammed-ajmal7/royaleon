@@ -1,6 +1,8 @@
 /* ==========================================================================
-   Royaleon design system
-   White is the default. All app routes read the same semantic theme tokens.
+   Royaleon design system — semantic tokens
+   Night arena is the default, Day arena is the light option. Every surface in
+   the app reads these tokens; the game-styled components that use them live in
+   ./arena/*.css and load after this file.
    ========================================================================== */
 @font-face {
   font-family: "Clash Royale Display";
@@ -33,53 +35,103 @@
 
 :root,
 html[data-theme="light"] {
+  /* --- Shared by both arenas: type, shape, rhythm, motion, game colours --- */
   --ri-font-clash: "Clash Royale Display", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ri-r-sm: 8px;
+  --ri-r-md: 12px;
+  --ri-r-lg: 16px;
+  --ri-r-xl: 22px;
+  --ri-gap-1: 6px;
+  --ri-gap-2: 10px;
+  --ri-gap-3: 16px;
+  --ri-gap-4: 24px;
+  --ri-fast: 0.13s cubic-bezier(0.3, 0.7, 0.3, 1);
+  --ri-smooth: 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ri-gold: #ffc933;
+  --ri-gold-bright: #ffe27a;
+  --ri-gold-deep: #b86a04;
+  --ri-gold-ink: #3b1f00;
+  --ri-evo: #b469ff;
+  --ri-hero: #ffbe2e;
+  --ri-rar-common: #8fb9e8;
+  --ri-rar-rare: #ff9d2e;
+  --ri-rar-epic: #c65bff;
+  --ri-rar-legendary: #4fe0d6;
+  --ri-rar-champion: #ffc933;
+  /* Text that sits directly on the arena backdrop, outside any panel. */
+  --ri-on-arena: #ffffff;
+  --ri-on-arena-sub: #d3e3ff;
+
+  /* --- Day arena: bright royal sky, icy stone panels --- */
   color-scheme: light;
-  --ri-bg: #f5f7fb;
-  --ri-paper: #ffffff;
-  --ri-surface-2: #f4f7fc;
-  --ri-surface-3: #ebf0f8;
-  --ri-text: #172033;
-  --ri-sub: #64748b;
-  --ri-muted: #8492a6;
-  --ri-border: rgba(15, 23, 42, 0.09);
-  --ri-shadow-soft: 0 2px 10px rgba(15, 23, 42, 0.04);
-  --ri-shadow-hover: 0 6px 18px rgba(15, 23, 42, 0.07);
-  --ri-accent: #2856a8;
-  --ri-accent-strong: #20488f;
-  --ri-accent-soft: #eef3ff;
-  --ri-btn-bg: #2856a8;
-  --ri-btn-bg-hover: #20488f;
-  --ri-success: #16835f;
-  --ri-success-soft: #eaf7f0;
-  --ri-warning: #a97819;
-  --ri-warning-soft: #fff7e7;
-  --ri-danger: #b54747;
-  --ri-danger-soft: #fff0f0;
+  --ri-bg: #1f56c4;
+  --ri-arena-top: #3d86f5;
+  --ri-arena-mid: #2361d3;
+  --ri-arena-low: #143f97;
+  --ri-paper: #f5f9ff;
+  --ri-panel-top: #ffffff;
+  --ri-panel-low: #e9f1fe;
+  --ri-surface-2: #e4edfc;
+  --ri-surface-3: #cddcf6;
+  --ri-text: #0d2150;
+  --ri-sub: #435b8a;
+  --ri-muted: #566c98;
+  --ri-border: rgba(22, 62, 146, 0.2);
+  --ri-ink-line: #0f3179;
+  --ri-gloss: rgba(255, 255, 255, 0.95);
+  --ri-ledge: rgba(18, 52, 122, 0.16);
+  --ri-title-shadow: none;
+  --ri-shadow-soft: 0 6px 18px rgba(6, 25, 74, 0.24);
+  --ri-shadow-hover: 0 12px 28px rgba(6, 25, 74, 0.32);
+  --ri-chrome: #17479f;
+  --ri-chrome-low: #0f3580;
+  --ri-accent: #1559cf;
+  --ri-accent-strong: #0e459f;
+  --ri-accent-soft: #d8e6ff;
+  --ri-btn-bg: #2069e6;
+  --ri-btn-bg-hover: #2f7bfb;
+  --ri-success: #0c7a48;
+  --ri-success-soft: #d6f5e4;
+  --ri-warning: #8f5a00;
+  --ri-warning-soft: #fff0c9;
+  --ri-danger: #b8292f;
+  --ri-danger-soft: #ffe1e0;
 }
 html[data-theme="dark"] {
+  /* --- Night arena (default): midnight navy, torch-lit steel --- */
   color-scheme: dark;
-  --ri-bg: #0b111e;
-  --ri-paper: #131c2e;
-  --ri-surface-2: #192438;
-  --ri-surface-3: #202e46;
-  --ri-text: #e8edf5;
-  --ri-sub: #a0aec0;
-  --ri-muted: #8292a9;
-  --ri-border: rgba(148, 163, 184, 0.14);
-  --ri-shadow-soft: 0 4px 16px rgba(2, 6, 23, 0.24);
-  --ri-shadow-hover: 0 8px 24px rgba(2, 6, 23, 0.34);
-  --ri-accent: #8eaff0;
-  --ri-accent-strong: #a9c2f5;
-  --ri-accent-soft: rgba(56, 107, 209, 0.2);
-  --ri-btn-bg: #2b5cb8;
-  --ri-btn-bg-hover: #376dd1;
-  --ri-success: #62d2a6;
-  --ri-success-soft: rgba(22, 163, 74, 0.18);
-  --ri-warning: #f0c56e;
-  --ri-warning-soft: rgba(217, 119, 6, 0.18);
-  --ri-danger: #f28c96;
-  --ri-danger-soft: rgba(225, 29, 72, 0.18);
+  --ri-bg: #050f2e;
+  --ri-arena-top: #0f2f86;
+  --ri-arena-mid: #071a4d;
+  --ri-arena-low: #040c27;
+  --ri-paper: #10265a;
+  --ri-panel-top: #18357a;
+  --ri-panel-low: #0c1f4d;
+  --ri-surface-2: #0a1a42;
+  --ri-surface-3: #1e3c82;
+  --ri-text: #f4f8ff;
+  --ri-sub: #afc6f2;
+  --ri-muted: #8ba5da;
+  --ri-border: rgba(126, 168, 255, 0.24);
+  --ri-ink-line: #030a21;
+  --ri-gloss: rgba(178, 208, 255, 0.26);
+  --ri-ledge: rgba(2, 8, 28, 0.5);
+  --ri-title-shadow: 0 2px 0 rgba(3, 9, 30, 0.7);
+  --ri-shadow-soft: 0 8px 20px rgba(2, 7, 26, 0.42);
+  --ri-shadow-hover: 0 14px 30px rgba(2, 7, 26, 0.55);
+  --ri-chrome: #0c1f52;
+  --ri-chrome-low: #071439;
+  --ri-accent: #72b8ff;
+  --ri-accent-strong: #a5d3ff;
+  --ri-accent-soft: rgba(56, 132, 255, 0.24);
+  --ri-btn-bg: #226ae8;
+  --ri-btn-bg-hover: #3a82ff;
+  --ri-success: #55e59f;
+  --ri-success-soft: rgba(26, 190, 112, 0.2);
+  --ri-warning: #ffd25c;
+  --ri-warning-soft: rgba(255, 186, 38, 0.18);
+  --ri-danger: #ff8a86;
+  --ri-danger-soft: rgba(255, 72, 72, 0.2);
 }
 html { background: var(--ri-bg); color-scheme: light; }
 html[data-theme="dark"] { color-scheme: dark; }
@@ -116,7 +168,7 @@ body {
   background:var(--ri-paper);
   color:var(--ri-text);
   box-shadow:0 4px 16px rgba(16,24,40,.14);
-  font-size:12px;
+  font-size:12.5px;
   font-weight:750;
   cursor:pointer;
   transition:border-color .15s,background-color .15s,box-shadow .15s;
@@ -2192,7 +2244,7 @@ details[open] > summary .ri-disclosure-chevron {
   color: var(--ri-text);
 }
 .ri-gnum-suffix {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ri-muted);
   padding-right: 3px;
@@ -2271,7 +2323,7 @@ details[open] > summary .ri-disclosure-chevron {
   min-width: 0;
 }
 .detail-field > span {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ri-sub);
 }
@@ -2282,7 +2334,7 @@ details[open] > summary .ri-disclosure-chevron {
    ========================================================================== */
 :root {
   --royaleon-cursor-default: url(/brand/royaleon-cursor.png) 4 3, auto;
-  --royaleon-cursor-hover: url(/brand/royaleon-cursor-hover.png) 13 2, pointer;
+  --royaleon-cursor-hover: url(/brand/royaleon-cursor-hover.png) 4 3, pointer;
 }
 
 html:not([data-royaleon-cursor="off"]),
@@ -2302,16 +2354,6 @@ html:not([data-royaleon-cursor="off"]) body :is(a[href]:active, button:not(:disa
   html, body, body :is(a[href], button:not(:disabled), summary, [role="button"]) {
     cursor: auto !important;
   }
-}
-
-/* Deep midnight cosmic sky ambient in dark theme */
-html[data-theme="dark"] body {
-  background:
-    radial-gradient(1200px 540px at 18% -8%, rgba(56, 107, 255, 0.22), transparent 62%),
-    radial-gradient(900px 480px at 84% 4%, rgba(168, 85, 247, 0.16), transparent 60%),
-    radial-gradient(800px 420px at 50% 95%, rgba(16, 166, 178, 0.11), transparent 65%),
-    #081427;
-  background-attachment: fixed;
 }
 
 /* Floating Pill Command Header */
@@ -2502,8 +2544,8 @@ html[data-theme="dark"] .ri-cmd-bar {
 }
 
 .ri-cmd-search-dropdown {
-  width: min(460px, calc(100vw - 24px));
-  max-height: min(68dvh, 480px);
+  width: min(460px, calc((100vw / var(--z, 1)) - 24px));
+  max-height: min((68dvh / var(--z, 1)), 480px);
   overflow-y: auto;
   padding: 6px;
 }
@@ -2518,7 +2560,7 @@ html[data-theme="dark"] .ri-cmd-bar {
   background: var(--ri-paper);
   color: var(--ri-sub);
   font-family: inherit;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 800;
   flex: none;
 }
@@ -2592,7 +2634,7 @@ html[data-theme="dark"] .ri-cmd-bar {
   border-radius: 999px;
   background: linear-gradient(135deg, #4f46e5, #7c3aed);
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 850;
   flex: none;
 }
@@ -2610,14 +2652,14 @@ html[data-theme="dark"] .ri-cmd-bar {
 }
 
 .ri-cmd-account-text strong {
-  font-size: 12px;
+  font-size: 12.5px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .ri-cmd-account-text small {
-  font-size: 10px;
+  font-size: 11.5px;
   color: var(--ri-sub);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2629,8 +2671,8 @@ html[data-theme="dark"] .ri-cmd-bar {
   top: calc(100% + 10px);
   right: 0;
   z-index: 60;
-  width: min(350px, calc(100vw - 24px));
-  max-height: 76vh;
+  width: min(350px, calc((100vw / var(--z, 1)) - 24px));
+  max-height: calc(76vh / var(--z, 1));
   overflow-y: auto;
   padding: 12px;
   border-radius: 14px;
@@ -2661,7 +2703,7 @@ html[data-theme="dark"] .ri-cmd-popover {
 
 .ri-cmd-pop-head small {
   color: var(--ri-sub);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .ri-notif-list {
@@ -2706,19 +2748,19 @@ html[data-theme="dark"] .ri-cmd-popover {
 }
 
 .ri-notif-body strong {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--ri-text);
 }
 
 .ri-notif-body p {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ri-sub);
   line-height: 1.4;
 }
 
 .ri-notif-body span {
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 800;
   color: var(--ri-accent);
 }
@@ -2743,7 +2785,7 @@ html[data-theme="dark"] .ri-cmd-popover {
 }
 
 .ri-account-menu-head small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ri-sub);
 }
 
@@ -2797,7 +2839,7 @@ html[data-theme="dark"] .ri-cmd-popover {
   border: 1px solid transparent;
   background: transparent;
   color: var(--ri-text);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 650;
   text-align: left;
 }
@@ -2829,7 +2871,7 @@ html[data-theme="dark"] .ri-cmd-popover {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -2867,7 +2909,7 @@ html[data-theme="dark"] .ri-cmd-popover {
 }
 
 .ri-account-switch-btn strong {
-  font-size: 12px;
+  font-size: 12.5px;
   color: var(--ri-text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2875,7 +2917,7 @@ html[data-theme="dark"] .ri-cmd-popover {
 }
 
 .ri-account-switch-btn small {
-  font-size: 10px;
+  font-size: 11.5px;
   color: var(--ri-sub);
 }
 
@@ -2902,7 +2944,7 @@ html[data-theme="dark"] .ri-cmd-popover {
 
 .ri-cmd-palette {
   width: min(620px, 100%);
-  max-height: 75vh;
+  max-height: calc(75vh / var(--z, 1));
   overflow: auto;
   border-radius: 16px;
   border: 1px solid var(--ri-border);
@@ -2940,7 +2982,7 @@ html[data-theme="dark"] .ri-cmd-palette {
   border: 1px solid var(--ri-border);
   background: var(--ri-surface-2);
   color: var(--ri-sub);
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 800;
 }
 
@@ -2956,7 +2998,7 @@ html[data-theme="dark"] .ri-cmd-palette {
 }
 
 .ri-cmd-palette-group > small {
-  font-size: 10px;
+  font-size: 11.5px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
@@ -2979,7 +3021,7 @@ html[data-theme="dark"] .ri-cmd-palette {
   border: 1px solid var(--ri-border);
   background: var(--ri-surface-2);
   color: var(--ri-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -3029,7 +3071,7 @@ html[data-theme="dark"] .ri-cmd-palette {
 }
 
 .ri-cmd-palette-hit small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ri-sub);
 }
 
@@ -3062,7 +3104,7 @@ html[data-theme="dark"] .ri-cmd-palette {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--ri-text);
 }
@@ -3076,7 +3118,7 @@ html[data-theme="dark"] .ri-cmd-palette {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
   color: var(--ri-sub);
 }
@@ -3102,7 +3144,7 @@ html[data-theme="dark"] .ri-cmd-palette {
   border-radius: 999px;
   background: var(--ri-accent-soft);
   color: var(--ri-accent);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -3232,7 +3274,7 @@ html[data-theme="dark"] .ri-hub-search-bar input {
   border: 1px solid #cbd5e1;
   background: #e2e8f0;
   color: #475569;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -3338,7 +3380,7 @@ html[data-theme="dark"] .ri-hub-search-bar input {
 }
 
 .ri-hub-door-copy small {
-  font-size: 10.5px;
+  font-size: 11.5px;
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -3365,7 +3407,7 @@ html[data-theme="dark"] .ri-hub-search-bar input {
   align-items: center;
   gap: 7px;
   flex-wrap: wrap;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
   color: var(--ri-text);
 }
@@ -3374,7 +3416,7 @@ html[data-theme="dark"] .ri-hub-search-bar input {
 .ri-hub-everything-head small {
   margin-left: auto;
   color: var(--ri-sub);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 600;
 }
 
@@ -3403,7 +3445,7 @@ html[data-theme="dark"] .ri-hub-search-bar input {
 }
 
 .ri-hub-clock-tile span {
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 800;
   color: var(--ri-sub);
   letter-spacing: 0.05em;
@@ -3425,7 +3467,7 @@ html[data-theme="dark"] .ri-hub-search-bar input {
   border: 1px solid var(--ri-border);
   background: var(--ri-paper);
   color: var(--ri-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -3523,7 +3565,6 @@ h4,
 .ri-pt-subpanel-head h3,
 .ri-rt-deck-title-row > strong,
 .ri-pqa-title,
-.ri-vault-title strong,
 .ri-card-detail h2,
 .ri-cmd-nav button,
 .ri-mobile-nav button span,
@@ -3563,262 +3604,13 @@ h4,
   border: 1px solid var(--ri-border);
   background: var(--ri-paper);
   color: var(--ri-sub);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 700;
 }
 
 .ri-hub-vault-pill:hover {
   border-color: var(--ri-accent);
   color: var(--ri-accent);
-}
-
-.ri-vault-backdrop {
-  align-items: center;
-  padding-top: 16px;
-}
-
-.ri-vault-dialog {
-  width: min(560px, 100%);
-  max-height: 86vh;
-  overflow: auto;
-  padding: 18px;
-  border-radius: 18px;
-  border: 1px solid var(--ri-border);
-  background: var(--ri-paper);
-  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.44);
-  display: grid;
-  gap: 14px;
-}
-
-html[data-theme="dark"] .ri-vault-dialog {
-  background: #0d1633;
-  border-color: rgba(148, 158, 255, 0.3);
-}
-
-.ri-vault-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.ri-vault-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.ri-vault-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  background: var(--ri-accent-soft);
-  color: var(--ri-accent);
-  display: grid;
-  place-items: center;
-  flex: none;
-}
-
-.ri-vault-title strong {
-  display: block;
-  font-size: 15px;
-  color: var(--ri-text);
-}
-
-.ri-vault-title small {
-  font-size: 11px;
-  color: var(--ri-sub);
-}
-
-.ri-vault-security-banner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 11px;
-  border-radius: 10px;
-  border: 1px solid rgba(22, 163, 74, 0.32);
-  background: var(--ri-success-soft);
-  color: var(--ri-success);
-  font-size: 11px;
-  line-height: 1.45;
-}
-
-.ri-vault-form {
-  display: grid;
-  gap: 10px;
-  padding: 12px;
-  border-radius: 12px;
-  border: 1px solid var(--ri-border);
-  background: var(--ri-surface-2);
-}
-
-.ri-vault-inputs {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.ri-vault-field {
-  display: grid;
-  gap: 5px;
-}
-
-.ri-vault-field > span {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--ri-sub);
-}
-
-.ri-vault-input-box {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 10px;
-  border-radius: 9px;
-  border: 1px solid var(--ri-border);
-  background: var(--ri-paper);
-}
-
-.ri-vault-input-box input {
-  width: 100%;
-  border: 0 !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  min-height: 38px;
-  font-size: 13px;
-  color: var(--ri-text);
-  outline: none;
-}
-
-.ri-vault-form-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.ri-vault-list-wrap {
-  display: grid;
-  gap: 8px;
-}
-
-.ri-vault-list-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  color: var(--ri-text);
-}
-
-.ri-vault-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  gap: 7px;
-}
-
-.ri-vault-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border-radius: 11px;
-  border: 1px solid var(--ri-border);
-  background: var(--ri-surface-2);
-}
-
-.ri-vault-row.is-active {
-  border-color: var(--ri-accent);
-  background: var(--ri-accent-soft);
-}
-
-.ri-vault-select-btn {
-  flex: 1 1 auto;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  display: grid;
-  gap: 3px;
-  padding: 0;
-}
-
-.ri-vault-row-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.ri-vault-row-title strong {
-  font-size: 13px;
-  color: var(--ri-text);
-}
-
-.ri-vault-tag-chip,
-.ri-vault-pin-pill,
-.ri-vault-active-pill {
-  padding: 1px 7px;
-  border-radius: 999px;
-  font-size: 10px;
-  font-weight: 800;
-}
-
-.ri-vault-tag-chip {
-  background: var(--ri-paper);
-  border: 1px solid var(--ri-border);
-  color: var(--ri-sub);
-}
-
-.ri-vault-pin-pill {
-  background: var(--ri-warning-soft);
-  color: var(--ri-warning);
-}
-
-.ri-vault-active-pill {
-  background: var(--ri-success-soft);
-  color: var(--ri-success);
-}
-
-.ri-vault-select-btn small {
-  font-size: 11px;
-  color: var(--ri-sub);
-}
-
-.ri-vault-row-actions {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-}
-
-.ri-vault-icon-btn {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  border: 1px solid var(--ri-border);
-  background: var(--ri-paper);
-  color: var(--ri-sub);
-  display: grid;
-  place-items: center;
-}
-
-.ri-vault-icon-btn.is-pinned {
-  color: var(--ri-warning);
-  border-color: var(--ri-warning);
-}
-
-.ri-vault-icon-btn.is-danger:hover {
-  color: var(--ri-danger);
-  border-color: var(--ri-danger);
-}
-
-@media (max-width: 560px) {
-  .ri-vault-inputs {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* Official Clash Royale App Game Icons */
@@ -3862,7 +3654,7 @@ body {
 }
 
 .ri-shell {
-  height: 100dvh;
+  height: calc(100dvh / var(--z, 1));
   min-height: 0 !important;
   overflow: hidden;
   display: flex;
@@ -3960,13 +3752,13 @@ body {
 
 .ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile strong,
 .ri-overview-deck .ri-overview-deck-card strong {
-  font-size: 10.5px;
+  font-size: 11.5px;
   line-height: 1.25;
 }
 
 .ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile small,
 .ri-overview-deck .ri-overview-deck-card-sub {
-  font-size: 9px;
+  font-size: 10.5px;
 }
 
 .ri-deck-grid:not(.ri-overview-deck-grid):not(.ri-battle-player .ri-deck-grid) > .ri-deck-tile .ri-cost,

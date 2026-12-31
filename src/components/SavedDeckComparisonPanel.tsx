@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { BookmarkPlus, Check, Crown, Lightbulb, Plus, Scale, ShieldAlert, Trash2, Trophy } from "lucide-react";
+import { BookmarkPlus, Check, Crown, Lightbulb, Plus, Scale, ShieldAlert, Trash2, Trophy } from "./GameGlyphs";
 import { GraphicalCheckbox } from "./GraphicalControls";
 import type { Battle, Card } from "../lib/model";
 import type { MechanicsCatalog } from "../lib/mechanics";
@@ -13,6 +13,7 @@ import {
   writeSavedDecks,
   type SavedDeckRecord,
 } from "../lib/deckComparison";
+import { Button, CardImage, PanelHead } from "./ui";
 
 const canonicalSavedKey = (ids: number[]) => [...ids].sort((a, b) => a - b).join(";");
 
@@ -99,13 +100,13 @@ export function SavedDeckComparisonPanel({
 
   return (
     <section className="ri-panel ri-stack ri-dc-panel" aria-label="Saved decks library">
-      <div className="ri-section-title ri-dc-header">
-        <div>
-          <h2><Scale size={18} aria-hidden="true" /> Saved Decks · Personal Deck Comparison</h2>
-          <p>Compare saved decks by win rate, crowns, modes, and gaps.</p>
-        </div>
+      <PanelHead
+        className="ri-dc-header"
+        title={<><Scale size={18} aria-hidden="true" /> Saved Decks · Personal Deck Comparison</>}
+        sub="Compare saved decks by win rate, crowns, modes, and gaps."
+      >
         <span className="ri-dc-count-pill">{rows.length} saved</span>
-      </div>
+      </PanelHead>
 
       <form
         className="ri-dc-save-bar"
@@ -123,14 +124,10 @@ export function SavedDeckComparisonPanel({
             onChange={(e) => setDeckName(e.target.value)}
           />
         </label>
-        <button
-          type="submit"
-          className="ri-button ri-dc-save-btn"
-          disabled={currentDeck.length !== 8}
-        >
+        <Button type="submit" className="ri-dc-save-btn" disabled={currentDeck.length !== 8}>
           <BookmarkPlus size={15} aria-hidden="true" />
           <span>Save current deck</span>
-        </button>
+        </Button>
       </form>
 
       {battleDecks.length > 0 && (
@@ -153,7 +150,7 @@ export function SavedDeckComparisonPanel({
                 >
                   <span className="ri-dc-quick-thumb" aria-hidden="true">
                     {lead?.image ? (
-                      <img src={lead.image} alt="" loading="lazy" />
+                      <CardImage src={lead.image} alt="" />
                     ) : (
                       <span>{bd.name.slice(0, 2)}</span>
                     )}
@@ -276,7 +273,7 @@ export function SavedDeckComparisonPanel({
                   <div className="ri-dc-mini-deck">
                     {row.cards.map((c) => (
                       <span className="ri-dc-mini-card" key={c.id} title={`${c.name}${c.level != null ? ` · Lv ${c.level}` : ""}`}>
-                        {c.image ? <img src={c.image} alt={c.name} loading="lazy" /> : <b>{c.name.slice(0, 3)}</b>}
+                        {c.image ? <CardImage src={c.image} alt={c.name} /> : <b>{c.name.slice(0, 3)}</b>}
                         {c.level != null && <span className="ri-bi-card-lv">{c.level}</span>}
                       </span>
                     ))}

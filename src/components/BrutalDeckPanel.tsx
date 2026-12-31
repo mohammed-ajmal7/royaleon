@@ -5,11 +5,12 @@ import { buildDeckPlaybook } from "../lib/deckPlaybook";
 import { DeckPlaybookPanel } from "./DeckPlaybookPanel";
 import type { BrutalCandidate, BrutalResult } from "../lib/brutalDeckLab";
 import { ElixirIcon } from "./ElixirIcon";
+import { Button, CardImage } from "./ui";
 
 function BrutalCard({card,reason}:{card:Card;reason?:string}) {
   return <div className="self-lab-card-tile">
     <small>{reason??card.roles[0]??"Flexible role"}</small>
-    {card.image&&<img src={card.image} alt="" loading="lazy"/>}
+    {card.image&&<CardImage src={card.image} alt="" />}
     <strong>{card.name}</strong>
     <span className="self-lab-card-cost">Lv {card.level??"?"} · <ElixirIcon cost={card.elixir} size={17} decorative/> elixir</span>
     {card.specialSlot
@@ -68,7 +69,7 @@ function Candidate({item,index,selected,mechanics,onChoose}:{item:BrutalCandidat
     <details className="deck-play-alternative"><summary>How to play this deck</summary>
       <DeckPlaybookPanel guide={buildDeckPlaybook(item.cards,mechanics,"balanced")}/>
     </details>
-    <div className="self-lab-actions"><button className="btn secondary" type="button" onClick={()=>onChoose(item.cards)} disabled={chosen}>{chosen?"Current deck":"Use this brutal deck"}</button></div>
+    <div className="self-lab-actions"><Button variant="secondary" onClick={()=>onChoose(item.cards)} disabled={chosen}>{chosen?"Current deck":"Use this brutal deck"}</Button></div>
   </article>;
 }
 export function BrutalDeckPanel({result,selected,mechanics,onChoose}:{result:BrutalResult|null;selected:Card[];mechanics:MechanicsCatalog|null;onChoose:(cards:Card[])=>void}) {

@@ -11,15 +11,16 @@ import {
   Layers,
   Lightbulb,
   ShieldAlert,
-  Swords,
   TrendingDown,
   TrendingUp,
-} from "lucide-react";
+} from "./GameGlyphs";
 import type { MechanicsCatalog } from "../lib/mechanics";
 import type { Battle, Card } from "../lib/model";
 import { analyzeBattleIntelligence, compareBattleTimeDesc } from "../lib/battleIntelligence";
 import { formatBattleDate } from "../lib/battlePresentation";
 import { GameBattleIcon, GameCrownIcon, GameTrophyIcon } from "./GameIcons";
+import { PhoneMore, PhonePage } from "./PhoneKit";
+import { Button, CardImage, EmptyState, Fill, Pill, Segment, Segmented } from "./ui";
 
 const WINDOW_OPTIONS = [
   { value: 0, label: "All observed" },
@@ -154,10 +155,7 @@ export function BattleIntelligencePanel({
             </div>
           </div>
         </div>
-        <div className="ri-empty-inline">
-          <Swords size={15} aria-hidden="true" />
-          <span>No battle records are available yet (n = 0).</span>
-        </div>
+        <EmptyState character="P.E.K.K.A">No battle records are available yet (n = 0).</EmptyState>
       </section>
     );
   }
@@ -211,21 +209,20 @@ export function BattleIntelligencePanel({
             </p>
           </div>
         </div>
-        <div className="ri-ownership-toggle" role="group" aria-label="Battle sample window">
+        <Segmented label="Battle sample window">
           {WINDOW_OPTIONS.map((opt) => (
-            <button
+            <Segment
+              active={windowLimit === opt.value}
               key={opt.value}
-              type="button"
-              aria-pressed={windowLimit === opt.value}
-              className={windowLimit === opt.value ? "is-active" : ""}
               onClick={() => setWindowLimit(opt.value)}
             >
               {opt.label}
-            </button>
+            </Segment>
           ))}
-        </div>
+        </Segmented>
       </div>
 
+      <PhonePage on="summary">
       <div className="ri-bi-kpis">
         <div className={`ri-bi-kpi ${winRateTone}`}>
           <span className="ri-bi-kpi-label">
@@ -235,7 +232,7 @@ export function BattleIntelligencePanel({
           <strong>{report.winRate != null ? `${report.winRate.toFixed(1)}%` : "—"}</strong>
           {report.winRate != null && (
             <div className="ri-bi-meter" aria-hidden="true">
-              <span style={{ width: `${Math.min(100, Math.max(0, report.winRate))}%` }} />
+              <Fill pct={report.winRate} />
             </div>
           )}
           <small>{report.wins}W – {report.losses}L (n={report.decided})</small>
@@ -330,7 +327,9 @@ export function BattleIntelligencePanel({
         </div>
       )}
 
+      </PhonePage>
       <div className="ri-revamp-two-col">
+        <PhonePage on="summary">
         <div className="ri-bi-subpanel">
           <div className="ri-bi-subhead">
             <h3>Game-mode performance</h3>
@@ -392,7 +391,9 @@ export function BattleIntelligencePanel({
             <p className="ri-muted ri-tiny">No mode data in this window.</p>
           )}
         </div>
+        </PhonePage>
 
+        <PhonePage on="decks">
         <div className="ri-bi-subpanel">
           <div className="ri-bi-subhead">
             <div>
@@ -407,26 +408,22 @@ export function BattleIntelligencePanel({
 
           {report.decksByMode.length > 1 && (
             <div className="ri-bi-mode-chips" role="group" aria-label="Filter battle decks by game mode">
-              <button
-                type="button"
-                className={`ri-bi-mode-chip${activeModeFilter === "ALL" ? " is-active" : ""}`}
-                aria-pressed={activeModeFilter === "ALL"}
+              <Pill
+                active={activeModeFilter === "ALL"}
                 onClick={() => setSelectedMode("ALL")}
               >
                 All modes ({totalModeDeckEntries})
-              </button>
+              </Pill>
               {report.decksByMode.map((g) => (
-                <button
+                <Pill
                   key={g.mode}
-                  type="button"
-                  className={`ri-bi-mode-chip${activeModeFilter === g.mode ? " is-active" : ""}`}
-                  aria-pressed={activeModeFilter === g.mode}
+                  active={activeModeFilter === g.mode}
                   onClick={() =>
                     setSelectedMode((prev) => (prev === g.mode ? "ALL" : g.mode))
                   }
                 >
                   {g.mode} ({g.decks.length})
-                </button>
+                </Pill>
               ))}
             </div>
           )}
@@ -436,15 +433,9 @@ export function BattleIntelligencePanel({
               <span className="ri-bi-sort-label">Sort</span>
               <div className="ri-bi-sort-chips">
                 {DECK_SORT_OPTIONS.map((opt) => (
-                  <button
-                    key={opt.id}
-                    type="button"
-                    className={`ri-bi-sort-chip${deckSort === opt.id ? " is-active" : ""}`}
-                    aria-pressed={deckSort === opt.id}
-                    onClick={() => setDeckSort(opt.id)}
-                  >
+                  <Pill active={deckSort === opt.id} key={opt.id} onClick={() => setDeckSort(opt.id)}>
                     {opt.label}
-                  </button>
+                  </Pill>
                 ))}
               </div>
             </div>
@@ -479,7 +470,8 @@ export function BattleIntelligencePanel({
                       </span>
                     </header>
 
-                    <div className="ri-bi-deck-list">
+                    <PhoneMore first={4} total={orderedDecks.length} what="decks">
+                    <div className="ri-bi-deck-list ri-pm-list">
                       {orderedDecks.map((d, idx) => {
                         const avgElixir = calcAvgElixir(d.cards);
                         const isNewestInMode = d.lastPlayedAt === group.lastPlayedAt && d.lastPlayedAt !== "";
@@ -504,15 +496,15 @@ export function BattleIntelligencePanel({
                                 )}
                               </div>
                               {onUseDeck && (
-                                <button
-                                  type="button"
-                                  className="ri-bi-use-btn"
+                                <Button
+                                  variant="secondary"
+                                  className="is-small"
                                   onClick={() => onUseDeck(d.cards)}
                                 >
                                   <Layers size={12} aria-hidden="true" />
                                   <span>Use deck</span>
                                   <ArrowUpRight size={12} aria-hidden="true" />
-                                </button>
+                                </Button>
                               )}
                             </div>
 
@@ -528,7 +520,7 @@ export function BattleIntelligencePanel({
                                   title={`${card.name}${card.level ? ` · Lv ${card.level}` : ""}${card.elixir != null ? ` · ${card.elixir} elixir` : ""}`}
                                 >
                                   {card.image ? (
-                                    <img src={card.image} alt={card.name} loading="lazy" />
+                                    <CardImage src={card.image} alt={card.name} />
                                   ) : (
                                     <span className="ri-bi-card-fallback">{card.name.slice(0, 3)}</span>
                                   )}
@@ -616,12 +608,13 @@ export function BattleIntelligencePanel({
                         );
                       })}
                     </div>
+                    </PhoneMore>
                   </section>
                 );
               })}
               {report.skippedDecksCount > 0 && (
                 <p className="ri-tiny ri-muted">
-                  {report.skippedDecksCount} match(es) excluded from deck grouping (incomplete 8-card log).
+                  {report.skippedDecksCount} {report.skippedDecksCount === 1 ? "match" : "matches"} excluded from deck grouping (incomplete 8-card log).
                 </p>
               )}
             </div>
@@ -629,6 +622,7 @@ export function BattleIntelligencePanel({
             <p className="ri-muted ri-tiny">No complete 8-card decks found in this battle window.</p>
           )}
         </div>
+        </PhonePage>
       </div>
     </section>
   );

@@ -104,38 +104,17 @@ export function GameClanWarTrophyIcon({ size = 20, className = "" }: IconProps) 
   return <GameAppSprite src="/game-icons/app/cw-trophy.png" size={size} className={className} />;
 }
 
-/** Gauntlet badge icon representing the Battle Gauntlet cursor toggle. */
-export function GameGauntletIcon({ size = 16, className = "" }: IconProps) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <defs>
-        <linearGradient id="crGauntletGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#fde68a" />
-          <stop offset="60%" stopColor="#d97706" />
-          <stop offset="100%" stopColor="#78350f" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M8.5 3.5L13 8.8l3.6-3.1 2.1 2.4-2.8 4.2 3.1 3.6c.8 1 .7 2.4-.2 3.3l-2.1 2c-1 .9-2.5.9-3.5 0L5.8 13.7l-1.5-4 4.2-6.2Z"
-        fill="url(#crGauntletGrad)"
-        stroke="#0f172a"
-        strokeWidth="1.5"
-        strokeLinejoin="round"
-      />
-      <circle cx="11.5" cy="12" r="1.7" fill="#38bdf8" stroke="#0f172a" strokeWidth="1" />
-    </svg>
-  );
-}
-
 /** Navigation game emblem for any Royaleon tab using official Clash Royale app icons. */
 export function NavGameBadge({
   tab,
   size = 19,
 }: {
-  tab: "Profile" | "Cards" | "Decks" | "Battles" | "Clan" | "Meta" | "Explore";
+  tab: "Home" | "Profile" | "Cards" | "Decks" | "Battles" | "Clan" | "Meta" | "Explore";
   size?: number;
 }) {
   switch (tab) {
+    case "Home":
+      return <GameCrownIcon size={size} className="ri-nav-game-icon" />;
     case "Profile":
       return <GameTrophyIcon size={size} className="ri-nav-game-icon" />;
     case "Cards":

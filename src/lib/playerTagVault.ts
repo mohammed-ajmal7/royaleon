@@ -15,6 +15,9 @@ export type ClientVaultState = {
   tags: SavedVaultTag[];
 };
 
+/** Most players one vault keeps. */
+export const VAULT_LIMIT = 50;
+
 const LOCAL_VAULT_KEY = "royaleon:tag-vault";
 
 export function normalizeTagValue(raw: string): string {
@@ -101,6 +104,8 @@ export async function mutateServerVault(payload: {
   kingLevel?: number | null;
   trophies?: number | null;
   pinned?: boolean;
+  /** Saving keeps the current account unless this says otherwise. */
+  activate?: boolean;
 }): Promise<ClientVaultState> {
   const res = await fetch("/api/player-tags", {
     method: "POST",

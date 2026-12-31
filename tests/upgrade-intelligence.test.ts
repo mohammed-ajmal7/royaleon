@@ -2,279 +2,281 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import type { Battle, Card } from "../src/lib/model";
-import {
-  extractPlayerInventory,
-  rankUpgradePriorities,
-  requiredCardsForNextLevel,
-  UpgradePriorityPanel,
-} from "../src/components/UpgradePriorityPanel";
+import { TopUseMissing } from "../src/components/UpgradeParts";
+import { UpgradePriorityPanel } from "../src/components/UpgradePriorityPanel";
+import { CARD_FACTS } from "../src/lib/battle/cardFacts";
+import { playFor } from "../src/lib/battle/cards";
+import { playJob, rivalsFrom, type Rival } from "../src/lib/battle/forge";
+import { equipOne, formAt, slotsAllow } from "../src/lib/battle/rules";
+import { forgeTrials } from "../src/lib/battle/search";
+import type { Battle, Card, Snapshot } from "../src/lib/model";
+import { buildAppNotifications } from "../src/lib/appNotifications";
+import { breakpointsOf } from "../src/lib/upgrade/breakpoints";
+import { FORM_MATCHES } from "../src/lib/upgrade/formMatches";
+import { HERO_VOTES, TIER_LISTS, WIN_TABLES } from "../src/lib/upgrade/formSources";
+import { FORM_POWER, formKey, WEIGHTS } from "../src/lib/upgrade/formWorth";
+import { rankForms } from "../src/lib/upgrade/forms";
+import { extractPlayerInventory } from "../src/lib/upgrade/inventory";
+import { kingPath, playShares, rankLevels } from "../src/lib/upgrade/levels";
+import { LEVEL_MATCHES, levelWorth, testedWorth } from "../src/lib/upgrade/levelWorth";
+import { nextUpgrades } from "../src/lib/upgrade/next";
 import {
   CR_RESOURCES,
   emptyResources,
   goldForNextLevel,
+  KING_TOWER_NEEDS,
   mergeSavedAndApiResources,
+  requiredCardsForNextLevel,
   simulateResourceUpgradePlan,
 } from "../src/lib/upgradeResources";
 import { clearCache, publicFormUsage } from "../server/service";
 
+const ID = new Map(Object.entries(CARD_FACTS).map(([id, card]) => [card.name, Number(id)]));
+const RARITY: Record<string, string> = { "Archer Queen": "Champion", Witch: "Epic", Prince: "Epic", "Goblin Barrel": "Epic", "Barbarian Barrel": "Epic", "Hog Rider": "Rare", Musketeer: "Rare", Fireball: "Rare", Zap: "Common" };
+/** A real card of the game, owned at this level. */
+function own(name: string, level: number, more: Partial<Card> = {}): Card {
+  const id = ID.get(name)!;
+  assert.ok(id, name);
+  return { id, name, rarity: RARITY[name] ?? "Common", level, elixir: CARD_FACTS[id].cost ?? 3, owned: true, tower: false, evo: false, hero: false, active: "base", roles: [], ...more };
+}
 function makeCard(id: number, name: string, level: number, roles: string[]): Card {
-  return {
-    id,
-    name,
-    rarity: "Common",
-    level,
-    elixir: 3,
-    owned: true,
-    tower: false,
-    evo: false,
-    hero: false,
-    active: "base",
-    roles,
-  };
+  return { id, name, rarity: "Common", level, elixir: 3, owned: true, tower: false, evo: false, hero: false, active: "base", roles };
 }
+const battle = (n: number, team: Card[], opponent: Card[] = [], more: Partial<Battle> = {}): Battle => ({
+  id: "b" + n, time: `2026-12-${String(28 - n).padStart(2, "0")}T12:00:00Z`, mode: "Ladder", battleType: "PvP", outcome: n % 2 ? "win" : "loss",
+  team: [{ tag: "#YOU", name: "You", crowns: null, cards: team }], opponent: [{ tag: "#OPP" + n, name: "Foe", crowns: null, cards: opponent }], ...more,
+});
+const DECK = [own("Archers", 12, { hasEvolution: true, evo: true, active: "evolution" }), own("Archer Queen", 12, { hasEvolution: true }), own("Bomber", 11, { hasEvolution: true, evo: true, active: "evolution" }), own("Witch", 12, { hasEvolution: true, evo: true, active: "evolution" }),
+  own("Goblin Barrel", 11, { hasEvolution: true }), own("Knight", 12, { hasEvolution: true, hasHero: true }), own("Barbarian Barrel", 8, { hasHero: true }), own("Prince", 9)];
+const FOE = ["Hog Rider", "Musketeer", "Fireball", "Zap", "Skeletons", "Ice Spirit", "Cannon", "Knight"].map((name) => own(name, 12));
 
-function makeBattle(id: string, outcome: "win" | "loss", mode: string, teamCards: Card[]): Battle {
-  return {
-    id,
-    time: "20261218T000000.000Z",
-    mode,
-    outcome,
-    team: [{ tag: "#YOU", name: "You", crowns: null, cards: teamCards }],
-    opponent: [{ tag: "#OPP", name: "Opp", crowns: null, cards: [] }],
-  };
-}
-
-test("rankUpgradePriorities boosts frequently used high-performing cards across decks", () => {
-  const musk = makeCard(1, "Musketeer", 13, ["Air defense", "Support"]);
-  const knight = makeCard(2, "Knight", 13, ["Mini tank", "Ground defense"]);
-  const unused = makeCard(3, "Wizard", 13, ["Air defense", "Swarm control"]);
-
-  const deckA = [musk, knight, ...Array.from({ length: 6 }, (_, i) => makeCard(20 + i, `FillerA${i}`, 15, []))];
-  const deckB = [musk, ...Array.from({ length: 7 }, (_, i) => makeCard(40 + i, `FillerB${i}`, 15, []))];
-
-  const battles: Battle[] = [
-    makeBattle("b1", "win", "Ladder", deckA),
-    makeBattle("b2", "win", "Ranked", deckB),
-    makeBattle("b3", "win", "Ladder", deckA),
-    makeBattle("b4", "win", "Ranked", deckB),
-  ];
-
-  const ranked = rankUpgradePriorities([unused, knight, musk], deckA, 16, {
-    scope: "collection",
-    battles,
-    playerTag: "#YOU",
-  });
-
-  assert.equal(ranked[0].card.name, "Musketeer");
-  assert.equal(ranked[0].battleAppearances, 4);
-  assert.equal(ranked[0].battleWinRate, 100);
-  assert.match(ranked[0].reason, /Used 4×/);
-  assert.equal(ranked[ranked.length - 1].card.name, "Wizard");
+test("upgrade costs are Supercell's own", () => {
+  assert.equal(requiredCardsForNextLevel("Common", 8, 16), 400);
+  assert.equal(requiredCardsForNextLevel("Legendary", 11, 16), 6);
+  assert.equal(requiredCardsForNextLevel("Champion", 11, 16), 2);
+  assert.equal(requiredCardsForNextLevel("Champion", 10, 16), null);
+  assert.equal(requiredCardsForNextLevel("Common", 16, 16), null);
+  // The first upgrade of these two is cheaper than for other cards at that level.
+  assert.equal(goldForNextLevel("Legendary", 9, 16), 5_000);
+  assert.equal(goldForNextLevel("Common", 9, 16), 8_000);
+  assert.equal(goldForNextLevel("Epic", 6, 16), 400);
+  assert.equal(goldForNextLevel("Common", 15, 16), 120_000);
+  assert.deepEqual(KING_TOWER_NEEDS[13], { cards: 11, level: 12 });
 });
 
-test("UpgradePriorityPanel surfaces battle intelligence selector and telemetry counts", () => {
-  const musk = makeCard(1, "Musketeer", 13, ["Air defense"]);
-  const battles = [makeBattle("b1", "win", "Ladder", [musk])];
-  const html = renderToStaticMarkup(
-    React.createElement(UpgradePriorityPanel, {
-      playerTag: "#YOU",
-      cards: [{ ...musk, image: "https://api-assets.clashroyale.com/cards/300/musk.png" }],
-      deck: [musk],
-      cap: 16,
-      battles,
-      rawProfile: {
-        starPoints: 4200,
-        totalDonations: 1850,
-        cards: [{ id: 1, count: 145 }],
-      },
-      onSelectCard: () => {},
-    }),
-  );
-  assert.match(html, /Battle Intelligence/);
-  assert.match(html, /Sample: n=1 battles/);
-  assert.match(html, /Used 1×/);
-  assert.match(html, /4,200 Star Pts/);
-  assert.match(html, /145 card copies/);
-  assert.match(html, /145 copies/);
-  assert.match(html, /ri-up-card-img/);
+test("a level counts only where the card is played: deck in use first, then the latest matches", () => {
+  const old = [own("Hog Rider", 12), ...DECK.slice(1)];
+  const shares = playShares(DECK, [battle(1, DECK), battle(2, DECK), ...[3, 4, 5, 6, 7, 8, 9, 10].map((n) => battle(n, old))], "#YOU");
+  assert.equal(Math.round(shares.get(ID.get("Knight")!)!), 100);
+  const hog = shares.get(ID.get("Hog Rider")!)!, archers = shares.get(ID.get("Archers")!)!;
+  assert.ok(hog > 20 && hog < 40, "a card of an older deck still counts: " + hog);
+  assert.ok(archers > 60 && archers < 100, "a new card of the deck in use counts more: " + archers);
+  // Matches with borrowed cards say nothing about a player's own decks.
+  assert.equal(playShares([], [battle(1, old, [], { battleType: "challenge" })], "#YOU").size, 0);
+  assert.equal(playShares(DECK, [], "#YOU").get(ID.get("Knight")!), 100);
 });
 
-test("UpgradePriority supports All, Collection (non-deck), and Deck scopes plus auto-filled inventory", () => {
-  const deckCard = makeCard(1, "Knight", 12, ["Mini tank"]);
-  const benchCard = { ...makeCard(2, "Hog Rider", 12, ["Win condition"]), rarity: "Rare", evo: true };
-  const deck = [deckCard];
-  const allCards = [deckCard, benchCard];
-
-  assert.deepEqual(
-    rankUpgradePriorities(allCards, deck, 16, { scope: "collection" }).map((c) => c.card.name),
-    ["Hog Rider", "Knight"],
-  );
-  assert.deepEqual(
-    rankUpgradePriorities(allCards, deck, 16, { scope: "bench" }).map((c) => c.card.name),
-    ["Hog Rider"],
-  );
-  assert.deepEqual(
-    rankUpgradePriorities(allCards, deck, 16, { scope: "deck" }).map((c) => c.card.name),
-    ["Knight"],
-  );
-
-  const inventory = extractPlayerInventory(
-    {
-      starPoints: 9500,
-      totalDonations: 4200,
-      challengeCardsWon: 310,
-      gold: 50000,
-      wildCards: 120,
-      evoShards: 4,
-      cards: [
-        { id: 1, count: 400 },
-        { id: 2, count: 55 },
-      ],
-    },
-    allCards,
-  );
-  assert.equal(inventory.starPoints, 9500);
-  assert.equal(inventory.totalCardCopies, 455);
-  assert.equal(inventory.unlockedEvos, 1);
-  assert.deepEqual(inventory.copiesByRarity, [
-    { rarity: "Common", count: 400 },
-    { rarity: "Rare", count: 55 },
-  ]);
-  assert.deepEqual(inventory.apiBudget, {
-    gold: 50000,
-    starPoints: 9500,
-    commonWildCards: 120,
-    shards: 4,
-    evoShards: 4,
-  });
+test("levels are ordered by matches won for the gold, and cards that are missing wait", () => {
+  const bench = [own("Hog Rider", 12), own("Zap", 5), own("Giant", 16, { rarity: "Rare" })], cards = [...DECK, ...bench];
+  const copies = new Map([[ID.get("Barbarian Barrel")!, 10], [ID.get("Knight")!, 2500], [ID.get("Witch")!, 17], [ID.get("Zap")!, 60], [ID.get("Hog Rider")!, 550]]);
+  const { picks, king } = rankLevels({ cards, catalog: [{ ...own("Golem", 1), owned: false, level: null }], deck: DECK, cap: 16, kingLevel: 12, copies });
+  const of = (name: string) => picks.find((pick) => pick.card.name === name)!;
+  // The weakest card of the deck costs a tenth of the others, so it goes first.
+  assert.deepEqual(picks.slice(0, 2).map((pick) => pick.card.name), ["Barbarian Barrel", "Knight"]);
+  assert.ok(picks.slice(0, 2).every((pick) => pick.when === "now" && pick.missing === 0));
+  assert.equal(of("Witch").when, "collect");
+  assert.equal(of("Witch").missing, 53);
+  assert.equal(of("Zap").when, "cheap");
+  assert.equal(of("Hog Rider").when, "later", "ready, strong, but never played");
+  assert.equal(of("Giant").when, "max");
+  assert.equal(of("Golem").when, "locked");
+  assert.equal(picks.at(-1)!.when, "locked");
+  assert.ok(of("Witch").gain > of("Barbarian Barrel").gain, "an expensive troop gains more from a level than a cheap spell");
+  // Wild Cards count as cards, but only those of the same rarity.
+  const wild = rankLevels({ cards, deck: DECK, cap: 16, copies, resource: emptyResources({ epicWildCards: 60, commonWildCards: 9000 }) }).picks;
+  assert.deepEqual([wild.find((pick) => pick.card.name === "Witch")!.when, wild.find((pick) => pick.card.name === "Witch")!.wild], ["now", 53]);
+  // Ready, but a poor use of gold next to the rest of the deck: wait with it.
+  const poor = rankLevels({ cards: DECK, deck: DECK, cap: 16, copies: new Map(DECK.map((card) => [card.id, 9999])), tested: new Map(DECK.map((card) => [card.id, card.name === "Archers" ? 0.3 : 4])) }).picks;
+  assert.deepEqual(poor.filter((pick) => pick.when === "save").map((pick) => pick.card.name), ["Archers"]);
+  assert.equal(poor.at(-1)!.card.name, "Archers");
+  // King Tower 13 needs 11 cards at level 12. This collection has 6, and the nearest ones are picked.
+  assert.deepEqual([king!.level, king!.done, king!.short], [13, 6, 5]);
+  assert.ok(of("Bomber").king && !of("Barbarian Barrel").king);
+  assert.ok(king!.picks.slice(0, 2).every((pick) => pick.levels === 1));
+  assert.equal(kingPath(cards, 16, 16, copies), null);
 });
 
-test("UpgradePriority All keeps CR top grade order across owned, capped, and unowned cards, and Evo & Hero labels got unlocks", () => {
-  const maxedHog: Card = {
-    ...makeCard(10, "Hog Rider", 16, ["Win condition", "Pressure"]),
-    hasEvolution: true,
-    evo: true,
-  };
-  const unownedSpell: Card = {
-    ...makeCard(11, "Fireball", 1, ["Spell", "Heavy spell", "Swarm control"]),
-    owned: false,
-    level: null,
-  };
-  const lowBench: Card = makeCard(12, "Goblins", 9, ["Cycle"]);
-
-  const allRanked = rankUpgradePriorities([maxedHog, lowBench], [maxedHog], 16, {
-    scope: "all",
-    catalog: [maxedHog, unownedSpell, lowBench],
-  });
-
-  assert.deepEqual(
-    allRanked.map((c) => c.card.name),
-    ["Hog Rider", "Fireball", "Goblins"],
-  );
-  assert.equal(allRanked[0].status, "reached");
-  assert.equal(allRanked[1].status, "unowned");
-  assert.equal(allRanked[2].status, "upgrade");
-
-  const evoLockedKnight: Card = {
-    ...makeCard(13, "Knight", 12, ["Mini tank", "Ground defense"]),
-    hasEvolution: true,
-    evo: false,
-  };
-  const formsRanked = rankUpgradePriorities([maxedHog, evoLockedKnight], [], 16, {
-    scope: "forms",
-    catalog: [maxedHog, evoLockedKnight, lowBench],
-  });
-
-  assert.deepEqual(
-    formsRanked.map((c) => c.card.name),
-    ["Hog Rider", "Knight"],
-  );
-  assert.equal(formsRanked[0].status, "form-unlocked");
-  assert.equal(formsRanked[0].formUnlockLabel, "You have got Evo");
-  assert.equal(formsRanked[1].status, "form-locked");
-  assert.equal(formsRanked[1].formUnlockLabel, "6 Evo Shards");
+test("test matches change the order of the deck, and the same card is named everywhere", () => {
+  const copies = new Map(DECK.map((card) => [card.id, 9999])), flat = new Map(DECK.map((card) => [card.id, 1])), even = DECK.map((card) => ({ ...card, level: 12, rarity: "Common" }));
+  flat.set(ID.get("Prince")!, 6);
+  const picks = rankLevels({ cards: even, deck: even, cap: 16, copies, tested: flat }).picks;
+  assert.equal(picks[0].card.name, "Prince");
+  assert.ok(picks[0].tested && picks[0].gain === 6);
+  const player = { mode: "live", tag: "#YOU", name: "You", cap: 16, cards: DECK, catalog: DECK, deck: DECK, towers: [], battles: [], kingLevel: 12, trophies: 5000, raw: { kingTowerLevel: 12, cards: [{ id: ID.get("Barbarian Barrel"), count: 10 }] } } as unknown as Snapshot;
+  const next = nextUpgrades(player, DECK, [])[0];
+  assert.ok(nextUpgrades(player, DECK, []).every((pick) => pick.when === "now" || pick.when === "collect"));
+  assert.equal(next.card.name, "Barbarian Barrel");
+  const note = buildAppNotifications({ player, collection: DECK, savedBoosts: {}, battles: [], apiReady: true, nowMs: 0 }).find((item) => item.category === "upgrade")!;
+  assert.match(note.title, /Upgrade Barbarian Barrel next/);
+  assert.match(note.detail, /Level 8 → 9, in your deck\. About \d\.\d more wins of 100 for 4,000 gold\./);
 });
 
-test("Evolution and Hero sections rank by top-player usage in strictly decreasing order across All, Owned, and Locked", async () => {
-  const evoHog: Card = { ...makeCard(10, "Hog Rider", 13, ["Win condition"]), hasEvolution: true, evo: true };
-  const evoSkel: Card = { ...makeCard(14, "Skeletons", 11, ["Cycle"]), hasEvolution: true, evo: false };
-  const heroArcherQueen: Card = { ...makeCard(15, "Archer Queen", 13, ["Air defense"]), hasHero: true, hero: true };
-  const heroKnight: Card = { ...makeCard(16, "Golden Knight", 12, ["Mini tank"]), hasHero: true, hero: false };
-  const catalog = [evoHog, evoSkel, heroArcherQueen, heroKnight];
+test("what a level is worth comes from many matches and stays sensible", () => {
+  assert.ok(LEVEL_MATCHES.matches > 40_000);
+  const worth = (name: string) => levelWorth({ id: ID.get(name)!, elixir: CARD_FACTS[ID.get(name)!].cost ?? 3 });
+  assert.ok(worth("Golem") > worth("The Log") && worth("P.E.K.K.A") > worth("Ice Spirit") && worth("Royal Giant") > worth("Arrows"));
+  for (const [name, id] of ID) if (CARD_FACTS[id].type !== "Tower Troop") assert.ok(worth(name) >= 0.3 && worth(name) < 9, name + " " + worth(name));
+  const knight = { id: ID.get("Knight")!, elixir: 3 };
+  assert.ok(testedWorth(knight, false, 0.2) > testedWorth(knight, false, 0));
+  assert.ok(levelWorth(knight, true) > levelWorth(knight), "a level counts more on a card played as an Evolution");
+});
 
-  const formUsage = {
-    sampleSize: 25,
-    evolution: { 14: 18, 10: 5 },
-    hero: { 16: 12, 15: 4 },
-  };
+test("trials: a stronger deck wins more, and nothing else changes", async () => {
+  const { rivals } = rivalsFrom([1, 2, 3, 4, 5, 6, 7, 8].map((n) => battle(n, DECK, FOE)), 5000, 11), few = rivals.slice(0, 10);
+  const base = { cards: DECK.map((card, place) => ({ id: card.id, level: card.level!, form: formAt(card, place) })), tower: { id: 159000000, level: 12 } };
+  const queen = { ...base, cards: base.cards.map((card, i) => (i === 1 ? { ...card, level: 15 } : card)) };
+  const result = await forgeTrials({ rivals: few, seed: 3, effort: 0.4 }, base, [queen, base], async (job) => playJob(job, few));
+  assert.ok(result.gains[0].chance > 0.03 && result.gains[0].lead > 0, JSON.stringify(result.gains));
+  assert.ok(Math.abs(result.gains[1].chance) < 0.05, "the same deck again gains nothing but luck");
+  assert.ok(result.matches > 0 && result.chance > 0 && result.chance < 1);
+  // A deck with Mirror is tested as well.
+  const mirror = { ...base, cards: base.cards.map((card, i) => (i === 7 ? { ...card, id: ID.get("Mirror")!, form: "base" as const } : card)) };
+  const withMirror = await forgeTrials({ rivals: few, seed: 3, effort: 0.2 }, mirror, [mirror], async (job) => playJob(job, few));
+  assert.ok(withMirror.chance >= 0 && withMirror.chance < 1 && Number.isFinite(withMirror.gains[0].lead));
+});
 
-  // Skeletons Evo is used by more top players (18/25) than Hog Rider (5/25), with monotonic score
-  const evoAll = rankUpgradePriorities(catalog, [], 16, {
-    scope: "forms",
-    formFilter: "evo",
-    formOwnership: "all",
-    formUsage,
-    catalog,
-  });
-  assert.deepEqual(
-    evoAll.map((c) => c.card.name),
-    ["Skeletons", "Hog Rider"],
-  );
-  assert.ok(evoAll[0].score > evoAll[1].score);
-  assert.equal(evoAll[0].formUnlockLabel, "6 Evo Shards");
-  assert.equal(evoAll[1].formUnlockLabel, "You have got Evo");
-  assert.deepEqual(
-    rankUpgradePriorities(catalog, [], 16, {
-      scope: "forms",
-      formFilter: "evo",
-      formOwnership: "owned",
-      formUsage,
-      catalog,
-    }).map((c) => c.card.name),
-    ["Hog Rider"],
-  );
-  assert.deepEqual(
-    rankUpgradePriorities(catalog, [], 16, {
-      scope: "forms",
-      formFilter: "evo",
-      formOwnership: "locked",
-      formUsage,
-      catalog,
-    }).map((c) => c.card.name),
-    ["Skeletons"],
-  );
+test("every card can be tested in every form and at every level", () => {
+  // Evolved Battle Ram once crashed every test match it was in, after a balance change without a table for it.
+  const broken: string[] = [];
+  for (const [id, card] of Object.entries(CARD_FACTS)) for (const form of ["base", "evolution", "hero"] as const) for (const level of [1, 11, 16]) {
+    // Mirror has no body of its own: it repeats another card.
+    if (card.type === "Tower Troop" || card.name === "Mirror" || (form !== "base" && !card[form])) continue;
+    const play = playFor(Number(id), level, form);
+    if (!play || !(play.units.length || play.spell || play.kind) || play.units.some(({ unit }) => !(unit.hp > 0))) broken.push(`${card.name} ${form} ${level}`);
+  }
+  assert.deepEqual(broken, []);
+});
 
-  // Golden Knight Hero is used by more top players (12/25) than Archer Queen (4/25)
-  const heroAll = rankUpgradePriorities(catalog, [], 16, {
-    scope: "forms",
-    formFilter: "hero",
-    formOwnership: "all",
-    formUsage,
-    catalog,
-  });
-  assert.deepEqual(
-    heroAll.map((c) => c.card.name),
-    ["Golden Knight", "Archer Queen"],
-  );
-  assert.ok(heroAll[0].score > heroAll[1].score);
-  assert.equal(heroAll[0].formUnlockLabel, "200 Hero Coins");
-  assert.equal(heroAll[1].formUnlockLabel, "You have got Hero");
+test("breakpoints name the fights one level changes, with how often they were met", () => {
+  const rival = (cards: [string, number][]): Rival => ({ met: true, weight: 1, fighter: { cards: cards.map(([name, level]) => ({ id: ID.get(name)!, level, form: "base" as const })), tower: { id: 159000000, level: 12 } } });
+  // Find a level where one more on Fireball starts to kill a Musketeer in one cast.
+  const hp = (level: number) => playFor(ID.get("Musketeer")!, level)!.units[0].unit.hp, dmg = (level: number) => playFor(ID.get("Fireball")!, level)!.spell!.dmg;
+  const at = [9, 10, 11, 12, 13, 14, 15].flatMap((foe) => [8, 9, 10, 11, 12, 13, 14].filter((mine) => dmg(mine) < hp(foe) && dmg(mine + 1) >= hp(foe)).map((mine) => ({ foe, mine })))[0];
+  assert.ok(at, "Fireball reaches Musketeer somewhere");
+  const rivals = [...Array(6).fill(rival([["Musketeer", at.foe]])), ...Array(4).fill(rival([["Golem", 11]]))];
+  const found = breakpointsOf({ id: ID.get("Fireball")!, level: at.mine, form: "base" }, rivals);
+  assert.equal(found[0].text, `Kills a level ${at.foe} Musketeer in one cast`);
+  assert.deepEqual([found[0].seen, found[0].of], [6, 10]);
+  assert.equal(breakpointsOf({ id: ID.get("Fireball")!, level: at.mine + 1, form: "base" }, rivals).some((change) => /Musketeer/.test(change.text)), false);
+});
 
-  const panelHtml = renderToStaticMarkup(
-    React.createElement(UpgradePriorityPanel, {
-      playerTag: "#YOU",
-      cards: catalog,
-      catalog,
-      deck: [],
-      cap: 16,
-      onSelectCard: () => {},
-    }),
-  );
-  assert.match(panelHtml, />.*Level<\/button>/);
-  assert.match(panelHtml, />.*Evolution<\/button>/);
-  assert.match(panelHtml, />.*Hero<\/button>/);
+test("special slots: only the first three places carry a form", () => {
+  assert.deepEqual(DECK.map(formAt), ["evolution", "base", "evolution", "base", "base", "base", "base", "base"]);
+  const slots = DECK.map((card) => ({ id: card.id, champion: card.rarity === "Champion" })), forms = DECK.map(formAt), worth = (id: number) => (id === DECK[0].id ? 1 : 5);
+  // Two Evolutions and a Champion fill all three slots: a third Evolution pushes out the weakest.
+  const next = equipOne(slots, forms, 5, "evolution", worth)!;
+  assert.equal(next.lost, 0);
+  assert.ok(slotsAllow(slots.map((card, i) => ({ ...card, form: next.forms[i] }))));
+  assert.equal(equipOne(slots, forms.map(() => "base" as const), 5, "evolution", worth)!.lost, -1);
+});
 
+test("Evolutions and Heroes: every source names real cards, and agrees on one scale", () => {
+  for (const { kind, name, ...source } of [...WIN_TABLES, ...TIER_LISTS]) for (const card of ("rates" in source ? source.rates : source.tiers).keys()) {
+    assert.ok(ID.has(card), `${name}: ${card}`);
+    // Two Evolutions are still missing from the card reference, but not from the game.
+    if (!["Goblin Drill", "Mirror"].includes(card)) assert.ok(CARD_FACTS[ID.get(card)!][kind], `${name}: ${card} has no ${kind}`);
+  }
+  for (const card of HERO_VOTES.votes.keys()) assert.ok(ID.has(card), card);
+  for (const source of [...WIN_TABLES, ...TIER_LISTS, HERO_VOTES, FORM_MATCHES.source]) {
+    assert.match(source.url, /^https:/);
+    assert.match(source.date, /^2026-12-\d\d$/);
+  }
+  assert.equal(Math.round(100 * Object.values(WEIGHTS).reduce((sum, weight) => sum + weight, 0)), 100);
+  for (const kind of ["evolution", "hero"] as const) {
+    const all = [...FORM_POWER.values()].filter((power) => power.kind === kind);
+    assert.deepEqual(all.map((power) => power.rank), all.map((_, i) => i + 1));
+    assert.ok(all.every((power, i) => !i || all[i - 1].points >= power.points));
+    assert.ok(all.every((power) => power.opinions.length >= 2));
+  }
+  const rank = (name: string, form: "evolution" | "hero") => FORM_POWER.get(formKey(ID.get(name)!, form))!.rank;
+  // Where all sources agree the order has to agree as well.
+  assert.ok(rank("Battle Ram", "evolution") < 10 && rank("Mirror", "evolution") > 40 && rank("Ice Spirit", "evolution") > 35);
+  assert.ok(rank("Bowler", "hero") <= 4 && rank("Electro Wizard", "hero") <= 4 && rank("Magic Archer", "hero") >= 14);
+});
+
+test("forms for this player: cards of the deck first, when a slot gains from them", () => {
+  const zap = own("Zap", 12, { hasEvolution: true }), ram = own("Battle Ram", 6, { hasEvolution: true, rarity: "Rare" }), bats: Card = { ...own("Bats", 1, { hasEvolution: true }), owned: false, level: null };
+  const input = { kind: "evolution" as const, cards: [...DECK, zap, ram], catalog: [bats], deck: DECK };
+  const picks = rankForms(input), of = (name: string) => picks.find((pick) => pick.card.name === name)!;
+  assert.equal(picks[0].card.name, "Archer Queen");
+  assert.equal(picks[0].slot, "replaces");
+  assert.ok(picks[0].value > 2);
+  assert.ok(picks.indexOf(of("Zap")) < picks.indexOf(of("Battle Ram")), "levels behind cost matches");
+  assert.equal(of("Bats").status, "no-card");
+  assert.deepEqual(picks.slice(-3).map((pick) => pick.status), ["unlocked", "unlocked", "unlocked"]);
+  // For anybody, strength alone counts.
+  const strongest = rankForms({ ...input, order: "all" });
+  assert.ok(strongest.every((pick, i) => !i || (strongest[i - 1].power?.points ?? -99) >= (pick.power?.points ?? -99)));
+  // Shards on the card and Wild Shards add up, and never past what is needed.
+  assert.equal(rankForms({ ...input, progress: new Map([[zap.id, 2]]), wild: 1 }).find((pick) => pick.card.name === "Zap")!.have, 3);
+  assert.equal(rankForms({ ...input, wild: 60 })[0].have, 6);
+  // Without anything in the slots, a card of the deck gains its full lift.
+  const plain = DECK.map((card) => ({ ...card, evo: false, active: "base" }));
+  assert.ok(rankForms({ kind: "evolution", cards: plain, deck: plain }).filter((pick) => pick.inDeck).every((pick) => pick.slot === "free"));
+});
+
+const panel = (more: Partial<React.ComponentProps<typeof UpgradePriorityPanel>> = {}) => renderToStaticMarkup(React.createElement(UpgradePriorityPanel, {
+  playerTag: "#YOU", cards: DECK, catalog: DECK, deck: DECK, cap: 16, battles: [1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => battle(n, DECK, FOE)),
+  rawProfile: { trophies: 5298, kingTowerLevel: 12, cards: [{ id: ID.get("Barbarian Barrel"), count: 10 }, { id: ID.get("Archers"), count: 2500 }] }, onSelectCard: () => {}, ...more,
+}));
+
+test("the level screen opens with the one upgrade to make first", () => {
+  const html = panel();
+  assert.match(html, /Upgrade this first/);
+  assert.match(html, /Barbarian Barrel <span class="ri-ug-jump">8 → 9<\/span>/);
+  assert.match(html, /King Tower 13/);
+  assert.match(html, /<b>4 of 11<\/b> cards are level 12 or higher\. 7 more cards/);
+  assert.match(html, /Upgrade now/);
+  assert.match(html, /Collect cards for these/);
+  for (const tab of ["Level", "Evolution", "Hero", "Resources"]) assert.match(html, new RegExp(`role="tab"[^>]*>.*${tab}`));
+  assert.match(html, /role="img" aria-label="10 of 10 cards"/);
+  assert.doesNotMatch(html, /undefined|NaN/);
+  // Every card at the top: no first upgrade, and no level 17.
+  const maxed = panel({ cards: DECK.map((card) => ({ ...card, level: 16 })), deck: DECK.map((card) => ({ ...card, level: 16 })), rawProfile: { kingTowerLevel: 16 } });
+  assert.doesNotMatch(maxed, /→ 17|Upgrade this first/);
+  assert.match(maxed, /Highest level/);
+  assert.match(panel({ deck: DECK.slice(0, 3) }), /Your deck is not complete/);
+  // The order of the top players needs their matches: until then it says so instead of guessing.
+  assert.match(renderToStaticMarkup(React.createElement(TopUseMissing, { loading: true })), /role="status".*Reading the latest matches of the 50 best Ranked players/);
+  assert.match(renderToStaticMarkup(React.createElement(TopUseMissing, { loading: false })), /could not be read/);
+});
+
+test("the Evolution and Hero screens name one to unlock first, with their sources", () => {
+  const evolution = panel({ initialSection: "evolution" });
+  assert.match(evolution, /Unlock this Evolution first/);
+  assert.match(evolution, /Evolved Archer Queen/);
+  assert.match(evolution, /archer-queen-evolution\.webp/);
+  assert.match(evolution, /Where this order comes from/);
+  assert.match(evolution, /aria-label="0 of 6 shards"/);
+  const hero = panel({ initialSection: "hero", rawProfile: { heroCoins: 85 } });
+  assert.match(hero, /Unlock this Hero first/);
+  assert.match(hero, /aria-label="85 of 200 coins"/);
+  // The number on the Resources tab stays while another tab is open.
+  assert.match(panel({ initialSection: "evolution", rawProfile: { gold: 50_000, cards: [{ id: ID.get("Barbarian Barrel"), count: 10 }] } }), /Resources<span class="ri-up-tab-count">1<\/span>/);
+  assert.doesNotMatch(evolution + hero, /undefined|NaN/);
+});
+
+test("inventory reads cards, shards and wallet from the profile", () => {
+  const cards = [own("Knight", 12), own("Hog Rider", 12, { evo: true })];
+  const inventory = extractPlayerInventory({ trophies: 5298, kingTowerLevel: 12, collectionLevel: 1025, starPoints: 9500, totalDonations: 4200, challengeCardsWon: 310, gold: 50000, wildCards: 120, evoShards: 4, heroCoins: 85, cards: [{ id: cards[0].id, count: 400 }, { id: cards[1].id, count: 55 }] }, cards);
+  assert.deepEqual([inventory.trophies, inventory.kingLevel, inventory.collectionLevel, inventory.starPoints, inventory.totalCardCopies, inventory.unlockedEvos], [5298, 12, 1025, 9500, 455, 1]);
+  assert.equal(inventory.copiesByCardId.get(cards[0].id), 400);
+  assert.deepEqual(inventory.copiesByRarity, [{ rarity: "Common", count: 400 }, { rarity: "Rare", count: 55 }]);
+  assert.deepEqual(inventory.apiBudget, { gold: 50000, starPoints: 9500, commonWildCards: 120, shards: 4, evoShards: 4, heroCoins: 85 });
+  assert.equal(extractPlayerInventory(null, cards).kingLevel, null);
+});
+
+test("the use by the top 50 players counts forms only where they are equipped", async () => {
   clearCache();
   const mockFetch: typeof fetch = async (input) => {
     const url = String(input);
@@ -371,6 +373,8 @@ test("Evolution and Hero sections rank by top-player usage in strictly decreasin
         currentDeck: [
           { id: 14, evolutionLevel: 1 },
           { id: 16, evolutionLevel: 2 },
+          { id: 21 },
+          { id: 22, evolutionLevel: 1 },
         ],
       });
     }
@@ -383,6 +387,9 @@ test("Evolution and Hero sections rank by top-player usage in strictly decreasin
   assert.equal(liveUsage.sampleSize, 2);
   assert.equal(liveUsage.evolution[14], 2);
   assert.equal(liveUsage.hero[16], 1);
+  // Unlocked, but in the fourth place of the deck: not a special slot, so not equipped.
+  assert.equal(liveUsage.evolution[22] ?? 0, 0);
+  assert.equal(liveUsage.cards[22], 1);
   assert.equal(liveUsage.cards[14], 2);
   assert.equal(liveUsage.matchSampleSize, 2);
   assert.equal(liveUsage.cardWins[999] ?? 0, 0);
@@ -403,186 +410,7 @@ test("Evolution and Hero sections rank by top-player usage in strictly decreasin
   assert.equal(liveUsage.heroWins[15] ?? 0, 0);
   assert.equal(liveUsage.synergies[14]?.[16], 1);
   assert.equal(liveUsage.synergies[10]?.[15], 1);
-
-  // Evolution and Hero rank strictly by most global Evo/Hero match wins
-  const formWinUsage = {
-    sampleSize: 25,
-    evolution: { 14: 10, 10: 18 },
-    hero: { 16: 8, 15: 14 },
-    matchSampleSize: 250,
-    evoMatches: { 14: 140, 10: 110 },
-    evoWins: { 14: 90, 10: 60 },
-    heroMatches: { 16: 120, 15: 90 },
-    heroWins: { 16: 75, 15: 48 },
-  };
-  const evoByWins = rankUpgradePriorities(catalog, [], 16, {
-    scope: "forms",
-    formFilter: "evo",
-    formOwnership: "all",
-    formUsage: formWinUsage,
-    catalog,
-  });
-  assert.deepEqual(
-    evoByWins.map((c) => c.card.name),
-    ["Skeletons", "Hog Rider"],
-  );
-  assert.equal(evoByWins[0].globalMatchWins, 90);
-  assert.equal(evoByWins[0].globalMatchWinRate, 64);
-
-  const heroByWins = rankUpgradePriorities(catalog, [], 16, {
-    scope: "forms",
-    formFilter: "hero",
-    formOwnership: "all",
-    formUsage: formWinUsage,
-    catalog,
-  });
-  assert.deepEqual(
-    heroByWins.map((c) => c.card.name),
-    ["Golden Knight", "Archer Queen"],
-  );
-  assert.equal(heroByWins[0].globalMatchWins, 75);
-  assert.equal(heroByWins[0].globalMatchWinRate, 63);
-
-  const lowLevelWinCon = makeCard(101, "Hog Rider", 9, ["Win condition"]);
-  const highUsageWinner = makeCard(102, "Log", 14, ["Small spell"]);
-  const maxedMetaWinner = makeCard(103, "Zap", 16, ["Small spell"]);
-  const levelUsage = {
-    sampleSize: 50,
-    evolution: {},
-    hero: {},
-    cards: { 101: 4, 102: 32, 103: 38 },
-    matchSampleSize: 200,
-    cardMatches: { 101: 20, 102: 180, 103: 220 },
-    cardWins: { 101: 10, 102: 112, 103: 138 },
-  };
-  const levelAll = rankUpgradePriorities([lowLevelWinCon, highUsageWinner, maxedMetaWinner], [lowLevelWinCon], 16, {
-    scope: "all",
-    catalog: [lowLevelWinCon, highUsageWinner, maxedMetaWinner],
-    formUsage: levelUsage,
-  });
-  assert.deepEqual(
-    levelAll.map((c) => c.card.name),
-    ["Zap", "Log", "Hog Rider"],
-  );
-  assert.equal(levelAll[0].status, "reached");
-
-  const levelCollection = rankUpgradePriorities([lowLevelWinCon, highUsageWinner, maxedMetaWinner], [lowLevelWinCon], 16, {
-    scope: "collection",
-    formUsage: levelUsage,
-  });
-  assert.deepEqual(
-    levelCollection.map((c) => c.card.name),
-    ["Log", "Hog Rider"],
-  );
-  assert.equal(levelCollection[0].globalMatchWins, 112);
-  assert.equal(levelCollection[0].globalMatchWinRate, 62);
   clearCache();
-});
-
-test("UpgradePriorityPanel renders card-copy, 6-cube Evo, and 200-cube Hero meters", () => {
-  assert.equal(requiredCardsForNextLevel("Common", 8, 16), 400);
-  assert.equal(requiredCardsForNextLevel("Legendary", 11, 16), 6);
-  assert.equal(requiredCardsForNextLevel("Champion", 11, 16), 1);
-  assert.equal(requiredCardsForNextLevel("Common", 16, 16), null);
-
-  const zap: Card = {
-    ...makeCard(201, "Zap", 8, ["Small spell"]),
-    rarity: "Common",
-  };
-  const inv = extractPlayerInventory(
-    {
-      heroCoins: 85,
-      evoShards: 4,
-      cards: [{ id: 201, count: 3 }],
-    },
-    [zap],
-  );
-  assert.equal(inv.apiBudget.heroCoins, 85);
-  assert.equal(inv.apiBudget.shards, 4);
-  assert.equal(inv.copiesByCardId.get(201), 3);
-
-  const moreWins = makeCard(202, "Arrows", 10, ["Small spell"]);
-  const higherWrFewerWins = makeCard(203, "Knight", 11, ["Mini tank"]);
-  const strictWinsOrder = rankUpgradePriorities([higherWrFewerWins, moreWins], [], 16, {
-    scope: "collection",
-    formUsage: {
-      sampleSize: 50,
-      evolution: {},
-      hero: {},
-      cards: { 202: 30, 203: 25 },
-      matchSampleSize: 300,
-      cardMatches: { 202: 270, 203: 185 },
-      cardWins: { 202: 150, 203: 120 },
-    },
-  });
-  assert.deepEqual(
-    strictWinsOrder.map((c) => c.card.name),
-    ["Arrows", "Knight"],
-  );
-
-  const listExtraA = makeCard(204, "Fireball", 12, ["Spell"]);
-  const listExtraB = makeCard(205, "Skeletons", 13, ["Cycle"]);
-  const html = renderToStaticMarkup(
-    React.createElement(UpgradePriorityPanel, {
-      playerTag: "#YOU",
-      cards: [zap, moreWins, listExtraA, listExtraB],
-      catalog: [zap, moreWins, listExtraA, listExtraB],
-      deck: [zap],
-      cap: 16,
-      rawProfile: { cards: [{ id: 201, count: 3 }, { id: 202, count: 500 }] },
-      onSelectCard: () => {},
-    }),
-  );
-  assert.match(html, /ri-up-cube-svg is-level/);
-  assert.match(html, /viewBox="0 0 50 8"/);
-  assert.match(html, /3 \/ 400 cards/);
-  assert.match(html, /500 \/ 1,000 cards/);
-  // Single unified ranking list (#1, #2, #3, #4) with no spotlight split or "Next in queue"
-  assert.match(html, />#1<\/span>/);
-  assert.match(html, />#2<\/span>/);
-  assert.match(html, />#3<\/span>/);
-  assert.match(html, />#4<\/span>/);
-  assert.doesNotMatch(html, /Next in queue/);
-  assert.doesNotMatch(html, /Top Pick/);
-
-  // Regression: All, Collection, and Deck must keep identical card ranking for owned under-cap cards
-  const zapFallback: Card = {
-    ...makeCard(301, "Zap", 8, ["Spell", "Small spell"]),
-    hasEvolution: true,
-    evo: true,
-  };
-  const rivalFallback: Card = makeCard(302, "Witch", 14, ["Support", "Air defense"]);
-  const offlineAll = rankUpgradePriorities([rivalFallback, zapFallback], [zapFallback], 16, {
-    scope: "all",
-    catalog: [rivalFallback, zapFallback],
-  });
-  const offlineCollection = rankUpgradePriorities([rivalFallback, zapFallback], [zapFallback], 16, {
-    scope: "collection",
-    catalog: [rivalFallback, zapFallback],
-  });
-  assert.equal(offlineAll[0].card.name, "Zap");
-  assert.equal(offlineCollection[0].card.name, "Zap");
-
-  // Cards with 0 wins and 2 losses must NOT jump above top-player used cards with 0 sampled battles
-  const zeroWinLoser: Card = { ...makeCard(401, "Wizard", 10, ["Air defense"]), hasEvolution: true };
-  const topUsedEvo: Card = { ...makeCard(402, "Royal Giant", 12, ["Win condition"]), hasEvolution: true };
-  const zeroWinCheck = rankUpgradePriorities([zeroWinLoser, topUsedEvo], [], 16, {
-    scope: "forms",
-    formFilter: "evo",
-    catalog: [zeroWinLoser, topUsedEvo],
-    formUsage: {
-      sampleSize: 40,
-      evolution: { 401: 0, 402: 8 },
-      hero: {},
-      matchSampleSize: 100,
-      evoMatches: { 401: 2 },
-      evoWins: { 401: 0 },
-    },
-  });
-  assert.deepEqual(
-    zeroWinCheck.map((c) => c.card.name),
-    ["Royal Giant", "Wizard"],
-  );
 });
 
 test("UpgradePriority Resources tab models all CR Magic Items & currencies and builds an actionable upgrade plan", () => {
@@ -682,112 +510,4 @@ test("UpgradePriority Resources tab models all CR Magic Items & currencies and b
   assert.match(vaultHtml, /Crystals/);
   assert.match(vaultHtml, /Star Points/);
   assert.match(vaultHtml, /Smart Upgrade Planner/);
-});
-
-test("UpgradePriorityPanel Evolution KPI handles already-unlocked top cards and preserves resource tab move count", () => {
-  const archerQueen: Card = {
-    ...makeCard(26000072, "Archer Queen", 16, ["Air defense", "Tank killer"]),
-    rarity: "Champion",
-    evo: true,
-    hasEvolution: true,
-  };
-  const knight: Card = {
-    ...makeCard(26000000, "Knight", 11, ["Mini tank"]),
-    evo: false,
-    hasEvolution: false,
-  };
-
-  const html = renderToStaticMarkup(
-    React.createElement(UpgradePriorityPanel, {
-      playerTag: "#YOU",
-      cards: [archerQueen, knight],
-      catalog: [archerQueen, knight],
-      deck: [archerQueen, knight],
-      cap: 16,
-      initialSection: "evolution",
-      rawProfile: {
-        gold: 50_000,
-        wildCards: 500,
-        cards: [{ id: 26000000, count: 1000 }],
-      },
-      onSelectCard: () => {},
-    }),
-  );
-
-  assert.match(html, /You have got Evo/);
-  assert.doesNotMatch(html, /Lv 16 → 17/);
-  assert.match(html, /Archer Queen/);
-  assert.match(html, /archer-queen-evolution\.webp/);
-  // Resources tab count still includes the affordable Knight level-up even while viewing Evolution tab.
-  assert.match(html, /Resources\s*<span class="ri-up-tab-count">1<\/span>/);
-  assert.match(html, /Best for Deck/);
-  assert.match(html, /Deck Fit Diagnostics/);
-});
-
-test("UpgradePriority deck-fit mode combines deck gaps, Top-50 synergies, Wilson WR, and level-role offline mode", () => {
-  const hog = makeCard(801, "Hog Rider", 13, ["Win condition"]);
-  const knight = makeCard(802, "Knight", 13, ["Mini tank", "Ground defense"]);
-  const cannon = makeCard(803, "Cannon", 13, ["Building", "Ground defense"]);
-  const skeletons = makeCard(804, "Skeletons", 13, ["Cycle"]);
-  const iceSpirit = makeCard(805, "Ice Spirit", 13, ["Cycle"]);
-  const log = makeCard(806, "The Log", 13, ["Spell", "Small spell"]);
-  const bomber = makeCard(807, "Bomber", 13, ["Swarm control"]);
-  const barb = makeCard(808, "Barbarians", 13, ["Tank killer"]);
-  // Current 8-card deck is missing Air defense & Heavy spell!
-  const currentDeck = [hog, knight, cannon, skeletons, iceSpirit, log, bomber, barb];
-
-  const musketeer = makeCard(809, "Musketeer", 11, ["Air defense"]);
-  const outlierClone = makeCard(810, "Clone", 12, ["Support"]);
-  const bench = [musketeer, outlierClone];
-  const catalog = [...currentDeck, ...bench];
-
-  const formUsage = {
-    sampleSize: 50,
-    evolution: {},
-    hero: {},
-    cards: { 809: 20, 810: 1 },
-    matchSampleSize: 200,
-    cardMatches: { 809: 120, 810: 1 },
-    cardWins: { 809: 78, 810: 1 }, // Musketeer 78/120 (65%) vs Clone 1/1 (100% fluke)
-    synergies: {
-      809: { 801: 42, 803: 35, 806: 38 }, // Strong Ranked wins alongside Hog Rider + Cannon + Log
-    },
-  };
-
-  // In deck-fit mode, Musketeer fills the missing Air defense gap, synergizes with Hog/Cannon/Log,
-  // and beats 1/1 Clone fluke easily.
-  const deckFitBench = rankUpgradePriorities(catalog, currentDeck, 16, {
-    scope: "bench",
-    catalog,
-    formUsage,
-    rankingMode: "deck-fit",
-  });
-  assert.deepEqual(
-    deckFitBench.map((c) => c.card.name),
-    ["Musketeer", "Clone"],
-  );
-  assert.ok(deckFitBench[0].filledGaps?.includes("Air defense"));
-  assert.ok(deckFitBench[0].synergyPartners?.includes("Hog Rider"));
-  assert.equal(deckFitBench[1].isLowSample, true);
-
-  // Level & Role Only (useBattleSignals: false) must actually ignore formUsage telemetry!
-  const goblins = makeCard(811, "Goblins", 10, ["Cycle"]);
-  const fireball = makeCard(812, "Fireball", 10, ["Spell", "Heavy spell"]);
-  const levelOnly = rankUpgradePriorities([goblins, fireball], [fireball], 16, {
-    scope: "collection",
-    catalog: [goblins, fireball],
-    useBattleSignals: false,
-    formUsage: {
-      sampleSize: 50,
-      evolution: {},
-      hero: {},
-      matchSampleSize: 200,
-      cardMatches: { 811: 180, 812: 20 },
-      cardWins: { 811: 150, 812: 10 },
-    },
-  });
-  assert.deepEqual(
-    levelOnly.map((c) => c.card.name),
-    ["Fireball", "Goblins"],
-  );
 });

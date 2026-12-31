@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronRight, ExternalLink, Globe, Layers3, ListFilter, Shield, Trophy, User } from "lucide-react";
+import { ChevronRight, ExternalLink, Globe, Layers3, ListFilter, Shield, Trophy, User } from "./GameGlyphs";
 import { API_RESOURCES, type ResourceParam } from "../lib/apiResources";
 import { readApiJson } from "../lib/safeFetchJson";
+import { ElixirSpinner, ShapeLoader } from "./ArenaLoader";
 import { ApiResponseView } from "./ApiResponseView";
 import { GraphicalSelect } from "./GraphicalSelect";
+import { Button, Notice, Pill } from "./ui";
 
 const asObject = (v: unknown): Record<string, unknown> =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -93,7 +95,7 @@ export function ApiExplorer({ playerTag, clanTag }: { playerTag: string; clanTag
   return (
     <div className="ri-stack">
       <div className="ri-section-title ri-explore-heading">
-        <h1>Explore</h1>
+        <h2>Endpoints</h2>
         <a className="ri-text-link" href="https://developer.clashroyale.com/#/documentation" target="_blank" rel="noreferrer">
           API docs <ExternalLink size={14} />
         </a>
@@ -101,11 +103,9 @@ export function ApiExplorer({ playerTag, clanTag }: { playerTag: string; clanTag
       <div className="ri-panel">
         <div className="ri-chip-row">
           {(["Player", "Clan", "Tournament", "Rankings", "Game"] as const).map((x) => (
-            <button
-              type="button"
+            <Pill
               key={x}
-              className={"ri-chip " + (group === x ? "is-active" : "")}
-              aria-pressed={group === x}
+              active={group === x}
               disabled={busy}
               onClick={() => {
                 setGroup(x);
@@ -114,7 +114,7 @@ export function ApiExplorer({ playerTag, clanTag }: { playerTag: string; clanTag
               }}
             >
               {x}
-            </button>
+            </Pill>
           ))}
         </div>
         <div className="ri-field">
@@ -191,12 +191,13 @@ export function ApiExplorer({ playerTag, clanTag }: { playerTag: string; clanTag
               />
             </div>
           )}
-          <button className="ri-button" type="submit" disabled={busy}>
-            {busy ? "Loading…" : "Fetch data"}
-          </button>
+          <Button type="submit" disabled={busy}>
+            {busy ? <><ElixirSpinner size={18} /> Loading…</> : "Fetch data"}
+          </Button>
         </form>
       </div>
-      {error && <div className="ri-alert" role="alert">{error}</div>}
+      {busy && !result && <section className="ri-panel"><ShapeLoader count={6} label="Fetching live game data" /></section>}
+      {error && !busy && <Notice onRetry={() => void load(cursor)}>{error}</Notice>}
       {result && (
         <section className="ri-panel">
           <div className="ri-row ri-space">
@@ -209,14 +210,14 @@ export function ApiExplorer({ playerTag, clanTag }: { playerTag: string; clanTag
           {selected.list && (typeof cursors.after === "string" || cursor) && (
             <div className="ri-row ri-pagination">
               {cursor && (
-                <button className="ri-button-secondary" onClick={() => void load()}>
+                <Button variant="secondary" onClick={() => void load()}>
                   First page
-                </button>
+                </Button>
               )}
               {typeof cursors.after === "string" && (
-                <button className="ri-button-secondary" onClick={() => void load(cursors.after as string)}>
+                <Button variant="secondary" onClick={() => void load(cursors.after as string)}>
                   Next page <ChevronRight size={15} />
-                </button>
+                </Button>
               )}
             </div>
           )}

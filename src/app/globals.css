@@ -13,7 +13,7 @@ h2{font-size:16px;font-weight:680;letter-spacing:-.3px}
 h3{font-size:14px;font-weight:650}
 p{line-height:1.65}
 small{font-size:11px}
-.ri-shell{min-height:100vh}
+.ri-shell{min-height:calc(100vh / var(--z, 1))}
 .ri-header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.98);border-bottom:1px solid var(--ri-border)}
 .ri-topbar{height:64px;max-width:1130px;padding:0 26px;margin:auto;display:flex;align-items:center;gap:30px}
 .ri-brand{display:flex;align-items:center;gap:10px;background:none;border:0;padding:0;font-weight:750;letter-spacing:-.45px;font-size:17px;white-space:nowrap;color:var(--ri-text)}
@@ -215,7 +215,7 @@ small{font-size:11px}
 @media(max-width:375px){.ri-brand{font-size:.875rem}.ri-topbar .ri-advanced{font-size:.75rem}.ri-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 /* Shared dashboard polish */
-.ri-shell { min-height: 100dvh; }
+.ri-shell { min-height: calc(100dvh / var(--z, 1)); }
 .ri-topbar { max-width: 1168px; padding-inline: 24px; }
 .ri-main { max-width: 1168px; }
 .ri-account { margin-bottom: clamp(22px, 3vw, 34px); }
@@ -245,7 +245,7 @@ small{font-size:11px}
 .ri-art > svg { position: absolute; inset: 0; margin: auto; }
 .ri-cost { min-width: 22px; height: 22px; font-size: .75rem; background: transparent; }
 .ri-card-dialog { border: 1px solid var(--ri-border); border-radius: 16px; width: min(600px,calc(100% - 24px));
-  max-height: min(82dvh, 680px); max-width: none; padding: 0; color: var(--ri-text); background: var(--ri-paper);
+  max-height: min((82dvh / var(--z, 1)), 680px); max-width: none; padding: 0; color: var(--ri-text); background: var(--ri-paper);
   box-shadow: 0 24px 70px #0f172a40; }
 .ri-card-dialog::backdrop { background: #0b1528aa; }
 html:has(.ri-card-dialog[open]) { overflow: hidden; }
